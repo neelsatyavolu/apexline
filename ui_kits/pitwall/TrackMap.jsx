@@ -7,15 +7,20 @@
    are derived from the path geometry; corner names are not part of the dataset. */
 (function () {
   const { useRef, useState, useEffect, useMemo } = React;
-  const NS = window.PitWallDesignSystem_698fe6;
-  const Icon = NS.Icon;
+  const {
+    Btn, IconBtn, SelectBox, Card, Dot, Figure, Who, Stats, Tyre, Flag, Live, Clock, Empty, Icon, TopControls,
+    circuitRotation, rotatePoint, raceLaps,
+  } = window.PW.ui;
 
   const CIRCUITS = window.PW_TRACKMAP_CIRCUITS || {};
   const CIRCUIT_ORDER = window.PW_TRACKMAP_ORDER || Object.keys(CIRCUITS);
 
-  const TYRE = { S: "var(--tyre-soft)", M: "var(--tyre-medium)", H: "var(--tyre-hard)", I: "var(--tyre-inter)", W: "var(--tyre-wet)" };
-  const FLAG_LABEL = { green: "GREEN FLAG", yellow: "YELLOW FLAG", sc: "SAFETY CAR", vsc: "VIRTUAL SC", red: "RED FLAG", chequered: "CHEQUERED" };
-  const FLAG_VAR = { green: "var(--flag-green)", yellow: "var(--flag-yellow, #ffd23f)", sc: "var(--flag-yellow, #ffd23f)", vsc: "var(--flag-yellow, #ffd23f)", red: "var(--live)", chequered: "var(--text-1)" };
+  const TRACK_STATUS_FLAGS = {
+    1: ["green", "Green flag"], 2: ["yellow", "Yellow flag"], 3: ["yellow", "Yellow flag"], 4: ["sc", "Safety car"],
+    5: ["red", "Red flag"], 6: ["vsc", "Virtual safety car"], 7: ["vsc", "Virtual safety car ending"],
+  };
+  const BATTLE_SECONDS = 1;
+  const TYRE_WORDS = { S: "softs", M: "mediums", H: "hards", I: "intermediates", W: "wets" };
   const TRACK_MAP_REPLAY_TICK_MS = 100;
   const TRACK_MAP_REPLAY_DATA_POLL_MS = 1000;
   const TRACK_MAP_MOTION_TAU_MS = 80;       // no-feed fallback: eases toward each new official point
@@ -61,160 +66,92 @@
   const TRACK_MAP_Z_CONFLICT_MAX_FRACTION = 0.15; // conflicted-vertex share that invalidates the map fit
 
   /* ====================================================================== */
-  /* Styles (ported from the design's Track Map.html, chrome rules dropped). */
+  /* Styles.                                                                */
   /* ====================================================================== */
-  const STYLE_ID = "pw-tm-styles";
+  const STYLE_ID = "pw-trackmap-styles";
   {
     let el = document.getElementById(STYLE_ID);
     if (!el) { el = document.createElement("style"); el.id = STYLE_ID; document.head.appendChild(el); }
     el.textContent = `
-    .tm-screen { display: flex; flex-direction: column; gap: var(--space-8); height: calc(100vh - var(--topbar-h) - (2 * var(--space-10))); min-height: 560px; }
+    .tm-screen { display: flex; flex-direction: column; gap: 16px; }
+    .tm-mapcard { position: relative; display: flex; flex-direction: column; padding: 24px 28px 20px; min-width: 0; }
+    .tm-head { display: flex; align-items: flex-start; gap: 28px; }
+    .tm-head__id { flex: 1; min-width: 0; }
+    .tm-head__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 8px !important; color: var(--text-2); }
+    .tm-head__wx { display: flex; flex-direction: column; gap: 2px; }
+    .tm-head__wx b { font-size: 22px; letter-spacing: -0.015em; line-height: 1.2; }
+    .tm-head__lap { font-size: 28px; letter-spacing: -0.025em; line-height: 1.15; }
+    .tm-head__lap small { font-size: 18px; font-weight: 400; letter-spacing: 0; color: var(--text-3); }
+    .tm-svg { display: block; width: 100%; height: clamp(320px, calc(100vh - 470px), 640px); margin: 14px 0 6px; }
+    .tm-screen[data-tracking="true"] .tm-svg { height: clamp(320px, calc(100vh - 430px), 760px); }
+    .tm-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; min-height: 20px; }
+    .tm-legend span { display: inline-flex; align-items: center; gap: 8px; }
+    .tm-legend i { width: 3px; height: 14px; border-radius: 1px; background: var(--text-1); }
+    .tm-legend i[data-sector] { background: var(--text-3); }
 
-    /* Header */
-    .tm-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-9); flex: none; }
-    .tm-head__round { font-family: var(--font-mono); font-size: var(--text-2xs); letter-spacing: var(--tracking-caps); color: var(--accent); }
-    .tm-head__gp { font-family: var(--font-display); font-weight: 600; font-size: var(--text-4xl); color: var(--text-strong); margin: 4px 0 5px; letter-spacing: -0.01em; line-height: 1; }
-    .tm-head__circuit { display: flex; align-items: center; gap: var(--space-4); font-size: var(--text-sm); color: var(--text-secondary); }
-    .tm-head__status { display: flex; align-items: center; gap: var(--space-9); }
-    .tm-raceselect { position: relative; display: inline-flex; align-items: center; gap: var(--space-4); min-width: 240px; max-width: 340px; height: 34px; padding: 0 var(--space-5); border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--bg-sunken); color: var(--text-secondary); box-shadow: var(--inset-top-light); }
-    .tm-raceselect svg { flex: none; color: var(--text-tertiary); }
-    .tm-raceselect__select { appearance: none; -webkit-appearance: none; flex: 1; min-width: 0; height: 100%; padding: 0 22px 0 0; border: 0; outline: 0; background: transparent; color: var(--text-primary); font-family: var(--font-sans); font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
-    .tm-raceselect__select option { color: var(--text-primary); background: var(--bg-base); }
-    .tm-raceselect__chev { position: absolute; right: var(--space-5); pointer-events: none; color: var(--text-tertiary); }
-    .tm-head__actions { display: inline-flex; align-items: center; gap: var(--space-5); }
-    .tm-replayprogress { display: inline-flex; align-items: center; gap: 8px; width: 212px; height: 34px; padding: 0 10px; border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--bg-sunken); color: var(--text-secondary); box-shadow: var(--inset-top-light); }
-    .tm-replayprogress__label { flex: none; min-width: 68px; font-family: var(--font-mono); font-size: var(--text-2xs); font-weight: 600; color: var(--text-primary); }
-    .tm-replayprogress__range { flex: 1; min-width: 0; accent-color: var(--accent); cursor: pointer; }
-    .tm-replaybtn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 1px solid var(--accent-border); border-radius: var(--radius-sm); background: var(--accent-quiet); color: var(--text-primary); font-family: var(--font-sans); font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
-    .tm-replaybtn:hover { border-color: var(--accent); background: var(--surface-hover); }
-    .tm-replaybtn:disabled { cursor: default; opacity: 0.55; }
-    .tm-statline { display: flex; flex-direction: column; gap: var(--space-4); align-items: flex-end; }
-    .tm-livebadge { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; padding: 3px 8px; }
-    .tm-livedot { width: 7px; height: 7px; border-radius: 50%; background: var(--live); }
-    .tm-flag { font-family: var(--font-mono); font-size: var(--text-2xs); font-weight: 600; letter-spacing: var(--tracking-wide); color: var(--flag-green); }
-    .tm-lap { display: flex; align-items: baseline; gap: 5px; }
-    .tm-lap__big { font-family: var(--font-mono); font-weight: 600; font-size: var(--text-5xl); color: var(--text-strong); line-height: 0.9; }
-    .tm-lap__sml { font-family: var(--font-mono); font-size: var(--text-xl); color: var(--text-tertiary); }
-    .tm-lap__lbl { font-size: var(--text-2xs); letter-spacing: var(--tracking-caps); color: var(--text-tertiary); margin-left: 4px; align-self: center; }
-    .tm-wx { display: flex; flex-direction: column; gap: 3px; font-size: var(--text-xs); color: var(--text-secondary); text-align: right; }
-    .tm-wx span { display: inline-flex; align-items: center; gap: 5px; justify-content: flex-end; }
-    .tm-wx__dry { color: var(--success); font-weight: 600; }
-    .tm-cd { display: flex; gap: var(--space-6); }
-    .tm-cd__seg { display: flex; flex-direction: column; align-items: center; }
-    .tm-cd__n { font-family: var(--font-mono); font-weight: 600; font-size: var(--text-4xl); color: var(--text-strong); line-height: 1; }
-    .tm-cd__l { font-size: var(--text-2xs); letter-spacing: var(--tracking-caps); color: var(--text-tertiary); margin-top: 3px; }
-
-    /* Stage: map + rail */
-    .tm-stage { flex: 1; display: grid; grid-template-columns: 1fr var(--timing-sidebar-w); gap: var(--space-8); min-height: 0; }
-    .tm-mapwrap { min-width: 0; min-height: 0; display: flex; }
-    .tm-mapcard { position: relative; flex: 1; min-height: 0; border: 1px solid var(--border-default); border-radius: var(--radius-lg);
-      background-image: var(--grad-carbon); background-color: var(--bg-1); overflow: hidden; }
-    .tm-svg { width: 100%; height: 100%; display: block; }
-    .tm-mapnote { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: var(--space-9); }
-    .tm-mapnote__in { max-width: 320px; display: flex; flex-direction: column; align-items: center; gap: var(--space-5); color: var(--text-tertiary); font-size: var(--text-sm); line-height: 1.5; }
-
-    /* SVG map elements */
+    .tm-road { fill: none; stroke: var(--surface-raised); stroke-width: 15; stroke-linejoin: round; }
+    .tm-centre { fill: none; stroke: var(--text-1); stroke-width: 2.2; stroke-linejoin: round; }
     .tm-turn { cursor: pointer; }
-    .tm-turn__lead { stroke: rgba(174,182,198,0.32); stroke-width: 1; }
-    .tm-turn__dot { fill: var(--text-2); }
-    .tm-turn__badge { fill: var(--bg-3); stroke: var(--border-strong); stroke-width: 1; }
-    .tm-turn__num { font-family: var(--font-mono); font-weight: 600; font-size: 11px; fill: var(--text-1); }
-    .tm-turn__name { font-family: var(--font-sans); font-weight: 600; font-size: 10px; fill: var(--text-2); letter-spacing: 0.01em; }
-    .tm-turn[data-active="true"] .tm-turn__badge { fill: var(--accent); stroke: var(--accent-hover); }
-    .tm-turn[data-active="true"] .tm-turn__num { fill: #fff; }
-    .tm-turn[data-active="true"] .tm-turn__dot { fill: var(--accent); }
-    .tm-turn:hover .tm-turn__badge { stroke: var(--accent); }
-    .tm-sectext { font-family: var(--font-mono); font-weight: 600; font-size: 10px; fill: var(--accent); }
-    .tm-sftext { font-family: var(--font-mono); font-weight: 600; font-size: 10px; fill: var(--text-1); letter-spacing: 0.12em; }
-
+    .tm-turn__badge { fill: var(--surface-raised); transition: fill var(--dur-fast); }
+    .tm-turn__num { font-weight: 600; font-size: calc(11px * var(--label)); fill: var(--text-1); }
+    .tm-turn:hover .tm-turn__badge { fill: var(--surface-active); }
+    .tm-turn[data-active="true"] .tm-turn__badge { fill: var(--text-1); }
+    .tm-turn[data-active="true"] .tm-turn__num { fill: var(--bg-0); }
+    .tm-tag rect { fill: var(--text-1); }
+    .tm-tag text { font-weight: 600; font-size: 10.5px; fill: var(--bg-0); }
+    .tm-note { font-size: calc(11px * var(--label)); fill: var(--text-3); }
     .tm-car { cursor: pointer; transition: opacity 0.2s; }
-    .tm-car[data-dim="true"] { opacity: 0.34; }
-    .tm-car__halo { opacity: 0.28; }
-    .tm-car__num { font-family: var(--font-mono); font-weight: 600; font-size: 9.5px; fill: #fff; paint-order: stroke; stroke: rgba(0,0,0,0.5); stroke-width: 0.5px; }
-    .tm-car__code { font-family: var(--font-display); font-weight: 600; font-size: 10px; }
-    .tm-car__gap { font-family: var(--font-mono); font-weight: 500; font-size: 9px; fill: var(--text-2); }
-    .tm-car[data-focused="true"] .tm-car__body { stroke: #fff; stroke-width: 2; }
-    .tm-car[data-focused="true"] .tm-car__halo { opacity: 0.55; r: 12; }
+    .tm-car[data-dim="true"] { opacity: 0.36; }
+    .tm-car__body { stroke: var(--surface-card); stroke-width: 2; }
 
-    /* On-map controls + legend + turn card */
-    .tm-mapctl { position: absolute; top: var(--space-7); left: var(--space-7); display: flex; gap: var(--space-5); }
-    .tm-ctlbtn { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 11px; border-radius: var(--radius-pill); border: 1px solid var(--border-default); background: color-mix(in srgb, var(--bg-3) 86%, transparent); backdrop-filter: blur(8px); color: var(--text-secondary); font-family: var(--font-sans); font-size: var(--text-xs); font-weight: 600; cursor: pointer; }
-    .tm-ctlbtn:hover { color: var(--text-primary); border-color: var(--border-strong); }
-    .tm-ctlbtn--clear { color: var(--accent); border-color: var(--accent-border); }
-    .tm-legend { position: absolute; bottom: var(--space-7); left: var(--space-7); display: flex; flex-wrap: wrap; gap: var(--space-7); padding: 8px 12px; border-radius: var(--radius-md); background: color-mix(in srgb, var(--bg-2) 82%, transparent); backdrop-filter: blur(8px); border: 1px solid var(--border-subtle); }
-    .tm-legend__it { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-2xs); color: var(--text-secondary); }
-    .tm-legend__sw { width: 12px; height: 4px; border-radius: 2px; }
-    .tm-turncard { position: absolute; top: var(--space-7); right: var(--space-7); width: 184px; padding: var(--space-7); border-radius: var(--radius-md); background: var(--surface-overlay); border: 1px solid var(--accent-border); box-shadow: var(--shadow-lg); }
-    .tm-turncard__x { position: absolute; top: 8px; right: 8px; background: none; border: 0; color: var(--text-tertiary); cursor: pointer; }
-    .tm-turncard__n { font-family: var(--font-mono); font-weight: 600; font-size: var(--text-2xs); color: var(--accent); letter-spacing: 0.1em; }
-    .tm-turncard__nm { font-family: var(--font-display); font-weight: 600; font-size: var(--text-xl); color: var(--text-strong); margin: 2px 0 3px; }
-    .tm-turncard__meta { font-size: var(--text-2xs); color: var(--text-tertiary); }
+    .tm-replayprogress { display: flex; align-items: center; gap: 14px; margin-top: 8px; }
+    .tm-replayprogress__label { min-width: 56px; font-weight: 500; white-space: nowrap; }
+    .tm-replayprogress__range { appearance: none; -webkit-appearance: none; flex: 1; min-width: 0; height: 24px; margin: 0; background: none; cursor: pointer; }
+    .tm-replayprogress__range::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: linear-gradient(to right, var(--text-1) var(--at), var(--line-3) var(--at)); }
+    .tm-replayprogress__range::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5.5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--surface-card); }
 
-    /* Rail */
-    .tm-railwrap { min-height: 0; display: flex; }
-    .tm-rail { display: block; flex: 1; min-height: 0; overflow-y: auto; border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--surface-card); padding: var(--space-7); }
-    .tm-rail__hd { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: var(--space-6); }
-    .tm-rail__hd--mt { margin-top: var(--space-9); }
-    .tm-rail__ttl { font-family: var(--font-display); font-weight: 600; font-size: var(--text-md); color: var(--text-primary); letter-spacing: 0.02em; }
-    .tm-rail__sub { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--text-tertiary); }
+    .tm-live { grid-template-columns: minmax(0, 1fr) 340px; }
+    .tm-under { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; }
+    .tm-rail { display: flex; flex-direction: column; padding-bottom: 12px; }
+    .tm-tower { flex: 1; display: flex; flex-direction: column; margin: 0 -10px; }
+    .tm-trow { display: grid; grid-template-columns: 22px 8px 1fr 26px 76px; align-items: center; gap: 11px; flex: 1 0 30px; max-height: 48px; min-height: 30px; padding: 0 10px; }
+    .tm-trow > :last-child { margin: 0; text-align: right; }
+    .tm-trow[data-out="true"] { opacity: 0.5; }
+    .tm-driver__top { display: flex; align-items: center; gap: 20px; margin-bottom: 14px; }
+    .tm-driver__top > .ax-who { flex: 1; }
+    .tm-driver__fact { display: flex; flex-direction: column; min-width: 56px; }
+    .tm-driver__fact b { font-size: 22px; letter-spacing: -0.015em; line-height: 1.2; }
+    .tm-meter { display: grid; grid-template-columns: 60px 1fr 44px; align-items: center; gap: 12px; min-height: 32px; }
+    .tm-meter > i { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--text-1) var(--at), var(--line-2) var(--at)); }
+    .tm-meter > :last-child { text-align: right; }
 
-    /* Timing tower */
-    .tm-tower { display: flex; flex-direction: column; gap: 2px; }
-    .tm-trow { display: grid; grid-template-columns: 18px 4px 1fr 18px auto; align-items: center; gap: var(--space-5); padding: 5px var(--space-5); border-radius: var(--radius-sm); cursor: pointer; border: 1px solid transparent; }
-    .tm-trow:hover { background: var(--surface-hover); }
-    .tm-trow[data-foc="true"] { background: var(--accent-quiet); border-color: var(--accent-border); }
-    .tm-trow[data-dim="true"] { opacity: 0.45; }
-    .tm-trow__pos { font-family: var(--font-mono); font-weight: 600; font-size: var(--text-xs); color: var(--text-tertiary); text-align: right; }
-    .tm-trow__bar { width: 4px; height: 18px; border-radius: 2px; }
-    .tm-trow__code { font-family: var(--font-display); font-weight: 600; font-size: var(--text-md); color: var(--text-primary); display: flex; align-items: baseline; gap: 4px; }
-    .tm-trow__code i { font-family: var(--font-mono); font-style: normal; font-weight: 500; font-size: 9px; color: var(--text-tertiary); }
-    .tm-trow__tyre { width: 17px; height: 17px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-mono); font-weight: 600; font-size: 9px; color: var(--tc); border: 1.5px solid var(--tc); }
-    .tm-trow__gap { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-secondary); text-align: right; min-width: 52px; }
-    .tm-trow__gap.is-lead { font-size: 9px; letter-spacing: 0.08em; color: var(--text-tertiary); }
+    .tm-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .tm-facts[data-two="true"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tm-record { display: flex; align-items: flex-end; padding: 0 20px; overflow: hidden; }
+    .tm-record > div { flex: 1; min-width: 0; align-self: flex-start; padding: 20px 0; }
+    .tm-record h2 { font-size: var(--text-lg); line-height: 1.35; }
+    .tm-record__time { margin: 8px 0 18px !important; font-size: 38px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; }
+    .tm-turns { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; margin: 0 -10px -8px; }
+    .tm-turns .ax-item { min-height: 27px; padding: 3px 10px; }
+    .tm-turns .ax-cap { width: 18px; margin: 0 !important; }
+    .tm-turns span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-    .tm-battles { display: flex; flex-direction: column; gap: var(--space-5); }
-    .tm-battle { padding: var(--space-6); border-radius: var(--radius-md); background: var(--bg-sunken); border: 1px solid var(--border-subtle); }
-    .tm-battle__pair { display: flex; align-items: center; gap: var(--space-5); font-family: var(--font-display); font-weight: 600; font-size: var(--text-md); }
-    .tm-battle__gap { font-family: var(--font-mono); font-weight: 500; font-size: var(--text-2xs); color: var(--warning); padding: 1px 6px; border-radius: var(--radius-pill); background: var(--warning-quiet); }
-    .tm-battle__note { font-size: var(--text-xs); color: var(--text-secondary); margin-top: 5px; line-height: 1.4; }
-
-    /* Circuit facts */
-    .tm-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border-subtle); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow: hidden; }
-    .tm-fact { background: var(--surface-card); padding: var(--space-6) var(--space-6); display: flex; flex-direction: column; gap: 4px; }
-    .tm-fact:last-child:nth-child(odd) { grid-column: 1 / -1; }
-    .tm-fact__k { display: flex; align-items: center; gap: 5px; font-size: var(--text-2xs); color: var(--text-tertiary); }
-    .tm-fact__v { font-family: var(--font-mono); font-weight: 600; font-size: var(--text-md); color: var(--text-primary); }
-    .tm-record { margin-top: var(--space-7); padding: var(--space-7); border-radius: var(--radius-md); background: var(--accent-soft); border: 1px solid var(--accent-border); display: flex; flex-direction: column; gap: 2px; }
-    .tm-record__lbl { display: flex; align-items: center; gap: 6px; font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); color: var(--text-secondary); }
-    .tm-record__time { font-family: var(--font-mono); font-weight: 600; font-size: var(--text-2xl); color: var(--text-strong); }
-    .tm-record__who { font-size: var(--text-2xs); color: var(--text-tertiary); }
-    .tm-turns { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
-    .tm-turnrow { display: flex; align-items: center; gap: var(--space-5); padding: 5px var(--space-5); border-radius: var(--radius-sm); cursor: pointer; border: 1px solid transparent; }
-    .tm-turnrow:hover { background: var(--surface-hover); }
-    .tm-turnrow[data-active="true"] { background: var(--accent-quiet); border-color: var(--accent-border); }
-    .tm-turnrow__n { font-family: var(--font-mono); font-weight: 600; font-size: var(--text-xs); color: var(--accent); width: 18px; text-align: center; flex: none; }
-    .tm-turnrow__nm { font-size: var(--text-xs); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .tm-empty { margin-top: var(--space-7); display: flex; align-items: center; gap: var(--space-5); padding: var(--space-6); border-radius: var(--radius-md); background: var(--bg-sunken); border: 1px dashed var(--border-default); font-size: var(--text-xs); color: var(--text-tertiary); line-height: 1.4; }
-    .tm-modal { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: var(--space-9); background: rgba(3,5,9,0.62); backdrop-filter: blur(8px); }
-    .tm-modal__panel { width: min(420px, 100%); border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-overlay); box-shadow: var(--shadow-lg); padding: var(--space-8); }
-    .tm-modal__head { display: flex; justify-content: space-between; align-items: start; gap: var(--space-6); }
-    .tm-modal__title { font-family: var(--font-display); font-weight: 600; font-size: var(--text-2xl); color: var(--text-strong); }
-    .tm-modal__sub { margin-top: 4px; color: var(--text-tertiary); font-size: var(--text-sm); }
-    .tm-modal__choices { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-5); margin-top: var(--space-8); }
-    .tm-modal__choice { min-height: 74px; border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--bg-sunken); color: var(--text-primary); cursor: pointer; text-align: left; padding: var(--space-6); }
-    .tm-modal__choice:hover { border-color: var(--accent-border); background: var(--accent-quiet); }
-    .tm-modal__kind { display: block; font-family: var(--font-display); font-size: var(--text-xl); font-weight: 600; }
-    .tm-modal__meta { display: block; margin-top: 4px; color: var(--text-tertiary); font-size: var(--text-xs); }
+    .tm-modal { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 24px; background: var(--scrim); }
+    .tm-modal__panel { width: min(400px, 100%); padding: 20px; }
+    .tm-modal__panel h2 { font-size: 20px; letter-spacing: -0.015em; }
+    .tm-modal__choices { display: flex; flex-direction: column; margin: 14px -8px 14px; }
+    .tm-modal__choice .ax-cap { margin-left: auto; }
+    @media (max-width: 1240px) { .tm-live { grid-template-columns: minmax(0, 1fr) 280px; } .tm-trow { grid-template-columns: 20px 8px 1fr 24px 66px; gap: 9px; } }
     `;
   }
 
   function resolveCircuit(race) {
     if (!race) return null;
-    const hay = `${race.circuit || ""} ${race.name || ""} ${race.loc || ""}`.toLowerCase();
-    if (!hay.trim()) return null;
-    for (const id of CIRCUIT_ORDER) {
-      const c = CIRCUITS[id];
-      if (c && (c.match || []).some((m) => hay.includes(m))) return c;
+    // The place decides before the race name: "Spanish Grand Prix" has moved to Madrid.
+    for (const text of [`${race.circuit || ""} ${race.loc || ""}`, race.name || ""]) {
+      const hay = text.toLowerCase();
+      const id = hay.trim() && CIRCUIT_ORDER.find((key) => (CIRCUITS[key]?.match || []).some((m) => hay.includes(m)));
+      if (id) return CIRCUITS[id];
     }
     return null;
   }
@@ -223,11 +160,11 @@
     return String(race?.rnd || race?.meetingKey || race?.startsAt || race?.name || "");
   }
   function raceLabel(race) {
-    const round = race?.rnd ? `R${race.rnd} · ` : "";
-    return `${round}${race?.name || race?.circuit || "Race weekend"}`;
+    const round = race?.rnd ? `Round ${race.rnd}, ` : "";
+    return `${round}${String(race?.name || race?.circuit || "Race weekend").replace(/ Grand Prix$/, "")}`;
   }
   function sessionLabel(session) {
-    return [session?.day, session?.time].filter(Boolean).join(" ") || "Official livetiming archive";
+    return [session?.day, session?.time].filter(Boolean).join(" ") || "";
   }
   function trackMapReplaySessionOptions(race) {
     const sessions = Array.isArray(race?.sessions) ? race.sessions : [];
@@ -622,6 +559,13 @@
 
   const LABEL_GAP = 27;
 
+  // Every screen draws a circuit turned the same way, to fill a landscape frame.
+  // A pure rotation: the position fit and its pixel limits are unaffected.
+  function landscapeCircuit(circuit) {
+    const degrees = circuitRotation(circuit);
+    return { ...circuit, points: circuit.points.map((point) => rotatePoint(point, degrees)) };
+  }
+
   function buildGeom(circuit) {
     const pts = circuit.points;
     const n = pts.length;
@@ -794,7 +738,10 @@
     const pad = 34;
     const vb = `${(minX - pad).toFixed(1)} ${(minY - pad).toFixed(1)} ${(maxX - minX + pad * 2).toFixed(1)} ${(maxY - minY + pad * 2).toFixed(1)}`;
 
-    return { d, points: pts, turns, sectors, startNode, vb };
+    // Labels are drawn in map units, so grow them where the whole map is shrunk to fit.
+    const labelScale = Math.min(1.4, Math.max(1, (maxX - minX + pad * 2) / 1060, (maxY - minY + pad * 2) / 430));
+
+    return { d, points: pts, turns, sectors, startNode, vb, labelScale };
   }
 
   function buildTrackMapInvariantModel(data, selectedRaceKey) {
@@ -829,7 +776,7 @@
   /* ====================================================================== */
   /* SVG renderer (consumes a prebuilt geom).                               */
   /* ====================================================================== */
-  function TrackMapView({ geom, mode, layers, cars, focusCode, onFocus, selectedTurn, onSelectTurn, speed = 1, paused = false, trackPositionBounds = null, trackPositionSample = null, lapPaceSeconds = 0, positionFeed = null }) {
+  function TrackMapView({ geom, mode, layers, cars, focusCode, onFocus, selectedTurn, onSelectTurn, speed = 1, paused = false, loading = false, trackPositionBounds = null, trackPositionSample = null, lapPaceSeconds = 0, positionFeed = null }) {
     const pathRef = useRef(null);
     const carRefs = useRef({});
     const carsRef = useRef(cars);
@@ -922,10 +869,6 @@
         }
         return st.chosenProjector;
       };
-      const setTrail = (el, dx, dy) => {
-        const trail = el.querySelector(".tm-car__trail");
-        if (trail) { trail.setAttribute("x2", dx.toFixed(2)); trail.setAttribute("y2", dy.toFixed(2)); }
-      };
       // Buffered official data: the car is drawn exactly at its smoothed,
       // projected position. Only a discontinuity in that target (a fit swap,
       // data resuming after a dropout) is absorbed into an offset that decays,
@@ -939,9 +882,8 @@
         const usable = p && !(p.x === 0 && p.y === 0 && !(p.z > 0));
         if (usable) {
           const target = project(p);
-          const ahead = project({ x: p.x + p.vx * 0.1, y: p.y + p.vy * 0.1 });
           if (!next) {
-            next = { feed: true, x: target.x, y: target.y, tx: target.x, ty: target.y, ox: 0, oy: 0, hx: 0, hy: 0, seenAt: now };
+            next = { feed: true, x: target.x, y: target.y, tx: target.x, ty: target.y, ox: 0, oy: 0, seenAt: now };
           } else {
             const jx = target.x - next.tx, jy = target.y - next.ty;
             // A new map fit moves every car at once: always glide that.
@@ -955,8 +897,7 @@
             const decay = Math.exp(-dtFrame * 1000 / glideTau);
             next = { ...next, glideTau, tx: target.x, ty: target.y, ox: offsetX * decay, oy: offsetY * decay, seenAt: now };
           }
-          const hx = ahead.x - target.x, hy = ahead.y - target.y, h = Math.hypot(hx, hy);
-          next = { ...next, track, x: target.x + next.ox, y: target.y + next.oy, ...(h > 0.3 ? { hx: hx / h, hy: hy / h } : {}) };
+          next = { ...next, track, x: target.x + next.ox, y: target.y + next.oy };
         }
         if (!next) {
           el.style.visibility = "hidden";
@@ -964,7 +905,6 @@
         }
         el.style.visibility = "";
         el.style.transform = `translate(${next.x.toFixed(2)}px, ${next.y.toFixed(2)}px)`;
-        setTrail(el, -next.hx * 9, -next.hy * 9);
         return next;
       };
       // No position feed (e.g. a timing source without coordinates): place the
@@ -1001,10 +941,8 @@
         next.s += (next.targetS - next.s) * (1 - Math.exp(-dtFrame * 1000 / TRACK_MAP_MOTION_TAU_MS));
         const sMod = wrapMod(next.s);
         const pt = path.getPointAtLength((sMod / trackTotal) * L);
-        const back = path.getPointAtLength((wrapMod(sMod + (reversed ? 9 : -9)) / trackTotal) * L);
         el.style.visibility = "";
         el.style.transform = `translate(${pt.x.toFixed(2)}px, ${pt.y.toFixed(2)}px)`;
-        setTrail(el, back.x - pt.x, back.y - pt.y);
         return next;
       };
       const place = (u, now = performance.now()) => {
@@ -1076,61 +1014,37 @@
     }, [mode, speed, paused, geom, lapPaceSeconds]);
 
     const { turns: showTurns, names: showNames, sectors: showSectors } = layers;
-    const roadW = 15, surfW = 10.5;
+    const k = geom.labelScale;
+    const crossing = (point, out, half) => ({ x1: point[0] - out[0] * half, y1: point[1] - out[1] * half, x2: point[0] + out[0] * half, y2: point[1] + out[1] * half });
 
     return (
-      <svg className="tm-svg" viewBox={geom.vb} preserveAspectRatio="xMidYMid meet">
-        <defs>
-          <filter id="tm-glow" x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur stdDeviation="6" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
-          </filter>
-        </defs>
+      <svg className="tm-svg" style={{ "--label": geom.labelScale }} viewBox={geom.vb} preserveAspectRatio="xMidYMid meet">
+        <path className="tm-road" d={geom.d} />
+        <path className="tm-centre" ref={pathRef} d={geom.d} />
 
-        <path ref={pathRef} d={geom.d} fill="none" stroke="#000" strokeWidth={roadW + 6} strokeLinejoin="round" opacity="0.55" />
-        <path d={geom.d} fill="none" stroke="var(--ink-500)" strokeWidth={roadW} strokeLinejoin="round" strokeLinecap="round" />
-        <path d={geom.d} fill="none" stroke="#0c0f15" strokeWidth={surfW} strokeLinejoin="round" strokeLinecap="round" />
-        <path d={geom.d} fill="none" stroke="rgba(244,246,251,0.22)" strokeWidth="1.4" strokeDasharray="1.5 11" strokeLinecap="round" />
-
-        {showSectors && geom.sectors.map((s, i) => (
-          <g key={"sec" + i}>
-            <line x1={s.x - s.out[1] * 13} y1={s.y + s.out[0] * 13} x2={s.x + s.out[1] * 13} y2={s.y - s.out[0] * 13}
-              stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" opacity="0.8" />
-            <g transform={`translate(${s.x + s.out[0] * 24}, ${s.y + s.out[1] * 24})`}>
-              <rect x="-12" y="-9" width="24" height="18" rx="5" fill="var(--bg-3)" stroke="var(--accent-border)" strokeWidth="1" />
-              <text x="0" y="1" className="tm-sectext" textAnchor="middle" dominantBaseline="middle">S{s.s}</text>
-            </g>
+        {showSectors && geom.sectors.map((s) => (
+          <g key={"sector" + s.s}>
+            <line {...crossing([s.x, s.y], s.out, 8)} stroke="var(--text-3)" strokeWidth="2.4" />
+            <text x={s.x - s.out[0] * 21} y={s.y - s.out[1] * 21} className="tm-note" textAnchor="middle" dominantBaseline="middle">S{s.s}</text>
           </g>
         ))}
 
-        {layers.start && geom.startNode && (() => {
-          const { pt, out } = geom.startNode;
-          const tx = -out[1], ty = out[0], half = roadW / 2 + 3;
-          const ax = pt[0] + tx * half, ay = pt[1] + ty * half, bx = pt[0] - tx * half, by = pt[1] - ty * half;
-          return (
-            <g>
-              <line x1={ax} y1={ay} x2={bx} y2={by} stroke="#f4f6fb" strokeWidth="6" strokeLinecap="butt" />
-              <line x1={ax} y1={ay} x2={bx} y2={by} stroke="#11141b" strokeWidth="6" strokeLinecap="butt" strokeDasharray="3 3" />
-              <g transform={`translate(${pt[0] + out[0] * 34}, ${pt[1] + out[1] * 34})`}>
-                <rect x="-26" y="-12" width="52" height="24" rx="6" fill="var(--bg-3)" stroke="var(--border-strong)" strokeWidth="1" />
-                <text x="0" y="1" className="tm-sftext" textAnchor="middle" dominantBaseline="middle">START</text>
-              </g>
-            </g>
-          );
-        })()}
+        {layers.start && geom.startNode && (
+          <g>
+            <line {...crossing(geom.startNode.pt, geom.startNode.out, 11)} stroke="var(--text-1)" strokeWidth="3" />
+            <text x={geom.startNode.pt[0] + geom.startNode.out[0] * 27} y={geom.startNode.pt[1] + geom.startNode.out[1] * 24} className="tm-note" textAnchor="middle" dominantBaseline="middle">Start</text>
+          </g>
+        )}
 
         {showTurns && geom.turns.map((t) => {
           const active = selectedTurn === t.n;
+          const named = active && showNames && t.name;
           return (
             <g key={t.n} className="tm-turn" data-active={active} onClick={() => onSelectTurn && onSelectTurn(active ? null : t.n)}>
-              <line x1={t.x} y1={t.y} x2={t.lx} y2={t.ly} className="tm-turn__lead" />
-              <circle cx={t.x} cy={t.y} r="3.4" className="tm-turn__dot" />
-              <g transform={`translate(${t.lx}, ${t.ly})`}>
-                <circle r="11" className="tm-turn__badge" />
-                <text x="0" y="1" className="tm-turn__num" textAnchor="middle" dominantBaseline="middle">{t.n}</text>
-              </g>
-              {showNames && t.showName && t.name && (
-                <text x={t.nameX} y={t.nameY} className="tm-turn__name" textAnchor="middle" dominantBaseline="middle">{t.name}</text>
-              )}
+              <title>{t.name || `Turn ${t.n}`}</title>
+              <circle cx={t.lx} cy={t.ly} r={11 * k} className="tm-turn__badge" />
+              <text x={t.lx} y={t.ly + 1} className="tm-turn__num" textAnchor="middle" dominantBaseline="middle">{t.n}</text>
+              {named && <MapTag k={k} x={t.showName ? t.nameX : t.lx} y={t.showName ? t.nameY : t.ly + 23 * k} text={t.name} />}
             </g>
           );
         })}
@@ -1139,57 +1053,45 @@
           <g>
             {cars.map((c) => {
               const focused = focusCode === c.code, dim = focusCode && !focused;
+              const tagged = focused || c.pos <= 3;
               return (
-                <g key={c.code} className="tm-car" data-focused={focused} data-dim={dim}
+                <g key={c.code} className="tm-car" data-focused={focused} data-dim={dim} style={{ visibility: "hidden" }}
                   ref={(el) => (carRefs.current[c.code] = el)} onClick={() => onFocus && onFocus(focused ? null : c.code)}>
-                  <line className="tm-car__trail" x1="0" y1="0" x2="0" y2="0" stroke={c.color} strokeWidth="4" strokeLinecap="round" opacity="0.5" />
-                  <circle r="11" className="tm-car__halo" fill={c.color} />
-                  <circle r="9.4" className="tm-car__body" fill={c.color} stroke="#0a0c11" strokeWidth="1.7" />
-                  <text className="tm-car__num" textAnchor="middle" dominantBaseline="middle">{c.num}</text>
-                  {(focused || c.pos <= 3) && (
-                    <g className="tm-car__tag" transform="translate(13,-13)">
-                      <rect x="0" y="-9" width={focused ? 64 : 30} height="18" rx="5" fill="var(--bg-3)" stroke={c.color} strokeWidth="1.2" />
-                      <text x="6" y="1" className="tm-car__code" dominantBaseline="middle" style={{ fill: c.color }}>{c.code}</text>
-                      {focused && <text x="34" y="1" className="tm-car__gap" dominantBaseline="middle">{c.gap === "LEADER" ? "P1" : c.gap}</text>}
-                    </g>
-                  )}
+                  <circle r={(tagged ? 8 : 6.5) * k} className="tm-car__body" fill={c.color} />
+                  {tagged && <MapTag k={k} x={0} y={-20 * k} text={c.code} />}
+                  <title>{c.name || c.code}</title>
                 </g>
               );
             })}
           </g>
         )}
+
+        {mode !== "live" && (
+          <circle r={7 * k} fill="var(--accent)" stroke="var(--surface-card)" strokeWidth="3" cx={loading ? 0 : geom.startNode.pt[0]} cy={loading ? 0 : geom.startNode.pt[1]}>
+            {loading && <animateMotion dur="4.5s" repeatCount="indefinite" path={geom.d} />}
+          </circle>
+        )}
       </svg>
+    );
+  }
+
+  function MapTag({ x, y, text, k }) {
+    const width = String(text).length * 6.6 + 12;
+    return (
+      <g className="tm-tag" transform={`translate(${x}, ${y}) scale(${k})`}>
+        <rect x={-width / 2} y="-9" width={width} height="18" rx="5" />
+        <text x="0" y="0.8" textAnchor="middle" dominantBaseline="middle">{text}</text>
+      </g>
     );
   }
 
   /* ====================================================================== */
   /* Header.                                                                */
   /* ====================================================================== */
-  function useCountdown(iso) {
-    const [now, setNow] = useState(() => Date.now());
-    useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
-    const ms = Date.parse(iso) - now;
-    return {
-      d: Math.max(0, Math.floor(ms / 86400000)),
-      h: Math.max(0, Math.floor((ms % 86400000) / 3600000)),
-      m: Math.max(0, Math.floor((ms % 3600000) / 60000)),
-      valid: Number.isFinite(ms),
-    };
-  }
-  const Seg = ({ n, l }) => (
-    <div className="tm-cd__seg"><span className="tm-cd__n">{String(n).padStart(2, "0")}</span><span className="tm-cd__l">{l}</span></div>
-  );
-
   function RaceSelector({ races, selectedRaceKey, onSelectRace }) {
     if (!races.length) return null;
     return (
-      <label className="tm-raceselect" aria-label="Select track map race">
-        <Icon name="calendar" size={14} />
-        <select className="tm-raceselect__select" value={selectedRaceKey} onChange={(event) => onSelectRace(event.target.value)}>
-          {races.map((race) => <option key={raceKey(race)} value={raceKey(race)}>{raceLabel(race)}</option>)}
-        </select>
-        <span className="tm-raceselect__chev"><Icon name="chevronDown" size={14} /></span>
-      </label>
+      <SelectBox label="Race" value={selectedRaceKey} onChange={onSelectRace} options={races.map((race) => ({ value: raceKey(race), label: raceLabel(race) }))} />
     );
   }
 
@@ -1206,20 +1108,21 @@
     return elapsedSeconds;
   }
 
-  function ReplayProgress({ replay, onSeekReplay, elapsedClock }) {
+  function ReplayProgress({ replay, onSeekReplay, elapsedClock, paused, setPaused }) {
     const visualElapsedSeconds = useReplayElapsedClock(elapsedClock, replay?.elapsedSeconds || 0);
     if (!replay?.active && !replay?.loading) return null;
     const duration = Math.max(1, Math.round(Number(replay?.data?.durationSeconds || replay?.durationSeconds || 1)));
     const elapsed = Math.max(0, Math.min(duration, Math.round(Number(visualElapsedSeconds || 0))));
     const lap = replay?.data?.sessionClock?.lapCount?.lap || "";
     const laps = replay?.data?.sessionClock?.lapCount?.laps || "";
-    const label = lap ? `L${lap}/${laps || "-"}` : formatReplayClock(elapsed);
     return (
-      <label className="tm-replayprogress" aria-label="Replay race progress">
-        <span className="tm-replayprogress__label">{label}</span>
-        <input className="tm-replayprogress__range" type="range" min="0" max={duration} value={elapsed}
-          onChange={(event) => onSeekReplay(Number(event.target.value))} />
-      </label>
+      <div className="tm-replayprogress">
+        <IconBtn icon={paused ? "play" : "pause"} label={paused ? "Play" : "Pause"} disabled={!replay?.data} onClick={() => setPaused(!paused)} />
+        <span className="tm-replayprogress__label">{lap ? `${lap} / ${laps || "–"}` : "Lap –"}</span>
+        <input className="tm-replayprogress__range" type="range" aria-label="Replay position" min="0" max={duration} value={elapsed} disabled={!replay?.data}
+          style={{ "--at": (elapsed / duration) * 100 + "%" }} onChange={(event) => onSeekReplay(Number(event.target.value))} />
+        <span className="ax-cap">{formatReplayClock(elapsed)}</span>
+      </div>
     );
   }
 
@@ -1240,226 +1143,206 @@
 
   function HeaderIdentity({ round, gp, name, loc }) {
     return (
-      <div className="tm-head__id">
-        {round ? <div className="tm-head__round">Round {round} · 2026</div> : null}
-        <h1 className="tm-head__gp">{gp || name || "Track Map"}</h1>
-        <div className="tm-head__circuit"><Icon name="pin" size={13} /> {[name, loc].filter(Boolean).join(" · ")}</div>
-      </div>
+      <React.Fragment>
+        <h2 className="ax-title tm-head__gp">{gp}</h2>
+        <p className="tm-head__meta">{[round && `Round ${round}`, name, loc && !String(name).includes(loc) && loc].filter(Boolean).join(", ")}</p>
+      </React.Fragment>
     );
   }
   const MemoizedHeaderIdentity = React.memo(HeaderIdentity, staticTrackMapPropsEqual);
 
   function HeaderSessionControls({ races, selectedRaceKey, replayActive, replayLoading, canLoadReplay, onSelectRace, onLoadReplay }) {
     return (
-      <>
-        <RaceSelector races={races} selectedRaceKey={selectedRaceKey} onSelectRace={onSelectRace} />
-        {!replayActive && (
-          <button className="tm-replaybtn" type="button" disabled={!canLoadReplay || replayLoading} onClick={onLoadReplay}>
-            <Icon name="play" size={14} /> {replayLoading ? "Loading..." : "Load replay"}
-          </button>
-        )}
-      </>
+      <React.Fragment>
+        <TopControls><RaceSelector races={races} selectedRaceKey={selectedRaceKey} onSelectRace={onSelectRace} /></TopControls>
+        {!replayActive && canLoadReplay && <Btn kind="primary" icon="play" disabled={replayLoading} onClick={onLoadReplay}>Load replay</Btn>}
+      </React.Fragment>
     );
   }
   const MemoizedHeaderSessionControls = React.memo(HeaderSessionControls, staticTrackMapSessionControlsEqual);
 
-  function HeaderSessionStatus({ live, replayActive, race, countdownTarget, raceStartLabel }) {
-    const cd = useCountdown(countdownTarget);
-    const wx = (race && race.weather) || {};
-    const flag = (race && race.flag) || "green";
+  // Main's clock carries the track status; the dashboard snapshot carries `flag`.
+  function trackFlag(clock, race) {
+    const known = TRACK_STATUS_FLAGS[String(clock?.trackStatus?.status || "").trim()];
+    if (known) return known;
+    const flag = String(race?.flag || "").toLowerCase();
+    return Object.values(TRACK_STATUS_FLAGS).find(([status]) => status === flag) || null;
+  }
+
+  function degrees(value) {
+    return value == null || value === "" ? "" : String(value).replace(/\s*°?\s*C?$/i, "") + "°";
+  }
+
+  function HeaderSessionStatus({ live, replayKind, race, flagStatus, flagLabel }) {
+    const weather = race?.weather || {};
+    const hasLap = race?.lap && race.lap !== "-";
     return (
-      <>
-        {live ? (
-          <>
-            <div className="tm-statline">
-              <span className="pw-badge pw-badge--live tm-livebadge"><span className="tm-livedot" />{replayActive ? "REPLAY" : "LIVE"}</span>
-              <span className="tm-flag" style={{ color: FLAG_VAR[flag] || "var(--flag-green)" }}>{FLAG_LABEL[flag] || "GREEN FLAG"}</span>
-            </div>
-            <div className="tm-lap">
-              <span className="tm-lap__big">{race.lap}</span>
-              <span className="tm-lap__sml">/ {race.laps}</span>
-              <span className="tm-lap__lbl">LAP · RACE</span>
-            </div>
-            <div className="tm-wx">
-              {wx.air !== "" && wx.air != null && <span><Icon name="thermometer" size={12} /> Air {wx.air}°</span>}
-              {wx.track !== "" && wx.track != null && <span><Icon name="gauge" size={12} /> Track {wx.track}°</span>}
-              {wx.cond && <span className="tm-wx__dry">{wx.cond}</span>}
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="tm-statline"><span className="pw-badge pw-badge--accent">Next round</span></div>
-            {cd.valid && <div className="tm-cd"><Seg n={cd.d} l="DAYS" /><Seg n={cd.h} l="HRS" /><Seg n={cd.m} l="MIN" /></div>}
-            {raceStartLabel && <div className="tm-wx"><span>{raceStartLabel}</span></div>}
-          </>
-        )}
-      </>
+      <React.Fragment>
+        <div className="tm-head__id">
+          <h2 className="tm-head__lap">{hasLap ? <React.Fragment>Lap {race.lap} {race.laps && race.laps !== "-" && <small>of {race.laps}</small>}</React.Fragment> : race?.name || "On track"}</h2>
+          <p className="tm-head__meta">
+            {live ? <Live>Live</Live> : <span>{replayKind} replay</span>}
+            {hasLap && <span>{race?.name}</span>}
+            {flagStatus && <Flag status={flagStatus} label={flagLabel} />}
+          </p>
+        </div>
+        {degrees(weather.air) && <div className="tm-head__wx"><span className="ax-cap">Air</span><b>{degrees(weather.air)}</b></div>}
+        {degrees(weather.track) && <div className="tm-head__wx"><span className="ax-cap">Track</span><b>{degrees(weather.track)}</b></div>}
+      </React.Fragment>
     );
   }
   const MemoizedHeaderSessionStatus = React.memo(HeaderSessionStatus, staticTrackMapPropsEqual);
 
-  function Header({ round, gp, name, loc, live, replay, race, countdownTarget, raceStartLabel, races, selectedRaceKey, onSelectRace, canLoadReplay, onLoadReplay, onSeekReplay, elapsedClock }) {
+  /* ====================================================================== */
+  /* Beside and under the map.                                              */
+  /* ====================================================================== */
+  function TimingTower({ rows, byCode, focusCode, onFocus }) {
     return (
-      <div className="tm-head">
-        <MemoizedHeaderIdentity round={round} gp={gp} name={name} loc={loc} />
-        <div className="tm-head__status">
-          <div className="tm-head__actions">
-            <ReplayProgress replay={replay} onSeekReplay={onSeekReplay} elapsedClock={elapsedClock} />
-            <MemoizedHeaderSessionControls
-              races={races}
-              selectedRaceKey={selectedRaceKey}
-              replayActive={Boolean(replay?.active)}
-              replayLoading={Boolean(replay?.loading)}
-              canLoadReplay={canLoadReplay}
-              onSelectRace={onSelectRace}
-              onLoadReplay={onLoadReplay}
-            />
+      <Card className="tm-rail" title="Timing" sub="Interval">
+        {rows.length ? (
+          <div className="tm-tower">
+            {rows.map((row) => {
+              const driver = byCode[row.code] || {};
+              const focused = focusCode === row.code;
+              return (
+                <button type="button" key={row.code} className="ax-item tm-trow" data-on={focused} data-out={Boolean(row.retired)} aria-pressed={focused}
+                  aria-label={driver.name || row.code} onClick={() => onFocus(focused ? null : row.code)}>
+                  <span className="ax-cap">{row.retired ? "–" : row.pos}</span>
+                  <Dot color={driver.color || row.color} />
+                  <span className="ax-med">{row.code}</span>
+                  <Tyre compound={tyreLetter(row.comp)} size={18} />
+                  <span className={row.retired || row.pos === 1 ? "ax-cap" : ""}>{row.retired ? "Out" : row.pos === 1 ? "Leader" : row.interval || "–"}</span>
+                </button>
+              );
+            })}
           </div>
-          <MemoizedHeaderSessionStatus
-            live={live}
-            replayActive={Boolean(replay?.active)}
-            race={race}
-            countdownTarget={countdownTarget}
-            raceStartLabel={raceStartLabel}
-          />
-        </div>
-      </div>
+        ) : <Empty>Timing appears here once the cars are running.</Empty>}
+      </Card>
     );
   }
 
-  /* ====================================================================== */
-  /* Rail panels.                                                           */
-  /* ====================================================================== */
-  function TimingTower({ rows, byCode, lap, laps, battles, focusCode, onFocus }) {
+  function closeBattles(rows) {
+    return rows.slice(1).map((row, index) => ({ ahead: rows[index].code, behind: row.code, gap: row.retired ? NaN : parseFloat(String(row.interval || "").replace("+", "")) }))
+      .filter((pair) => pair.gap > 0 && pair.gap <= BATTLE_SECONDS)
+      .sort((a, b) => a.gap - b.gap)
+      .slice(0, 3);
+  }
+
+  function BattlesCard({ rows, byCode }) {
+    const battles = closeBattles(rows);
     return (
-      <div className="tm-rail">
-        <div className="tm-rail__hd">
-          <span className="tm-rail__ttl">Timing Tower</span>
-          <span className="tm-rail__sub">Lap {lap}/{laps}</span>
-        </div>
-        <div className="tm-tower">
-          {rows.map((row) => {
-            const d = byCode[row.code] || {};
-            const foc = focusCode === row.code, lead = row.pos === 1;
-            const color = d.color || row.color || "var(--accent)";
-            const number = d.num || row.number || "";
-            return (
-              <div key={row.code} className="tm-trow" data-foc={foc} data-dim={focusCode && !foc}
-                onClick={() => onFocus(foc ? null : row.code)}>
-                <span className="tm-trow__pos">{row.pos}</span>
-                <span className="tm-trow__bar" style={{ background: color }} />
-                <span className="tm-trow__code">{row.code}<i>{number}</i></span>
-                <span className="tm-trow__tyre" style={{ "--tc": TYRE[tyreLetter(row.comp)] || "var(--text-tertiary)" }}>{tyreLetter(row.comp)}</span>
-                <span className={"tm-trow__gap" + (lead ? " is-lead" : "")}>{lead ? "INTERVAL" : row.interval}</span>
+      <Card title="Battles">
+        {battles.length ? (
+          <div className="ax-list">
+            {battles.map((battle) => (
+              <div key={battle.behind} style={{ minHeight: 38 }}>
+                <Dot color={byCode[battle.behind]?.color} /><span className="ax-med">{battle.behind}</span>
+                <span className="ax-cap">behind</span>
+                <Dot color={byCode[battle.ahead]?.color} /><span className="ax-med">{battle.ahead}</span>
+                <span className="ax-list__end">{battle.gap.toFixed(1)}s</span>
               </div>
-            );
-          })}
-        </div>
-        {battles.length > 0 && (
-          <>
-            <div className="tm-rail__hd tm-rail__hd--mt"><span className="tm-rail__ttl">Battle Watch</span></div>
-            <div className="tm-battles">
-              {battles.map((b, i) => (
-                <div key={i} className="tm-battle">
-                  <div className="tm-battle__pair">
-                    <span style={{ color: (byCode[b.a] || {}).color }}>{b.a}</span>
-                    <span className="tm-battle__gap">{Number(b.gap).toFixed(1)}s</span>
-                    <span style={{ color: (byCode[b.b] || {}).color }}>{b.b}</span>
-                  </div>
-                  <div className="tm-battle__note">{b.body || b.note}</div>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
+            ))}
+          </div>
+        ) : <Empty>Nobody is within a second of the car ahead.</Empty>}
+      </Card>
     );
   }
 
-  function CircuitFacts({ circuit, turns, selTurn, onSelTurn }) {
-    const f = circuit.facts;
-    const facts = [
-      { k: "Lap length", v: f.length }, { k: "Race laps", v: f.laps },
-      { k: "Corners", v: f.corners },
-      { k: "Direction", v: f.direction }, { k: "First GP", v: f.firstGp },
-    ];
+  function Meter({ label, value }) {
+    const percent = Math.max(0, Math.min(100, value));
+    return <div className="tm-meter"><span className="ax-cap">{label}</span><i style={{ "--at": percent + "%" }} /><span>{percent ? Math.round(percent) + "%" : "Off"}</span></div>;
+  }
+
+  // The driver you picked, or the one you follow, or the leader.
+  function DriverCard({ row }) {
+    if (!row) return <Card title="Driver"><Empty>Pick a car on the map to follow it.</Empty></Card>;
+    const telemetry = row.telemetry || {};
+    const has = (key) => telemetry[key] != null && telemetry[key] !== "" && Number.isFinite(Number(telemetry[key]));
+    const tyre = TYRE_WORDS[tyreLetter(row.comp)];
+    const note = [row.retired ? "Out" : `P${row.pos}`, tyre && (row.age ? `${tyre}, ${row.age} laps` : tyre)].filter(Boolean).join(", ");
     return (
-      <div className="tm-rail">
-        <div className="tm-rail__hd"><span className="tm-rail__ttl">Circuit facts</span></div>
-        <div className="tm-facts">
-          {facts.map((x) => (
-            <div key={x.k} className="tm-fact">
-              <span className="tm-fact__k">{x.k}</span>
-              <span className="tm-fact__v">{x.v}</span>
-            </div>
-          ))}
+      <Card>
+        <div className="tm-driver__top" style={has("throttle") ? undefined : { marginBottom: 0 }}>
+          <Who code={row.code} size={44} sub={note} />
+          {has("speed") && <div className="tm-driver__fact"><span className="ax-cap">Speed</span><b>{Math.round(telemetry.speed)}</b></div>}
+          {has("gear") && <div className="tm-driver__fact"><span className="ax-cap">Gear</span><b>{Number(telemetry.gear) || "N"}</b></div>}
+          {!has("speed") && <div className="tm-driver__fact"><span className="ax-cap">Last lap</span><b>{row.last || "–"}</b></div>}
         </div>
-        {f.lapRecord && f.lapRecord !== "—" && (
-          <div className="tm-record">
-            <span className="tm-record__lbl">Lap record</span>
-            <span className="tm-record__time">{f.lapRecord}</span>
-            <span className="tm-record__who">{f.recordHolder} · {f.recordYear}</span>
-          </div>
+        {has("throttle") && <Meter label="Throttle" value={Number(telemetry.throttle)} />}
+        {has("brake") && <Meter label="Brake" value={Number(telemetry.brake)} />}
+      </Card>
+    );
+  }
+
+  function CircuitFacts({ circuit, race, turns, selTurn, onSelTurn, recordCode }) {
+    const f = circuit.facts;
+    const hasRecord = f.lapRecord && f.lapRecord !== "—";
+    return (
+      <div className="tm-facts" data-two={!recordCode}>
+        <Card title={circuit.name}>
+          <Stats columns={recordCode ? 2 : 3} items={[
+            { label: "Lap length", value: f.length }, { label: "Race laps", value: raceLaps(circuit, race) },
+            { label: "Corners", value: f.corners }, { label: "First grand prix", value: f.firstGp },
+            { label: "Direction", value: f.direction },
+            ...(recordCode ? [] : [{ label: "Lap record", value: hasRecord ? f.lapRecord : "Not set yet", note: hasRecord ? `${f.recordHolder}, ${f.recordYear}` : "" }]),
+          ]} />
+        </Card>
+        {recordCode && (
+          <section className="ax-card tm-record">
+            <div>
+              <h2>Lap record</h2>
+              <p className="tm-record__time">{f.lapRecord}</p>
+              <p className="ax-med">{f.recordHolder}</p>
+              <p className="ax-cap">{f.recordYear}</p>
+            </div>
+            <Figure code={recordCode} height={224} style={{ marginTop: 18 }} />
+          </section>
         )}
-        <div className="tm-rail__hd tm-rail__hd--mt"><span className="tm-rail__ttl">Corners</span><span className="tm-rail__sub">{turns.length} numbered</span></div>
-        <div className="tm-turns">
-          {turns.map((t) => (
-            <div key={t.n} className="tm-turnrow" data-active={selTurn === t.n} onClick={() => onSelTurn(selTurn === t.n ? null : t.n)}>
-              <span className="tm-turnrow__n">{t.n}</span>
-              <span className="tm-turnrow__nm">{t.name || ("Turn " + t.n)}</span>
-            </div>
-          ))}
-        </div>
-        <div className="tm-empty"><Icon name="play" size={13} /> Live driver positions appear here during a session.</div>
+        <Card title="Corners">
+          <div className="tm-turns">
+            {turns.map((t) => (
+              <button type="button" key={t.n} className="ax-item" data-on={selTurn === t.n} aria-pressed={selTurn === t.n} onClick={() => onSelTurn(selTurn === t.n ? null : t.n)}>
+                <span className="ax-cap">{t.n}</span><span>{t.name || `Turn ${t.n}`}</span>
+              </button>
+            ))}
+          </div>
+        </Card>
       </div>
     );
   }
   const MemoizedCircuitFacts = React.memo(CircuitFacts, staticTrackMapPropsEqual);
 
-  /* ====================================================================== */
-  /* On-map overlays.                                                       */
-  /* ====================================================================== */
-  function PauseGlyph({ size = 14 }) {
-    return (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" />
-      </svg>
-    );
-  }
-  function MapControls({ paused, setPaused, focusCode, onClear, replay, elapsedClock, elapsedSeconds = 0, onStopReplay }) {
-    const visualElapsedSeconds = useReplayElapsedClock(elapsedClock, elapsedSeconds);
-    return (
-      <div className="tm-mapctl">
-        <button className="tm-ctlbtn" onClick={() => setPaused(!paused)}>
-          {paused ? <Icon name="play" size={14} /> : <PauseGlyph size={14} />} {paused ? "Resume" : "Pause"}
-        </button>
-        {replay && <span className="tm-ctlbtn">REPLAY {formatReplayClock(visualElapsedSeconds)}</span>}
-        {replay && <button className="tm-ctlbtn tm-ctlbtn--clear" onClick={onStopReplay}><Icon name="close" size={13} /> Exit replay</button>}
-        {focusCode && (
-          <button className="tm-ctlbtn tm-ctlbtn--clear" onClick={onClear}><Icon name="close" size={13} /> {focusCode}</button>
-        )}
-      </div>
-    );
-  }
   function MapLegend({ live, layers, carCount }) {
-    const items = [];
-    if (layers.sectors) items.push({ c: "var(--accent)", l: "Sector split" });
-    items.push({ c: "#f4f6fb", l: "Start / finish" });
-    if (live) items.push({ c: "var(--live)", l: `${carCount} cars on track` });
     return (
-      <div className="tm-legend">
-        {items.map((x, i) => <span key={i} className="tm-legend__it"><span className="tm-legend__sw" style={{ background: x.c }} />{x.l}</span>)}
+      <div className="tm-legend ax-cap">
+        <span><i />Start and finish</span>
+        {layers.sectors && <span><i data-sector="" />Sector</span>}
+        {live && <span>{carCount} cars on track</span>}
       </div>
     );
   }
   const MemoizedMapLegend = React.memo(MapLegend, staticTrackMapPropsEqual);
-  function TurnCard({ circuitName, turn, onClose }) {
+
+  function ReplayChoice({ race, onClose, onStart }) {
+    useEffect(() => {
+      const onKey = (event) => { if (event.key === "Escape") onClose(); };
+      window.addEventListener("keydown", onKey);
+      return () => window.removeEventListener("keydown", onKey);
+    }, [onClose]);
     return (
-      <div className="tm-turncard">
-        <button className="tm-turncard__x" onClick={onClose}><Icon name="close" size={13} /></button>
-        <div className="tm-turncard__n">T{turn.n}</div>
-        <div className="tm-turncard__nm">{turn.name || `Turn ${turn.n}`}</div>
-        <div className="tm-turncard__meta">{circuitName}</div>
+      <div className="tm-modal" role="dialog" aria-modal="true" aria-label="Choose what to replay" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+        <div className="ax-pop tm-modal__panel">
+          <h2>What do you want to replay?</h2>
+          <p className="ax-dim" style={{ marginTop: 4 }}>{race.name || "This weekend"} has two races.</p>
+          <div className="tm-modal__choices">
+            {trackMapReplaySessionOptions(race).map((session, index) => (
+              <button className="ax-item tm-modal__choice" key={session.kind} type="button" autoFocus={index === 0} onClick={() => onStart(race, session)}>
+                <Icon name="play" /><span className="ax-med">{session.kind}</span><span className="ax-cap">{sessionLabel(session)}</span>
+              </button>
+            ))}
+          </div>
+          <Btn onClick={onClose}>Cancel</Btn>
+        </div>
       </div>
     );
   }
@@ -1821,13 +1704,14 @@
   /* ====================================================================== */
   /* Screen.                                                                */
   /* ====================================================================== */
-  function TrackMapDynamicReplayStage({ data, dataSource }) {
+  function TrackMapDynamicReplayStage({ data }) {
     const [focusCode, setFocus] = useState(null);
     const [selTurn, setSelTurn] = useState(null);
     const [paused, setPaused] = useState(false);
     const [selectedRaceKey, setSelectedRaceKey] = useState("");
     const [replay, setReplay] = useState({ active: false, playing: false, loading: false, raceKey: "", sessionKind: "Race", session: null, elapsedSeconds: 0, data: null, error: "", needsInitialLapStart: false });
     const [replayChoiceRace, setReplayChoiceRace] = useState(null);
+    const { profile } = window.PW.usePitWall();
     const replayRequestRef = useRef(0);
     const replayTimingInFlightRef = useRef(false);
     const replayIdentityRef = useRef("");
@@ -1862,7 +1746,7 @@
       raceSession,
       canLoadReplay,
     } = invariantModel;
-    const geom = useMemo(() => (circuit ? buildGeom(circuit) : null), [circuit]);
+    const geom = useMemo(() => (circuit ? buildGeom(landscapeCircuit(circuit)) : null), [circuit]);
     const replayActive = replay.active && replay.raceKey === selectedRaceValue;
     // The dashboard snapshot is OpenF1, refreshed every few minutes and without
     // practice/qualifying intervals; prefer the Formula 1 live feed when it has rows.
@@ -2121,15 +2005,12 @@
     }, [mapTracking, activeTiming, data.byCode, liveTrackPositionsActive]);
 
     const layers = useMemo(() => ({ turns: true, names: true, sectors: true, start: true }), []);
-    const selTurnObj = useMemo(() => (geom ? geom.turns.find((t) => t.n === selTurn) || null : null), [geom, selTurn]);
 
     const round = mapLive && !replayActive ? data.race?.round : selectedRace?.rnd;
     const gp = mapLive && !replayActive ? data.race?.name : selectedRace?.name;
     const circuitName = (mapLive && !replayActive ? data.race?.circuit : selectedRace?.circuit) || circuit?.name || "";
     const loc = (mapLive && !replayActive ? data.race?.loc : selectedRace?.loc) || circuit?.loc || "";
 
-    const countdownTarget = !mapTracking ? (raceSession?.startsAt || selectedRace?.startsAt || "") : "";
-    const raceStartLabel = !mapTracking && raceSession ? `Race start · ${raceSession.day || ""} ${raceSession.time || ""} local`.trim() : "";
 
     const replayLapPace = useMemo(() => {
       if (!replayActive) return 0;
@@ -2137,85 +2018,91 @@
       return pace ? Math.round(pace) : 80;
     }, [replayActive, activeTiming]);
 
-    const battles = replayActive ? [] : Array.isArray(data.battlePairs) ? data.battlePairs : [];
     const loadableReplay = !replayActive && canLoadReplay;
-    const replayChoices = trackMapReplaySessionOptions(replayChoiceRace);
+    // Until the first replay snapshot arrives the map stays as it was, with the dot lapping it.
+    const replayPending = replayActive && !activeTiming.length;
+    const showTracking = mapTracking && !replayPending;
+    const activeClock = replayActive ? replay.data?.sessionClock : liveTiming?.sessionClock;
+    const [flagStatus, flagLabel] = trackFlag(activeClock, replayActive ? null : data.race) || [];
+    const followed = (profile?.favoriteDrivers || []).find((code) => activeTiming.some((row) => row.code === code));
+    const driverRow = activeTiming.find((row) => row.code === (focusCode || followed)) || activeTiming[0] || null;
+    const recordHolder = String(circuit?.facts?.recordHolder || "").split(" ").at(-1).toLowerCase();
+    const recordCode = recordHolder.length > 1 ? Object.values(data.byCode || {}).find((driver) => String(driver.name || "").toLowerCase().endsWith(" " + recordHolder))?.code || "" : "";
+    const raceTime = [raceSession?.day, raceSession?.time].filter(Boolean).join(" ");
+    const raceStart = !mapTracking ? raceSession?.startsAt || selectedRace?.startsAt || "" : "";
+    const isAhead = Date.parse(raceStart) > Date.now() && selectedRace?.status !== "done";
+
+    const map = geom && (
+      <TrackMapView geom={geom} mode={showTracking ? "live" : "map"} loading={replayPending && !replay.error} layers={layers} cars={cars}
+        focusCode={focusCode} onFocus={setFocus} selectedTurn={selTurn} onSelectTurn={setSelTurn} paused={paused}
+        trackPositionBounds={replayActive ? replay.data?.trackPositionBounds : null}
+        trackPositionSample={replayActive ? replay.data?.trackPositionSample : liveTrackSample}
+        lapPaceSeconds={replayLapPace} positionFeed={positionFeed} />
+    );
+    const controls = (
+      <MemoizedHeaderSessionControls races={races} selectedRaceKey={selectedRaceValue} replayActive={replayActive} replayLoading={Boolean(replay.loading && replayActive)}
+        canLoadReplay={loadableReplay} onSelectRace={setSelectedRaceKey} onLoadReplay={loadTrackMapReplay} />
+    );
+    const errorNote = replayActive && replay.error && (
+      <div className="ax-banner" role="alert">
+        <Icon name="refresh" size={18} /><span>{replay.error}</span>
+        <span className="ax-end"><Btn small onClick={() => startTrackMapReplay(selectedRace, replay.session)}>Try again</Btn></span>
+      </div>
+    );
 
     return (
-      <div className="tm-screen">
-        <Header round={round} gp={gp} name={circuitName} loc={loc} live={mapTracking} replay={replayActive ? replay : null}
-          race={mapTracking ? headerRace : null} countdownTarget={countdownTarget} raceStartLabel={raceStartLabel}
-          races={races} selectedRaceKey={selectedRaceValue} onSelectRace={setSelectedRaceKey}
-          canLoadReplay={loadableReplay} onLoadReplay={loadTrackMapReplay} onSeekReplay={seekReplaySeconds}
-          elapsedClock={replayElapsedClock} />
-        <div className="tm-stage">
-          <div className="tm-mapwrap">
-            <div className="tm-mapcard">
-              {geom ? (
-                <>
-                  <TrackMapView geom={geom} mode={mapTracking ? "live" : "map"} layers={layers} cars={cars}
-                    focusCode={focusCode} onFocus={setFocus} selectedTurn={selTurn} onSelectTurn={setSelTurn} paused={paused}
-                    trackPositionBounds={replayActive ? replay.data?.trackPositionBounds : null}
-                    trackPositionSample={replayActive ? replay.data?.trackPositionSample : liveTrackSample}
-                    lapPaceSeconds={replayLapPace} positionFeed={positionFeed} />
-                  {mapTracking && <MapControls paused={paused} setPaused={setTrackPaused} focusCode={focusCode} onClear={() => setFocus(null)}
-                    replay={replayActive} elapsedClock={replayElapsedClock} elapsedSeconds={replay.elapsedSeconds} onStopReplay={stopTrackMapReplay} />}
-                  <MemoizedMapLegend live={mapTracking} layers={layers} carCount={cars.length} />
-                  {selTurnObj && <TurnCard circuitName={circuit.name} turn={selTurnObj} onClose={() => setSelTurn(null)} />}
-                </>
-              ) : (
-                <div className="tm-mapnote">
-                  <div className="tm-mapnote__in">
-                    <Icon name="pin" size={22} />
-                    {gp ? `A detailed circuit map for the ${gp} is being charted. Live positions will appear here when the session starts.` : dataSource}
-                  </div>
+      <div className="ax tm-screen" data-tracking={showTracking}>
+        {errorNote}
+        {showTracking ? (
+          <div className="tm-live ax-grid is-even is-stack">
+            <div className="ax-col">
+              <section className="ax-card tm-mapcard">
+                <div className="tm-head">
+                  <MemoizedHeaderSessionStatus live={!replayActive} replayKind={replay.sessionKind} race={headerRace} flagStatus={flagStatus} flagLabel={flagLabel} />
+                  {controls}
+                  {replayActive
+                    ? <Btn kind="ghost" icon="close" onClick={stopTrackMapReplay}>Close replay</Btn>
+                    : <Btn icon={paused ? "play" : "pause"} onClick={() => setTrackPaused(!paused)}>{paused ? "Resume" : "Pause"}</Btn>}
                 </div>
-              )}
-            </div>
-          </div>
-          <div className="tm-railwrap">
-            {mapTracking ? (
-              <TimingTower rows={activeTiming} byCode={data.byCode} lap={headerRace.lap} laps={headerRace.laps}
-                battles={battles} focusCode={focusCode} onFocus={setFocus} />
-            ) : geom ? (
-              <MemoizedCircuitFacts circuit={circuit} turns={geom.turns} selTurn={selTurn} onSelTurn={setSelTurn} />
-            ) : (
-              <div className="tm-rail">
-                <div className="tm-rail__hd"><span className="tm-rail__ttl">Circuit facts</span></div>
-                <div className="tm-empty"><Icon name="play" size={13} /> {dataSource}</div>
-              </div>
-            )}
-          </div>
-        </div>
-        {replay.error && <div className="tm-empty"><Icon name="timer" size={13} /> {replay.error}</div>}
-        {replayChoiceRace && (
-          <div className="tm-modal" role="dialog" aria-modal="true" aria-label="Choose replay session">
-            <div className="tm-modal__panel">
-              <div className="tm-modal__head">
-                <div>
-                  <div className="tm-modal__title">Load Replay</div>
-                  <div className="tm-modal__sub">{replayChoiceRace.name || "Race weekend"} has more than one race session.</div>
-                </div>
-                <button className="tm-ctlbtn tm-ctlbtn--clear" type="button" onClick={() => setReplayChoiceRace(null)}><Icon name="close" size={13} /></button>
-              </div>
-              <div className="tm-modal__choices">
-                {replayChoices.map((session) => (
-                  <button className="tm-modal__choice" key={session.kind} type="button" onClick={() => startTrackMapReplay(replayChoiceRace, session)}>
-                    <span className="tm-modal__kind">{session.kind}</span>
-                    <span className="tm-modal__meta">{sessionLabel(session)}</span>
-                  </button>
-                ))}
+                {map || <Empty center title="No map for this circuit yet">Timing still works beside it.</Empty>}
+                {replayActive
+                  ? <ReplayProgress replay={replay} onSeekReplay={seekReplaySeconds} elapsedClock={replayElapsedClock} paused={paused} setPaused={setTrackPaused} />
+                  : <MemoizedMapLegend live layers={layers} carCount={cars.length} />}
+              </section>
+              <div className="tm-under">
+                <DriverCard row={driverRow} />
+                <BattlesCard rows={activeTiming} byCode={data.byCode} />
               </div>
             </div>
+            <TimingTower rows={activeTiming} byCode={data.byCode} focusCode={focusCode} onFocus={setFocus} />
           </div>
+        ) : (
+          <React.Fragment>
+            <section className="ax-card tm-mapcard">
+              <div className="tm-head">
+                <div className="tm-head__id">
+                  {gp && <MemoizedHeaderIdentity round={round} gp={gp} name={circuitName} loc={loc} />}
+                </div>
+                {replayPending && !replay.error && <span className="ax-dim" role="status" style={{ lineHeight: "36px" }}>Loading the {replay.sessionKind.toLowerCase()} replay</span>}
+                {replayActive && <Btn onClick={stopTrackMapReplay}>{replay.error ? "Close" : "Cancel"}</Btn>}
+                {!replayActive && isAhead && <div className="tm-head__wx"><span className="ax-cap">Race starts in{raceTime ? `, ${raceTime.charAt(0) + raceTime.slice(1).toLowerCase()}` : ""}</span><Clock small to={raceStart} /></div>}
+                {controls}
+              </div>
+              {map
+                ? <React.Fragment>{map}<MemoizedMapLegend live={false} layers={layers} carCount={0} /></React.Fragment>
+                : <Empty center title={gp ? "No map for this circuit yet" : "Waiting for the race calendar"}>{gp ? `The ${gp} map is still being drawn. Pick another race above.` : "The next circuit appears here once the calendar loads."}</Empty>}
+            </section>
+            {geom && <MemoizedCircuitFacts circuit={circuit} race={selectedRace} turns={geom.turns} selTurn={selTurn} onSelTurn={setSelTurn} recordCode={recordCode} />}
+          </React.Fragment>
         )}
+        {replayChoiceRace && <ReplayChoice race={replayChoiceRace} onClose={() => setReplayChoiceRace(null)} onStart={startTrackMapReplay} />}
       </div>
     );
   }
 
   function TrackMap() {
-    const { data, dataSource } = window.PW.usePitWall();
-    return <TrackMapDynamicReplayStage data={data} dataSource={dataSource} />;
+    const { data } = window.PW.usePitWall();
+    return <TrackMapDynamicReplayStage data={data} />;
   }
 
   window.PW = window.PW || {};

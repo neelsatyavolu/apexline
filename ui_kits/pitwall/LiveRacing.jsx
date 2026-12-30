@@ -1,8 +1,6 @@
 /* Apexline Live Racing — single unified window. window.PW.LiveRacing */
 (function () {
-  const NS = window.PitWallDesignSystem_698fe6;
-  const { Icon, Badge, Button, IconButton, SegmentedControl, FlagStatus, TimingRow, TimingRowHeader,
-    TyreBadge, DriverTag, GapDelta, Switch, Avatar } = NS;
+  const { cx, Icon, Btn, IconBtn, SelectBox, Switch, Dot, Portrait, Flag, Live, Figure, Circuit, LapLoader, Empty, surname } = window.PW.ui;
   const D = window.PW_DATA;
   const LIVE_TIMING_POLL_INTERVAL_MS = 270;
   const REPLAY_TIMING_POLL_INTERVAL_MS = 100;
@@ -44,202 +42,201 @@
     let el = document.getElementById(STYLE_ID);
     if (!el) { el = document.createElement("style"); el.id = STYLE_ID; document.head.appendChild(el); }
     el.textContent = `
-    .live { --live-window-controls-space: 96px; position: relative; display: flex; flex-direction: column; height: 100vh; background: var(--bg-app); color: var(--text-primary); font-family: var(--font-sans); overflow: hidden; }
+    .live { --live-window-controls-space: 96px; --glass: rgba(15, 15, 17, 0.9); --chip: rgba(255, 255, 255, 0.1); position: relative; display: flex; flex-direction: column; height: 100vh; background: var(--bg-app); color: var(--text-1); font-family: var(--font-sans); font-size: 13px; line-height: 1.4; font-variant-numeric: tabular-nums; overflow: hidden; }
     .live--fullscreen { --live-window-controls-space: 0px; }
+    .live button { font: inherit; }
+    .live .ax-btn { font-weight: 500; }
     /* Window title bar */
-    .live__bar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: var(--space-7); height: 48px; padding: 0 var(--space-7) 0 max(var(--live-window-controls-space), var(--space-7)); background: var(--bg-base); border-bottom: 1px solid var(--border-subtle); flex: none; -webkit-app-region: drag; }
-    .live__bar :is(button, select, input, a, [role="button"], .live__traffic, .preset-select-wrap, .live__syncwrap) { -webkit-app-region: no-drag; }
-    .live__barleft { display: flex; align-items: center; gap: var(--space-7); min-width: 0; }
+    .live__bar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 4px; height: 52px; padding: 0 var(--space-4) 0 max(var(--live-window-controls-space), var(--space-8)); flex: none; -webkit-app-region: drag; }
+    .live__bar :is(button, select, input, a, [role="button"], .live__traffic, .preset-select-wrap, .live__syncwrap, .custom-config) { -webkit-app-region: no-drag; }
+    .live__barleft { display: flex; align-items: center; gap: 14px; min-width: 0; }
     .live__traffic { display: none; gap: 8px; flex: none; }
     .live--fullscreen .live__traffic { display: flex; }
-    .live__traffic span { width: 12px; height: 12px; border-radius: 50%; }
-    .live__brand { font-family: var(--font-display); font-weight: 600; font-size: 16px; letter-spacing: -0.01em; color: var(--text-strong); }
-    .live__race { display: flex; align-items: center; gap: var(--space-6); min-width: 0; font-size: var(--text-sm); color: var(--text-secondary); }
-    .live__race-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .live__lap { font-family: var(--font-mono); font-weight: 600; color: var(--text-primary); }
-    .live__presets { justify-self: center; display: flex; align-items: center; gap: var(--space-4); min-width: 0; }
+    .live__traffic span { width: 12px; height: 12px; border-radius: 50%; background: var(--line-3); }
+    .live__race { display: flex; align-items: center; gap: 12px; min-width: 0; color: var(--text-2); white-space: nowrap; }
+    .live__race-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 14px; font-weight: 600; color: var(--text-1); }
+    .live__presets { display: flex; align-items: center; gap: 4px; min-width: 0; }
     .preset-select-wrap { position: relative; display: inline-flex; align-items: center; min-width: 0; }
-    .preset-select { appearance: none; -webkit-appearance: none; width: 178px; max-width: 28vw; height: 28px; padding: 0 34px 0 var(--space-5); border-radius: var(--radius-sm); background: var(--bg-sunken); border: 1px solid var(--border-default); color: var(--text-primary); font-family: var(--font-sans); font-size: var(--text-sm); font-weight: 600; cursor: pointer; white-space: nowrap; outline: 0; transition: var(--tr-control); }
-    .preset-select:hover { background: var(--surface-hover); border-color: var(--border-strong); }
-    .preset-select:focus { border-color: var(--accent-border); box-shadow: var(--glow-accent); }
-    .preset-select option { color: var(--text-primary); background: var(--bg-base); }
-    .preset-select__icon { position: absolute; right: 10px; color: var(--text-tertiary); pointer-events: none; }
-    .live__barright { justify-self: end; display: flex; align-items: center; gap: var(--space-5); min-width: 0; }
+    .preset-select { field-sizing: content; appearance: none; -webkit-appearance: none; max-width: 190px; height: 32px; padding: 0 32px 0 34px; border: 0; border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--text-1); font: inherit; font-weight: 500; text-overflow: ellipsis; cursor: pointer; transition: var(--tr-control); }
+    .preset-select:hover { background: var(--surface-hover); }
+    .preset-select option { color: var(--text-1); background: var(--surface-overlay); }
+    .preset-select-wrap > svg { position: absolute; left: 11px; pointer-events: none; }
+    .preset-select-wrap > svg:last-child { left: auto; right: 10px; color: var(--text-3); }
+    .live__barright { justify-self: end; display: flex; align-items: center; gap: 4px; min-width: 0; }
+    .live__barright .ax-btn[aria-expanded="true"] { background: var(--surface-raised); color: var(--text-1); }
     .live__syncwrap { position: relative; display: inline-flex; }
-    .sync-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 80; width: min(620px, calc(100vw - 28px)); display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4); border-radius: var(--radius-sm); border: 1px solid var(--border-default); background: rgba(8,11,17,0.94); box-shadow: var(--shadow-lg); backdrop-filter: blur(12px); }
-    .sync-menu__row { display: flex; align-items: center; gap: var(--space-4); }
-    .sync-menu__live { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-4); padding: var(--space-4); border-radius: var(--radius-sm); border: 1px solid var(--border-default); background: var(--bg-sunken); }
-    .sync-menu__livecopy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-    .sync-menu__livecopy b { color: var(--text-primary); font-size: var(--text-sm); line-height: 1.1; }
-    .sync-menu__livecopy span { color: var(--text-tertiary); font-family: var(--font-mono); font-size: var(--text-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .sync-menu__live[data-tone="behind"] { border-color: rgba(255, 184, 77, 0.42); }
-    .sync-menu__live[data-tone="ahead"] { border-color: rgba(95, 196, 255, 0.38); }
-    .sync-menu__live[data-tone="ok"] { border-color: rgba(70, 211, 137, 0.38); }
-    .sync-menu__rate { font-family: var(--font-mono); color: var(--text-primary); font-size: var(--text-sm); font-weight: 600; white-space: nowrap; }
-    .sync-menu__timing { display: grid; grid-template-columns: repeat(5, minmax(92px, 1fr)); gap: var(--space-3); }
-    .sync-menu__btn { appearance: none; -webkit-appearance: none; min-height: 30px; padding: 0 var(--space-4); border-radius: var(--radius-pill); border: 1px solid transparent; background: transparent; color: var(--text-secondary); font-family: var(--font-sans); font-size: var(--text-sm); font-weight: 600; white-space: nowrap; cursor: pointer; transition-property: color, background-color, border-color, transform; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-standard); }
-    .sync-menu__btn:hover { color: var(--text-primary); background: var(--surface-hover); }
-    .sync-menu__btn:active { transform: scale(0.96); }
-    .sync-menu__btn[data-active="true"] { color: var(--text-primary); border-color: var(--border-strong); background: var(--surface-raised); box-shadow: inset 0 1px 0 rgba(255,255,255,0.08); }
-    .sync-menu__btn--box { border-radius: var(--radius-sm); border-color: var(--border-default); background: var(--bg-sunken); }
 
-    /* Body: timing | grid | insights */
-    .live__body { position: relative; flex: 1; display: grid; grid-template-columns: var(--timing-sidebar-w, 340px) minmax(0, 1fr); min-height: 0; }
-    .live__preload { position: relative; flex: 1; min-height: 0; padding: 6px; background: var(--bg-app); }
-    .live__preload .session-library--inline .session-library__panel { border: 1px solid var(--border-default); border-radius: var(--radius-md); }
-    .live__body[data-layout="focus"] { grid-template-columns: minmax(0, 1fr) var(--timing-sidebar-w, 340px); }
-    .live__body[data-layout="focus"] .live__timing { grid-column: 2; border-right: 0; border-left: 1px solid var(--border-subtle); }
-    .live__body[data-layout="focus"] .live__center { grid-column: 1; grid-row: 1; }
+    /* Sync popover */
+    .sync-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 80; width: 340px; padding: 16px; display: flex; flex-direction: column; gap: 14px; border-radius: 14px; background: var(--surface-overlay); box-shadow: var(--shadow-popover); }
+    .sync-menu__row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .sync-menu__row > .sync-menu__end { margin-left: auto; }
+    .sync-menu__live { display: flex; flex-direction: column; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--line-1); }
+    .sync-menu__livecopy { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 8px; align-items: center; }
+    .sync-menu__livecopy::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); }
+    .sync-menu__live[data-tone="ok"] .sync-menu__livecopy::before { background: var(--success); }
+    .sync-menu__live[data-tone="behind"] .sync-menu__livecopy::before { background: var(--warning); }
+    .sync-menu__live[data-tone="ahead"] .sync-menu__livecopy::before { background: var(--info); }
+    .sync-menu__livecopy b { font-weight: 500; }
+    .sync-menu__livecopy span { grid-column: 2 / -1; color: var(--text-3); font-size: 12px; }
+    .sync-menu__livecopy .sync-menu__rate { grid-column: 3; grid-row: 1; }
+    .sync-menu__timing { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; align-items: center; gap: 4px; }
+    .sync-menu__timing > span { grid-column: 1 / -1; color: var(--text-2); margin-bottom: 4px; }
+    .sync-menu .ax-btn:not(.is-primary):not(.is-ghost), .sync-menu .ax-btn[data-active="true"] { background: var(--surface-overlay-control); }
+
+    /* Body: grid | onboard rail | timing */
+    .live__body { position: relative; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) var(--timing-sidebar-w, 340px); gap: 8px; padding: 0 8px 8px; min-height: 0; }
+    .live__body .live__center { grid-column: 1; grid-row: 1; }
+    .live__body .live__timing { grid-column: 2; grid-row: 1; }
+    .live__preload { position: relative; flex: 1; min-height: 0; padding: 0 8px 8px; }
+    .live__idle { height: 100%; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 32px; padding: 0 clamp(24px, 5vw, 96px) 0 clamp(32px, 5vw, 96px); border-radius: 14px; background: var(--surface-card); overflow: hidden; }
+    .live__idlecopy { align-self: center; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+    .live__idlecopy h2 { margin: 0; font-size: clamp(32px, 3.4vw, 52px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; text-wrap: balance; }
+    .live__idlecopy p { margin: 0; max-width: 52ch; text-wrap: balance; color: var(--text-2); font-size: 16px; }
+    .live__idleactions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .live__idledrivers { align-self: stretch; display: flex; align-items: flex-end; min-height: 0; }
     .live__body[data-layout="custom"] { grid-template-columns: minmax(0, 1fr); }
-    .live__body[data-layout="custom"] .live__center { grid-column: 1; grid-row: 1; }
     .live__body[data-layout="theater"] { grid-template-columns: minmax(0, 1fr); }
-    .live__body[data-layout="theater"] .live__center { grid-column: 1; grid-row: 1; }
     .live__body[data-layout="focus"][data-sidecar="true"] { grid-template-columns: minmax(0, 1fr) var(--sidecar-w, 300px) var(--timing-sidebar-w, 340px); }
     .live__body[data-layout="focus"][data-sidecar="true"] .live__timing { grid-column: 3; }
-    .live__sidecar { position: relative; grid-column: 2; grid-row: 1; display: flex; flex-direction: column; gap: 6px; padding: 6px; min-height: 0; min-width: 0; background: var(--bg-app); border-left: 1px solid var(--border-subtle); }
+    .live__sidecar { position: relative; grid-column: 2; grid-row: 1; display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0; }
     .live__sidecar .pane { flex: 1; min-height: 0; }
-    .live__sidecarbar { flex: none; display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--space-2); min-height: 24px; }
-    .live__sidecarbar > span { flex: 1; color: var(--text-tertiary); font-size: 9px; font-weight: 600; letter-spacing: var(--tracking-caps); }
-    .live__timing { position: relative; display: flex; flex-direction: column; background: var(--bg-base); border-right: 1px solid var(--border-subtle); min-height: 0; min-width: 0; container-type: inline-size; }
-    .live__timinghd { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--space-5); padding: var(--space-6) var(--space-7); border-bottom: 1px solid var(--border-subtle); }
-    .live__timinghd--loading { grid-template-columns: 1fr; justify-items: center; }
-    .live__timingloadingtitle { color: var(--text-strong); font-family: var(--font-display); font-size: 15px; font-weight: 600; letter-spacing: 0; line-height: 1; }
-    .live__timingtitle { display: flex; align-items: center; gap: var(--space-5); min-width: 0; }
-    .live__timingclockgroup { justify-self: center; display: inline-flex; align-items: baseline; gap: var(--space-4); min-width: 0; white-space: nowrap; }
-    .live__timinglap { color: #f3f5f9; font-family: var(--font-mono); font-size: 17px; font-weight: 600; line-height: 0.95; letter-spacing: 0; font-variant-numeric: tabular-nums; }
-    .live__timingclock { color: var(--accent); font-family: var(--font-mono); font-size: 18px; font-weight: 600; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .live__timingactions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-5); min-width: 0; }
+    .live__sidecarbar { flex: none; display: flex; align-items: center; gap: 2px; padding: 0 2px 0 10px; height: 36px; border-radius: var(--radius-md); background: var(--surface-card); }
+    .live__sidecarbar > span { flex: 1; font-weight: 500; }
+
+    /* Timing */
+    .live__timing { position: relative; display: flex; flex-direction: column; background: var(--surface-card); border-radius: 14px; min-height: 0; min-width: 0; overflow: hidden; container-type: inline-size; }
+    .live__timinghd { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 52px; padding: 0 8px 0 14px; flex: none; }
+    .live__timinghd--loading { grid-template-columns: 1fr; }
+    .live__timingloadingtitle { font-size: 15px; font-weight: 600; }
+    .live__timingtitle { display: flex; align-items: center; justify-content: flex-end; min-width: 0; order: 2; }
+    .live__timingclockgroup { display: inline-flex; align-items: baseline; gap: 10px; min-width: 0; white-space: nowrap; }
+    .live__timinglap { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+    .live__timingclock { color: var(--text-3); }
+    .live__timingactions { order: 3; display: flex; align-items: center; justify-content: flex-end; min-width: 0; }
+    .live__timingactions .ax-iconbtn, .live__sidecarbar .ax-iconbtn { width: 30px; height: 30px; }
     .live__timingscroll { flex: 1; overflow: auto; min-height: 0; scrollbar-width: none; -ms-overflow-style: none; }
     .live__timingscroll::-webkit-scrollbar { width: 0; height: 0; display: none; }
-    .live__weather { display: flex; gap: var(--space-7); padding: var(--space-6) var(--space-7); border-top: 1px solid var(--border-subtle); }
-    .live__wx { display: flex; align-items: center; gap: var(--space-4); font-size: var(--text-sm); color: var(--text-secondary); }
-    .live__wx b { font-family: var(--font-mono); color: var(--text-primary); font-weight: 600; }
-    .race-control { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; min-width: 0; box-sizing: border-box; padding: var(--space-6) var(--space-7) var(--space-7); border-top: 1px solid var(--border-subtle); background: rgba(255,255,255,0.018); }
-    .race-control__head { display: flex; align-items: center; gap: var(--space-4); color: var(--text-tertiary); font-family: var(--font-mono); font-size: var(--text-2xs); font-weight: 600; letter-spacing: var(--tracking-caps); }
-    .race-control__list { display: flex; flex-direction: column; gap: var(--space-3); min-height: 0; }
-    .race-control__msg { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-4); align-items: start; min-height: 28px; }
-    .race-control__meta { display: inline-flex; align-items: center; gap: var(--space-3); min-width: 54px; color: var(--accent); font-family: var(--font-mono); font-size: var(--text-2xs); font-weight: 600; white-space: nowrap; }
-    .race-control__text { min-width: 0; color: var(--text-secondary); font-size: var(--text-xs); line-height: 1.35; white-space: normal; overflow-wrap: anywhere; word-break: normal; }
-    .race-control__tag { color: var(--text-tertiary); font-family: var(--font-mono); font-size: var(--text-2xs); }
-    .timing-config { position: absolute; right: var(--space-6); top: 54px; z-index: 60; width: min(360px, calc(100vw - 28px)); max-height: min(520px, calc(100vh - 120px)); overflow: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); padding: var(--space-5); border-radius: var(--radius-md); border: 1px solid var(--border-default); background: var(--surface-overlay); box-shadow: var(--shadow-lg); }
-    .timing-config__item { appearance: none; -webkit-appearance: none; display: flex; align-items: center; justify-content: flex-start; gap: var(--space-3); min-height: 28px; padding: 0 var(--space-4); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--bg-sunken); color: var(--text-secondary); font-family: var(--font-sans); font-size: var(--text-xs); cursor: pointer; min-width: 0; }
-    .timing-config__item[data-active="true"] { color: var(--text-primary); border-color: var(--accent-border); background: var(--accent-quiet); }
-    .timing-status { min-height: 260px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-5); padding: var(--space-8); color: var(--text-secondary); text-align: center; }
-    .timing-status__icon { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--border-default); color: var(--accent); background: var(--bg-sunken); }
-    .timing-status[data-tone="loading"] .timing-status__icon { animation: pw-pulse-live 1.4s var(--ease-in-out) infinite; }
-    .timing-status[data-tone="error"] .timing-status__icon { color: var(--danger); animation: none; }
-    .timing-status__title { color: var(--text-primary); font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600; line-height: 1; }
-    .timing-status__body { max-width: 260px; color: var(--text-tertiary); font-size: var(--text-sm); line-height: 1.4; }
+    .live__weather { display: flex; gap: 16px; padding: 10px 14px 12px; border-top: 1px solid var(--line-1); color: var(--text-3); flex: none; white-space: nowrap; }
+    .live__wx b { color: var(--text-2); font-weight: 500; }
+    .race-control { position: sticky; left: 0; display: flex; flex-direction: column; width: 100cqw; min-width: 0; box-sizing: border-box; padding: 12px 14px; }
+    .race-control__msg { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 6px; align-items: baseline; padding: 4px 0; }
+    .race-control__meta { color: var(--text-3); font-size: 12px; white-space: nowrap; }
+    .race-control__text { min-width: 0; color: var(--text-2); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+    .race-control__msg:first-child .race-control__text { color: var(--text-1); }
+    .timing-config { position: absolute; right: var(--space-6); top: 50px; z-index: 60; width: min(360px, calc(100vw - 28px)); max-width: calc(100% - 24px); max-height: calc(100% - 70px); overflow: auto; box-sizing: border-box; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; padding: 8px; border-radius: 14px; background: var(--surface-overlay); box-shadow: var(--shadow-popover); }
+    .timing-config__item { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 10px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text-3); text-align: left; cursor: pointer; min-width: 0; }
+    .timing-config__item:hover { background: var(--surface-overlay-control); color: var(--text-1); }
+    .timing-config__item[data-active="true"] { color: var(--text-1); }
+    .timing-status { height: 100%; min-height: 260px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 24px; text-align: center; }
+    .timing-status .ax-loader { padding: 0; }
+    .timing-status__title { font-size: 15px; font-weight: 600; }
+    .timing-status__body { max-width: 280px; color: var(--text-3); text-wrap: pretty; }
     .timing-tower { width: max-content; min-width: 100%; }
-    .timing-tower__head, .timing-tower__row { display: grid; align-items: center; column-gap: var(--space-3); width: max-content; min-width: 100%; box-sizing: border-box; padding: 0 var(--space-2); }
-    .timing-tower__head { position: sticky; top: 0; z-index: 4; height: 32px; background: var(--bg-base); border-bottom: 1px solid var(--border-default); color: var(--text-tertiary); font-size: 9px; font-weight: 600; letter-spacing: var(--tracking-caps); }
-    .timing-tower__head > span, .timing-tower__row > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-    .timing-tower__row { min-height: 40px; border-bottom: 1px solid var(--border-subtle); background: rgba(255,255,255,0.015); color: var(--text-primary); cursor: pointer; transform: translateZ(0); transition-property: background-color, border-color, box-shadow; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-standard); }
-    .timing-tower__row:hover { background: var(--surface-hover); }
-    .timing-tower__row[data-selected="true"] { background: var(--accent-quiet); box-shadow: inset 3px 0 0 var(--accent); }
-    .timing-tower__row[data-inactive="true"] { background: rgba(255,255,255,0.008); color: var(--text-tertiary); opacity: 0.58; }
-    .timing-tower__row[data-inactive="true"]:hover { background: rgba(255,255,255,0.035); opacity: 0.72; }
-    .timing-tower__row[data-inactive="true"] .tyre-dot { opacity: 0.58; }
-    .timing-tower__row[data-elimination="true"] { background: linear-gradient(90deg, rgba(255,59,59,0.14), rgba(255,59,59,0.035)); box-shadow: inset 3px 0 0 rgba(255,95,95,0.62); }
-    .timing-tower__row[data-elimination="true"]:hover { background: linear-gradient(90deg, rgba(255,59,59,0.18), rgba(255,59,59,0.055)); }
-    .timing-tower__row[data-elimination="true"] .timing-driver__pos { color: #ff9a9a; }
-    .timing-tower__row[data-moving="true"] { position: relative; z-index: 3; will-change: transform; box-shadow: 0 10px 24px rgba(0,0,0,0.28), inset 3px 0 0 var(--accent); }
-    .timing-tower__row[data-finished="true"] { background-color: rgba(255,255,255,0.025); background-image: linear-gradient(45deg, rgba(255,255,255,0.075) 25%, transparent 25%, transparent 75%, rgba(255,255,255,0.075) 75%), linear-gradient(45deg, rgba(255,255,255,0.075) 25%, transparent 25%, transparent 75%, rgba(255,255,255,0.075) 75%); background-size: 18px 18px; background-position: 0 0, 9px 9px; box-shadow: inset 3px 0 0 rgba(255,255,255,0.55); }
-    .timing-tower__row[data-finished="true"]:hover { background-color: rgba(255,255,255,0.055); }
-    .timing-driver { display: grid; grid-template-columns: 22px minmax(42px, auto); align-items: center; column-gap: 6px; min-width: 0; }
-    .timing-driver__pos { width: auto; color: var(--text-tertiary); font-family: var(--font-mono); font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
-    .timing-driver__code { display: inline-grid; place-items: center; min-width: 42px; height: 24px; padding: 0 var(--space-2); border-radius: var(--radius-sm); background: var(--driver-color, var(--accent)); color: #061017; font-family: var(--font-display); font-size: var(--text-sm); font-weight: 600; letter-spacing: 0.02em; transition-property: background-color, color; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-standard); }
-    .timing-cell { font-family: var(--font-mono); font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; transition-property: color, background-color; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-standard); }
-    .timing-cell--pill { display: inline-flex; justify-content: center; min-width: 58px; padding: 4px 7px; border-radius: var(--radius-pill); background: rgba(78,186,87,0.92); color: #061017; }
-    .timing-cell--purple { display: inline-flex; justify-content: center; min-width: 58px; padding: 4px 7px; border-radius: var(--radius-pill); background: rgba(182,64,216,0.95); color: #fff; }
-    .timing-cell--status { display: inline-flex; justify-content: center; min-width: 58px; padding: 4px 7px; border-radius: var(--radius-pill); background: rgba(235,51,64,0.95); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12); }
-    .timing-cell--gap { color: var(--text-primary); }
-    .mini-sector { display: inline-flex; align-items: center; gap: 1.5px; width: fit-content; min-width: 0; max-width: 100%; overflow: hidden; }
-    .mini-sector__seg { width: 3px; height: 15px; border-radius: var(--radius-pill); background: rgba(255,255,255,0.24); transition-property: background-color, opacity; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-standard); }
-    .mini-sector__seg[data-tone="yellow"] { background: #ffd83d; }
-    .mini-sector__seg[data-tone="green"] { background: #4eba57; }
-    .mini-sector__seg[data-tone="purple"] { background: #b640d8; }
-    .mini-sector__seg[data-tone="blue"] { background: #4c9bff; }
-    .tyre-dot { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--tyre-ring, var(--border-default)); color: var(--text-primary); font-family: var(--font-display); font-weight: 600; font-size: var(--text-sm); background: #070a0f; transition-property: border-color, color; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-standard); }
+    .timing-tower__head, .timing-tower__row { display: grid; align-items: center; justify-content: space-between; column-gap: var(--space-4); width: max-content; min-width: 100%; box-sizing: border-box; padding: 0 14px; }
+    .timing-tower__head { position: sticky; top: 0; z-index: 4; height: 28px; background: var(--surface-card); color: var(--text-3); font-size: 12px; }
+    .timing-tower__head > span, .timing-tower__row > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .timing-tower :is([data-col="last"], [data-col="best"], [data-col="gap"], [data-col="interval"], [data-col="s1Time"], [data-col="s2Time"], [data-col="s3Time"], [data-col="age"], [data-col="pits"], [data-col="stints"], [data-col="speed"], [data-col="gear"], [data-col="throttle"], [data-col="brake"]) { text-align: right; }
+    .timing-tower [data-col="tyre"] { text-align: center; }
+    .timing-tower__row { min-height: 30px; border: 0; border-top: 1px solid var(--line-1); background: none; color: var(--text-1); text-align: left; cursor: pointer; transition-property: background-color; transition-duration: var(--dur-fast); }
+    .timing-tower__row:hover { background: rgba(255, 255, 255, 0.04); }
+    .timing-tower__row[data-selected="true"] { background: var(--surface-raised); }
+    .timing-tower__row[data-inactive="true"] { color: var(--text-3); }
+    .timing-tower__row[data-inactive="true"] .tyre-dot { opacity: 0.5; }
+    .timing-tower__row[data-elimination="true"] { background: var(--danger-quiet); }
+    .timing-tower__row[data-elimination="true"] .timing-driver__pos { color: var(--danger); }
+    .timing-tower__row[data-moving="true"] { position: relative; z-index: 3; will-change: transform; background: var(--surface-raised); }
+    .timing-tower__row[data-finished="true"] .timing-driver::after { content: ""; width: 9px; height: 9px; background: repeating-conic-gradient(var(--text-1) 0 25%, transparent 0 50%) 0 0 / 6px 6px; }
+    .timing-driver { display: grid; grid-template-columns: 18px 8px auto auto; align-items: center; justify-content: start; column-gap: 7px; min-width: 0; }
+    .timing-driver__pos { color: var(--text-3); }
+    .timing-driver__team { width: 8px; height: 8px; border-radius: 50%; background: var(--driver-color, var(--text-3)); }
+    .timing-driver__code { font-weight: 600; }
+    .timing-cell { white-space: nowrap; transition: color var(--dur-fast) var(--ease-standard); }
+    .timing-cell--pill { color: var(--t-personal); }
+    .timing-cell--purple { color: var(--t-fastest); }
+    .timing-cell--status { color: var(--text-3); }
+    .mini-sector { display: inline-flex; align-items: center; gap: 1.5px; width: fit-content; min-width: 0; max-width: 100%; overflow: hidden; vertical-align: middle; }
+    .mini-sector__seg { width: 3px; height: 11px; border-radius: 1px; background: rgba(255, 255, 255, 0.16); transition: background-color var(--dur-fast) var(--ease-standard); }
+    .mini-sector__seg[data-tone="yellow"] { background: var(--t-slower); }
+    .mini-sector__seg[data-tone="green"] { background: var(--t-personal); }
+    .mini-sector__seg[data-tone="purple"] { background: var(--t-fastest); }
+    .mini-sector__seg[data-tone="blue"] { background: var(--t-pit); }
+    .tyre-dot { display: inline-grid; place-items: center; width: 19px; height: 19px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--tyre-ring, var(--line-3)); font-weight: 600; font-size: 10px; line-height: 1; vertical-align: middle; }
 
     /* Center column: grid + insights */
     .live__center { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-    .live__grid { position: relative; flex: 1; display: grid; gap: 6px; padding: 6px; min-height: 0; background: var(--bg-app); }
+    .live__banner { flex: none; display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; padding: 10px 14px; border-radius: var(--radius-md); background: #b9272c; color: #fff; }
+    .live__banner b { font-weight: 600; white-space: nowrap; }
+    .live__banner span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .live__grid { position: relative; flex: 1; display: grid; gap: 8px; min-height: 0; }
     .live__grid[data-layout="focus"] { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: minmax(150px, var(--focus-onboard-h, 220px)) minmax(260px, 1fr); grid-template-areas: "ob1 ob2 ob3" "world world world"; }
     .live__grid[data-layout="focus"] .pane:not(.pane--bc) .pane__video { object-fit: contain; object-position: center bottom; }
     .live__grid[data-layout="focus"] .pane--bc .pane__video { object-position: center bottom; }
-    .live__grid[data-layout="battle"] { grid-template-columns: minmax(0, var(--battle-a, 50%)) minmax(0, var(--battle-b, 50%)); grid-template-rows: 1fr; }
-    .live__grid[data-layout="quad"] { grid-template-columns: minmax(0, var(--quad-col, 50%)) minmax(0, 1fr); grid-template-rows: minmax(0, var(--quad-row, 50%)) minmax(0, 1fr); }
-    .live__grid[data-layout="data"] { grid-template-columns: minmax(0, var(--data-col-a, 33%)) minmax(0, var(--data-col-b, 33%)) minmax(0, 1fr); grid-template-rows: minmax(0, var(--data-row, 50%)) minmax(0, 1fr); }
+    .live__grid[data-layout="battle"] { grid-template-columns: minmax(0, calc(var(--battle-a, 50%) - 4px)) minmax(0, 1fr); grid-template-rows: 1fr; }
+    .live__grid[data-layout="quad"] { grid-template-columns: minmax(0, calc(var(--quad-col, 50%) - 4px)) minmax(0, 1fr); grid-template-rows: minmax(0, calc(var(--quad-row, 50%) - 4px)) minmax(0, 1fr); }
+    .live__grid[data-layout="data"] { grid-template-columns: minmax(0, var(--data-col-a, 33%)) minmax(0, var(--data-col-b, 33%)) minmax(0, 1fr); grid-template-rows: minmax(0, calc(var(--data-row, 50%) - 4px)) minmax(0, 1fr); }
     .live__grid[data-layout="custom"] { display: flex; flex-direction: column; }
-    .live__grid[data-layout="theater"] { grid-template-columns: 1fr; grid-template-rows: 1fr; padding: 0; gap: 0; }
+    .live__grid[data-layout="theater"] { grid-template-columns: 1fr; grid-template-rows: 1fr; }
     .live__grid[data-layout="theater"] .pane--bc .pane__video { object-fit: contain; object-position: center center; }
-    /* Theater: collapsible floating glass timing tower, bottom-right */
-    .live__theater-timing { position: absolute; top: var(--space-7); right: var(--space-7); z-index: 8; width: min(360px, calc(100% - 32px)); max-height: min(62%, 620px); display: flex; flex-direction: column; border-radius: var(--radius-md); border: 1px solid var(--border-default); background: linear-gradient(180deg, rgba(20,26,36,0.86), rgba(8,11,17,0.84)); box-shadow: var(--shadow-lg); backdrop-filter: blur(16px); overflow: hidden; }
-    .live__theater-timinghd { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: var(--space-5); padding: var(--space-5) var(--space-6); color: var(--text-secondary); }
+    /* Theater: collapsible floating timing tower */
+    .live__theater-timing { position: absolute; top: 12px; right: 12px; z-index: 8; width: min(360px, calc(100% - 32px)); max-height: min(calc(100% - clamp(260px, 30cqw, 460px) * 0.5625 - 140px), 640px); display: flex; flex-direction: column; border-radius: 14px; background: #111113; box-shadow: var(--shadow-lg); overflow: hidden; }
+    .live__theater-timing[open]::details-content { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+    .live__theater-timinghd { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; }
     .live__theater-timinghd::-webkit-details-marker { display: none; }
-    .live__theater-timingttl { display: inline-flex; align-items: center; gap: var(--space-4); font-family: var(--font-display); font-weight: 600; font-size: 13px; letter-spacing: var(--tracking-caps); color: var(--text-strong); }
-    .live__theater-timinghint { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--text-tertiary); letter-spacing: var(--tracking-caps); }
-    .live__theater-timing[open] .live__theater-timinghint::after { content: "Collapse"; }
-    .live__theater-timing:not([open]) .live__theater-timinghint::after { content: "Expand ›"; }
-    .live__theater-timingbody { display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--border-subtle); }
-    .live__theater-timingbody .live__timinghd { padding: var(--space-5) var(--space-6); }
-    .live__timinghd--compact { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-4); }
-    .live__timinghd--compact .live__timingtitle { overflow: hidden; }
-    .live__timinghd--compact .live__timingclockgroup { justify-self: end; }
+    .live__theater-timingttl { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+    .live__theater-timinghint { color: var(--text-3); font-size: 12px; }
+    .live__theater-timing[open] .live__theater-timinghint::after { content: "Hide"; }
+    .live__theater-timing:not([open]) .live__theater-timinghint::after { content: "Show"; }
+    .live__theater-timingbody { display: flex; flex-direction: column; min-height: 0; container-type: inline-size; }
+    .live__theater-timingbody .live__timinghd { min-height: 38px; padding: 0 14px; }
+    .live__timinghd--compact { grid-template-columns: minmax(0, 1fr) auto; }
+    .live__theater-timingbody .timing-tower__head { background: #111113; }
+    .live__theater-timingbody .live__timingscroll { max-height: 420px; }
     /* Theater overlays live in the broadcast pane's video region (above the ticker) */
     .pane__voverlay { position: absolute; left: 0; right: 0; top: 0; bottom: var(--ticker-total-h, 0px); z-index: 5; pointer-events: none; }
     .pane__voverlay > * { pointer-events: auto; }
-    /* Theater overlays: top-left session info + bottom-left broadcast lower-third */
-    .live__theater-info { position: absolute; top: var(--space-6); left: var(--space-6); z-index: 8; font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--text-secondary); background: var(--scrim, rgba(8,11,17,0.62)); border: 1px solid var(--border-subtle); border-radius: var(--radius-xs); padding: 6px 9px; backdrop-filter: blur(6px); line-height: 1.5; }
-    .live__theater-info b { color: var(--text-primary); font-weight: 600; }
-    .live__lower3 { position: absolute; left: var(--space-6); bottom: var(--space-6); z-index: 8; display: flex; align-items: stretch; border-radius: var(--radius-sm); overflow: hidden; box-shadow: var(--shadow-lg); border: 1px solid var(--border-default); }
-    .live__lower3-spine { width: 4px; flex: none; }
-    .live__lower3-pos { color: #fff; font-family: var(--font-display); font-weight: 600; font-size: 22px; display: grid; place-items: center; padding: 0 12px; letter-spacing: 0.02em; }
-    .live__lower3-body { background: rgba(11,13,18,0.82); backdrop-filter: blur(10px); padding: 8px 14px; display: flex; flex-direction: column; justify-content: center; }
-    .live__lower3-name { font-family: var(--font-display); font-weight: 600; font-size: 15px; color: #fff; line-height: 1; }
-    .live__lower3-meta { font-family: var(--font-mono); font-size: 9px; color: var(--text-tertiary); margin-top: 4px; letter-spacing: 0.04em; }
-    /* Theater onboard picture-in-picture, bottom-right of the video. 16:9 frame filled
-       with cover (same standard onboard crop as every other pane — no letterbox black). */
-    .live__theater-pip { position: absolute; right: 14px; bottom: 14px; width: 30%; min-width: 260px; max-width: 460px; aspect-ratio: 16 / 9; z-index: 6; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; box-shadow: var(--shadow-lg); background: #000; }
+    .live__theater-info { position: absolute; top: 12px; left: 12px; z-index: 8; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--glass); color: var(--text-2); font-size: 12px; }
+    .live__theater-info b { color: var(--text-1); font-weight: 600; }
+    .live__lower3 { position: absolute; left: 12px; bottom: 12px; z-index: 8; display: flex; align-items: center; gap: 12px; padding: 10px 16px 10px 14px; border-radius: var(--radius-md); background: var(--glass); }
+    .live__lower3-pos { font-weight: 600; font-size: 20px; }
+    .live__lower3-body { display: flex; flex-direction: column; }
+    .live__lower3-name { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; }
+    .live__lower3-meta { font-size: 12px; color: var(--text-3); }
+    /* 16:9 frame filled with cover, the same onboard crop as every other pane. */
+    .live__theater-pip { position: absolute; right: 12px; bottom: 12px; width: 30%; min-width: 260px; max-width: 460px; aspect-ratio: 16 / 9; z-index: 6; border-radius: var(--radius-md); overflow: hidden; box-shadow: var(--shadow-lg); background: #000; }
     .live__theater-pip .pane { position: absolute; inset: 0; }
     .live__theater-pip .pane__video { object-fit: cover; object-position: center center; }
-    .live__theater-timingbody .live__timingscroll { max-height: 420px; }
-    .custom-bar { display: inline-flex; align-items: center; gap: var(--space-3); margin-left: var(--space-3); }
+
+    /* Custom layouts */
+    .custom-bar { display: inline-flex; align-items: center; gap: 4px; }
     .custom-config-wrap { position: relative; display: inline-flex; }
-    .custom-config { position: absolute; top: calc(100% + 8px); left: 0; z-index: 70; width: 260px; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-5); border-radius: var(--radius-md); border: 1px solid var(--border-default); background: var(--surface-overlay); box-shadow: var(--shadow-lg); }
-    .custom-config__field { display: flex; flex-direction: column; gap: 5px; }
-    .custom-config__label { font-size: var(--text-2xs); font-weight: 600; letter-spacing: 0.01em; color: var(--text-tertiary); }
-    .custom-config__name { height: 28px; padding: 0 var(--space-3); border-radius: var(--radius-sm); background: var(--bg-sunken); border: 1px solid var(--border-default); color: var(--text-primary); font-family: var(--font-sans); font-size: var(--text-sm); font-weight: 600; outline: 0; }
-    .custom-config__name:focus { border-color: var(--accent-border); }
-    .custom-config__actions { display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--border-subtle); padding-top: var(--space-4); }
-    .custom-config__actions .pw-btn { justify-content: flex-start; }
-    .custom-canvas { position: relative; flex: 1; min-width: 0; min-height: 0; background: #000; overflow: hidden; }
-    .custom-canvas__empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-4); color: var(--text-tertiary); }
-    .custom-tile { position: absolute; min-width: 0; min-height: 0; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--bg-base); overflow: hidden; }
-    .custom-tile[data-dragging="true"] { border-color: var(--accent-border); z-index: 4; }
-    .custom-tile__head { position: absolute; top: 0; left: 0; right: 0; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 6px; height: 26px; padding: 0 8px; font-size: var(--text-2xs); font-weight: 600; letter-spacing: 0.02em; color: var(--text-primary); background: #05080d; border-bottom: 1px solid var(--border-subtle); cursor: grab; user-select: none; opacity: 0; transition: opacity var(--dur-fast) var(--ease-standard); }
+    .custom-config { position: absolute; top: calc(100% + 8px); right: 0; z-index: 70; width: 260px; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 14px; background: var(--surface-overlay); box-shadow: var(--shadow-popover); }
+    .custom-config__field { display: flex; flex-direction: column; gap: 6px; color: var(--text-3); font-size: 12px; }
+    .custom-config__name { background: var(--surface-overlay-control); font-size: 13px; }
+    .custom-config__actions { display: flex; gap: 4px; margin-left: -11px; }
+    .custom-canvas { position: relative; flex: 1; min-width: 0; min-height: 0; background: #000; border-radius: 14px; overflow: hidden; }
+    .custom-canvas__empty { position: absolute; inset: 0; display: grid; place-items: center; background: var(--surface-card); }
+    .custom-tile { position: absolute; min-width: 0; min-height: 0; border: 4px solid var(--bg-app); box-sizing: border-box; border-radius: 16px; background: var(--surface-card); overflow: hidden; }
+    .custom-tile[data-dragging="true"] { border-color: var(--text-1); z-index: 4; }
+    .custom-tile__head { position: absolute; top: 0; left: 0; right: 0; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 6px; height: 32px; padding: 0 2px 0 12px; font-weight: 500; background: #05080d; background: var(--surface-overlay); cursor: grab; user-select: none; opacity: 0; transition: opacity var(--dur-fast) var(--ease-standard); }
     .custom-tile[data-chrome="true"] .custom-tile__head, .custom-tile:focus-within .custom-tile__head, .custom-tile[data-dragging="true"] .custom-tile__head { opacity: 1; }
+    .custom-tile__head .ax-iconbtn { width: 28px; height: 28px; }
     .custom-tile__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .custom-tile__body { position: absolute; inset: 0; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-    .custom-tile__body .pane { position: absolute; inset: 0; }
-    .custom-tile__body .live__timing--tile { position: absolute; inset: 0; border-right: 0; border-left: 0; }
+    .custom-tile__body .pane { position: absolute; inset: 0; border-radius: 0; }
+    .custom-tile__body .live__timing--tile { position: absolute; inset: 0; border-radius: 0; }
     .custom-tile__feed { position: relative; flex: 1; min-height: 0; min-width: 0; }
-    .custom-feedticker { position: relative; flex: none; min-height: 0; background: linear-gradient(0deg, rgba(6,9,14,0.97), rgba(6,9,14,0.9)); border-top: 1px solid var(--border-default); }
+    .custom-feedticker { position: relative; flex: none; min-height: 0; background: var(--surface-card); }
     .custom-feedticker__resize { position: absolute; left: 0; right: 0; top: -4px; height: 9px; z-index: 7; cursor: row-resize; }
-    .custom-feedticker__resize::after { content: ""; position: absolute; left: 18px; right: 18px; top: 3px; height: 2px; border-radius: var(--radius-pill); background: var(--accent); opacity: 0; transition: opacity var(--dur-fast) var(--ease-standard); }
-    .custom-feedticker:hover .custom-feedticker__resize::after { opacity: 0.9; }
-    .custom-feedticker__tools { position: absolute; top: 4px; right: 6px; z-index: 8; display: inline-flex; align-items: flex-start; gap: 4px; opacity: 0; transition: opacity var(--dur-fast) var(--ease-standard); }
+    .custom-feedticker__resize::after { content: ""; position: absolute; left: 18px; right: 18px; top: 3px; height: 2px; border-radius: 1px; background: var(--text-1); opacity: 0; transition: opacity var(--dur-fast) var(--ease-standard); }
+    .custom-feedticker:hover .custom-feedticker__resize::after { opacity: 0.6; }
+    .custom-feedticker__tools { position: absolute; top: 4px; right: 6px; z-index: 8; display: inline-flex; align-items: center; gap: 4px; opacity: 0; transition: opacity var(--dur-fast) var(--ease-standard); }
     .custom-feedticker:hover .custom-feedticker__tools, .custom-feedticker:focus-within .custom-feedticker__tools { opacity: 1; }
-    .custom-feedticker__cog { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: var(--radius-xs); border: 1px solid var(--border-default); background: var(--scrim); color: var(--text-secondary); cursor: pointer; backdrop-filter: blur(6px); }
-    .custom-feedticker__cog:hover { color: var(--text-primary); background: var(--surface-hover); }
-    .custom-feedticker__menu { display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px; border-radius: var(--radius-sm); border: 1px solid var(--border-default); background: var(--surface-overlay); box-shadow: var(--shadow-lg); }
-    .custom-feedticker__menulabel { font-size: var(--text-2xs); font-weight: 600; letter-spacing: 0.01em; color: var(--text-tertiary); }
-    .custom-feedticker__menu button { width: 22px; height: 22px; border-radius: var(--radius-xs); border: 1px solid var(--border-default); background: var(--bg-sunken); color: var(--text-primary); font-family: var(--font-mono); font-size: 11px; font-weight: 600; cursor: pointer; }
-    .custom-feedticker__menu button[data-active="true"] { background: var(--accent); border-color: transparent; color: #fff; }
-    .custom-feedticker__grid { display: grid; height: 100%; gap: 0; }
-    .custom-feedticker__grid .tick { height: 100%; min-height: 0; border-bottom: 1px solid var(--border-subtle); }
-    .custom-feedticker__grid .tick:nth-child(5n) { border-right: 0; }
+    .custom-feedticker__menu { order: -1; display: inline-flex; align-items: center; gap: 2px; padding: 3px 3px 3px 10px; border-radius: var(--radius-sm); background: var(--surface-overlay); box-shadow: var(--shadow-popover); }
+    .custom-feedticker__menulabel { margin-right: 4px; color: var(--text-3); font-size: 12px; }
+    .custom-feedticker__menu button { width: 24px; height: 24px; border: 0; border-radius: var(--radius-xs); background: none; color: var(--text-2); cursor: pointer; }
+    .custom-feedticker__menu button[data-active="true"] { background: var(--surface-overlay-control); color: var(--text-1); }
+    .custom-feedticker__grid { display: grid; height: 100%; }
+    .custom-feedticker__grid .tick { height: 100%; min-height: 0; }
     .custom-tile__handle { position: absolute; z-index: 7; }
     .custom-tile__handle--n { top: -3px; left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
     .custom-tile__handle--s { bottom: -3px; left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
@@ -249,528 +246,418 @@
     .custom-tile__handle--sw { bottom: -3px; left: -3px; width: 10px; height: 10px; cursor: nesw-resize; }
     .custom-tile__handle--nw { top: -3px; left: -3px; width: 10px; height: 10px; cursor: nwse-resize; }
     .custom-tile__handle--se { bottom: -3px; right: -3px; width: 10px; height: 10px; cursor: nwse-resize; }
-    .custom-picker { position: absolute; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px; background: rgba(3,5,8,0.62); backdrop-filter: blur(8px); }
-    .custom-picker__panel { width: min(680px, calc(100vw - 48px)); max-height: min(660px, calc(100vh - 96px)); display: flex; flex-direction: column; border-radius: var(--radius-lg); border: 1px solid var(--border-default); background: var(--surface-overlay); box-shadow: var(--shadow-lg); overflow: hidden; }
-    .custom-picker__head { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--border-subtle); }
-    .custom-picker__title { font-size: var(--text-md); font-weight: 600; letter-spacing: -0.01em; color: var(--text-primary); }
-    .custom-picker__body { overflow-y: auto; padding: 8px 18px 18px; }
-    .custom-picker__group { margin-top: 16px; }
-    .custom-picker__group:first-child { margin-top: 6px; }
-    .custom-picker__grouptitle { padding: 4px 0 10px; font-size: var(--text-2xs); font-weight: 600; letter-spacing: 0.01em; color: var(--text-tertiary); }
-    .custom-picker__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
-    .custom-picker__empty { padding: 12px 14px; border-radius: var(--radius-md); background: var(--bg-sunken); color: var(--text-tertiary); font-size: var(--text-sm); }
-    .custom-picker__item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); font-size: var(--text-sm); text-align: left; cursor: pointer; transition: var(--tr-control); }
-    .custom-picker__item:hover { background: var(--surface-hover); border-color: var(--border-strong); transform: translateY(-1px); }
-    .custom-picker__item:disabled { opacity: 0.45; cursor: default; transform: none; }
-    .custom-picker__item:disabled:hover { background: var(--bg-base); border-color: var(--border-default); }
-    .custom-picker__num { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; color: #fff; font-family: var(--font-mono); font-size: 11px; font-weight: 600; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.18); }
-    .custom-picker__icon { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; background: var(--surface-hover); color: var(--text-secondary); }
-    .custom-picker__itemtext { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
-    .custom-picker__itemlabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-    .custom-picker__itemsub { font-size: var(--text-2xs); color: var(--text-tertiary); font-family: var(--font-mono); }
-    .custom-picker__placed { margin-left: auto; flex: none; font-size: var(--text-2xs); font-weight: 600; letter-spacing: 0.01em; color: var(--accent); }
+
+    /* Dialogs */
+    .custom-picker, .stream-modal, .ai-popup, .session-library { position: absolute; inset: 0; z-index: 100; display: grid; place-items: center; padding: 24px; background: var(--scrim); }
+    .custom-picker__panel, .stream-modal__panel { width: min(640px, 100%); max-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; border-radius: var(--radius-lg); background: var(--surface-overlay); box-shadow: var(--shadow-lg); overflow: hidden; }
+    .stream-modal__panel { width: min(520px, 100%); }
+    .custom-picker__head, .stream-modal__hd { display: flex; align-items: center; justify-content: space-between; padding: 14px 12px 6px 20px; flex: none; }
+    .custom-picker__title, .stream-modal__title { font-size: 17px; font-weight: 600; }
+    .custom-picker__body { overflow-y: auto; padding: 0 20px 20px; }
+    .custom-picker__group { margin-top: 14px; }
+    .custom-picker__group:first-child { margin-top: 4px; }
+    .custom-picker__grouptitle { padding-bottom: 8px; color: var(--text-3); font-size: 12px; }
+    .custom-picker__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .custom-picker__empty { color: var(--text-3); }
+    .custom-picker__item { display: flex; align-items: center; gap: 9px; min-height: 38px; padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: var(--surface-overlay-control); color: var(--text-1); text-align: left; cursor: pointer; transition: var(--tr-control); }
+    .custom-picker__item:hover { background: #3b3b42; }
+    .custom-picker__item:disabled { color: var(--text-3); cursor: default; background: none; box-shadow: inset 0 0 0 1px var(--line-1); }
+    .custom-picker__item > svg { flex: none; color: var(--text-3); }
+    .custom-picker__itemlabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .custom-picker__itemsub, .custom-picker__placed { margin-left: auto; flex: none; color: var(--text-3); font-size: 12px; }
+    .stream-modal__body { display: flex; flex-direction: column; gap: 14px; padding: 4px 20px 16px; overflow-y: auto; }
+    .stream-modal__field { display: flex; flex-direction: column; gap: 6px; color: var(--text-3); font-size: 12px; min-width: 0; }
+    .stream-modal__input { flex: none; font-size: 13px; }
+    .stream-modal .ax-input, .stream-modal .ax-select select, .stream-modal .ax-btn:not(.is-primary):not(.is-ghost) { background: var(--surface-overlay-control); }
+    .stream-modal .ax-select, .stream-modal .ax-select select { width: 100%; font-size: 13px; }
+    .stream-modal__hint { color: var(--text-3); font-size: 12px; line-height: 1.45; text-wrap: pretty; }
+    .stream-modal__tools { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .stream-modal__more > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: var(--text-2); font-weight: 500; }
+    .stream-modal__more > summary::-webkit-details-marker { display: none; }
+    .stream-modal__more[open] > summary svg { transform: rotate(180deg); }
+    .stream-modal__more > div { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+    .stream-modal__actions { display: flex; justify-content: flex-end; gap: 6px; padding: 12px 20px 18px; border-top: 1px solid var(--line-1); flex: none; }
+    .stream-pick { display: flex; flex-direction: column; align-items: flex-start; padding: 9px 12px; border: 0; border-radius: var(--radius-sm); background: var(--surface-overlay-control); color: var(--text-1); cursor: pointer; text-align: left; }
+    .stream-pick b { font-weight: 500; }
+    .stream-pick span { color: var(--text-3); font-size: 12px; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .f1tv-picker { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px; }
+    .f1tv-picker__sessions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .f1tv-session { height: 32px; padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: var(--surface-overlay-control); color: var(--text-2); font-weight: 500; cursor: pointer; }
+    .f1tv-session:hover { color: var(--text-1); }
+    .f1tv-session[data-active="true"] { background: var(--text-1); color: var(--bg-0); }
+    .f1tv-picker__meta { display: flex; align-items: flex-start; gap: 8px; color: var(--text-3); font-size: 12px; line-height: 1.45; }
+    .f1tv-picker__meta::before { content: ""; width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: var(--text-3); flex: none; }
+    .f1tv-picker__meta[data-ready="true"]::before { background: var(--success); }
+    .f1tv-picker__meta[data-ready="false"]::before { background: var(--warning); }
+
+    /* Panes */
     .live__grid[data-expanded="true"] { grid-template-columns: 1fr; grid-template-rows: 1fr; }
     .live__grid[data-expanded="true"] .pane { display: none; }
     .live__grid[data-expanded="true"] .pane[data-expanded="true"] { display: flex; }
-
-    .pane { position: relative; container-type: inline-size; border-radius: var(--radius-md); overflow: hidden; background:
-      linear-gradient(180deg, #10141b, #0a0d12); border: 1px solid var(--border-default); display: flex; flex-direction: column; min-height: 0; }
+    .pane { position: relative; container-type: inline-size; border-radius: 14px; overflow: hidden; background: var(--surface-card); display: flex; flex-direction: column; min-height: 0; min-width: 0; }
     .pane[data-visible="false"] { display: none !important; }
-    .pane[data-focus="true"] { border-color: var(--accent-border); box-shadow: var(--glow-accent); }
-    .pane__feed { position: absolute; inset: 0; background-image: var(--grad-carbon); opacity: 0.5; }
-    .pane__scan { position: absolute; inset: 0; background: radial-gradient(120% 80% at 50% 0%, rgba(45,123,255,0.06), transparent 60%); }
-    .pane__video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: transparent; z-index: 1; opacity: 0; transform: scale(1.012); filter: saturate(0.86); transition-property: opacity, transform, filter; transition-duration: 260ms; transition-timing-function: cubic-bezier(0.2, 0, 0, 1); will-change: opacity, transform; }
+    .pane__video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: transparent; z-index: 1; opacity: 0; transform: scale(1.012); transition-property: opacity, transform, filter; transition-duration: 260ms; transition-timing-function: var(--ease-standard); will-change: opacity, transform; }
     .pane__video[data-ready="true"] { opacity: 1; transform: scale(1); filter: none; }
     .pane__video[data-ready="false"] { pointer-events: none; }
-    .pane--bc .pane__video { bottom: var(--ticker-total-h, 46px); height: calc(100% - var(--ticker-total-h, 46px)); }
+    .pane--bc .pane__video { bottom: var(--ticker-total-h, 46px); height: calc(100% - var(--ticker-total-h, 46px)); border-radius: 14px; }
     .pane--bc[data-noticker="true"] .pane__video { bottom: 0; height: 100%; }
-    .pane--bc[data-noticker="true"] .pane__replaybar { bottom: var(--space-4); }
-    .pane__playerstatus { position: absolute; left: var(--space-6); bottom: var(--space-6); z-index: 6; max-width: min(560px, calc(100% - 32px)); padding: var(--space-4) var(--space-5); border-radius: var(--radius-sm); border: 1px solid var(--border-default); background: rgba(8,11,17,0.92); color: var(--text-secondary); font-size: var(--text-xs); line-height: 1.35; backdrop-filter: blur(8px); pointer-events: none; }
-    .pane--bc .pane__playerstatus { bottom: calc(var(--ticker-total-h, 46px) + var(--space-6)); max-width: min(760px, calc(100% - 32px)); }
-    .pane__replaybar { position: absolute; left: var(--space-6); right: var(--space-6); bottom: calc(var(--ticker-total-h, 46px) + 10px); z-index: 4; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: var(--space-6); min-height: 48px; padding: 6px 10px; border-radius: var(--radius-md); border: 1px solid color-mix(in srgb, var(--accent-border) 58%, var(--border-default)); background: linear-gradient(180deg, rgba(20,26,36,0.88), rgba(6,9,14,0.86)); box-shadow: 0 18px 42px rgba(0,0,0,0.34), inset 0 1px 0 rgba(255,255,255,0.08); backdrop-filter: blur(14px); opacity: 0; pointer-events: none; transform: translateY(10px); transition: opacity var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard); }
+    .pane--bc[data-noticker="true"] .pane__replaybar { bottom: 12px; }
+    .pane__playerstatus { position: absolute; left: 12px; bottom: 12px; z-index: 6; max-width: min(560px, calc(100% - 24px)); box-sizing: border-box; padding: 10px 14px; border-radius: var(--radius-sm); background: var(--glass); color: var(--text-1); line-height: 1.4; pointer-events: none; }
+    .pane--bc .pane__playerstatus { bottom: calc(var(--ticker-total-h, 46px) + 12px); }
+
+    /* Replay: a line with one dot for now */
+    .pane__replaybar { position: absolute; left: 12px; right: 12px; bottom: calc(var(--ticker-total-h, 46px) + 12px); z-index: 4; display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 4px 16px 4px 4px; border-radius: var(--radius-md); background: var(--glass); opacity: 0; pointer-events: none; transform: translateY(6px); transition: opacity var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard); }
     .pane--bc:hover .pane__replaybar, .pane--bc:focus-within .pane__replaybar { opacity: 1; pointer-events: auto; transform: translateY(0); }
-    .pane:not(.pane--bc) .pane__replaybar { left: var(--space-5); right: var(--space-5); bottom: var(--space-4); }
+    .pane:not(.pane--bc) .pane__replaybar { left: 8px; right: 8px; bottom: 8px; gap: 8px; }
     .pane:not(.pane--bc):hover .pane__replaybar, .pane:not(.pane--bc):focus-within .pane__replaybar { opacity: 1; pointer-events: auto; transform: translateY(0); }
-    .pane[data-replay="true"]:not(.pane--bc) .pane__controls { bottom: calc(var(--space-4) + 58px); }
-    .pane__replayplay { appearance: none; -webkit-appearance: none; display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: var(--radius-sm); border: 1px solid color-mix(in srgb, var(--accent-border) 60%, var(--border-default)); background: linear-gradient(180deg, var(--surface-raised), var(--bg-sunken)); color: var(--text-primary); cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 10px 24px rgba(0,0,0,0.28); transition-property: transform, border-color, background, box-shadow; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-standard); }
-    .pane__replayplay:hover { border-color: var(--accent-border); background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 18%, var(--surface-raised)), var(--bg-sunken)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.10), 0 0 18px rgba(45,123,255,0.18), 0 12px 24px rgba(0,0,0,0.30); }
-    .pane__replayplay:active { transform: scale(0.96); }
-    .pane__replayplay svg { transform: translateX(1px); }
-    .pane__replayplay[data-playing="true"] svg { transform: none; }
-    .pane__replaytrack { position: relative; height: 40px; display: flex; align-items: center; min-width: 0; }
-    .pane__replaytrack::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 8px; transform: translateY(-50%); border-radius: var(--radius-pill); background: linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0.04)); box-shadow: inset 0 1px 2px rgba(0,0,0,0.74), inset 0 0 0 1px rgba(255,255,255,0.04); }
-    .pane__replayfill { position: absolute; left: 0; top: 50%; height: 8px; transform: translateY(-50%); border-radius: var(--radius-pill); background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 70%, #ffffff)); box-shadow: 0 0 16px rgba(45,123,255,0.38), inset 0 1px 0 rgba(255,255,255,0.24); pointer-events: none; }
-    .pane__replaytrack input { appearance: none; -webkit-appearance: none; position: absolute; inset: 0; width: 100%; height: 40px; margin: 0; background: transparent; cursor: pointer; }
-    .pane__replaytrack input::-webkit-slider-runnable-track { height: 8px; background: transparent; border: 0; }
-    .pane__replaytrack input::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -5px; border-radius: 50%; border: 2px solid rgba(236,242,255,0.94); background: radial-gradient(circle at 35% 30%, #ffffff, color-mix(in srgb, var(--accent) 72%, #ffffff) 38%, var(--accent) 100%); box-shadow: 0 0 0 4px rgba(45,123,255,0.16), 0 4px 14px rgba(0,0,0,0.55); }
-    .pane__replaytrack input::-moz-range-track { height: 8px; background: transparent; border: 0; }
-    .pane__replaytrack input::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(236,242,255,0.94); background: var(--accent); box-shadow: 0 0 0 4px rgba(45,123,255,0.16), 0 4px 14px rgba(0,0,0,0.55); }
-    .pane__replaytime { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-secondary); white-space: nowrap; font-variant-numeric: tabular-nums; min-width: 104px; text-align: right; }
-    .pane__scrubpreview { position: absolute; bottom: calc(100% + 7px); transform: translateX(-50%); display: inline-flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 10px; border-radius: var(--radius-sm); border: 1px solid color-mix(in srgb, var(--accent-border) 55%, var(--border-default)); background: linear-gradient(180deg, rgba(22,28,38,0.96), rgba(8,11,17,0.96)); box-shadow: 0 14px 30px rgba(0,0,0,0.46), inset 0 1px 0 rgba(255,255,255,0.08); backdrop-filter: blur(12px); pointer-events: none; z-index: 6; white-space: nowrap; }
-    .pane__scrubpreview-time { font-family: var(--font-mono); font-size: var(--text-sm); font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
-    .pane__scrubpreview-lap { font-family: var(--font-display); font-size: var(--text-2xs); font-weight: 600; letter-spacing: var(--tracking-caps); color: var(--accent); }
-    .pane__scrubpreview-caret { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 7px solid rgba(13,17,24,0.97); filter: drop-shadow(0 1px 0 color-mix(in srgb, var(--accent-border) 55%, var(--border-default))); }
-    .pane__scrubpreview[data-variant="onboard"] { padding: 3px 8px; gap: 0; }
-    .pane__scrubpreview[data-variant="onboard"] .pane__scrubpreview-time { font-size: var(--text-xs); }
-    .pane__streamready { display: flex; flex-direction: column; align-items: center; gap: var(--space-5); color: var(--text-tertiary); text-align: center; }
-    .pane__streamready b { font-family: var(--font-display); font-size: var(--text-lg); color: var(--text-primary); letter-spacing: 0.04em; }
-    .pane__driverimg { max-height: 82%; max-width: 72%; object-fit: contain; filter: drop-shadow(0 20px 40px rgba(0,0,0,0.42)); opacity: 0.82; }
-    .pane__top { position: relative; display: flex; align-items: center; gap: var(--space-5); padding: var(--space-5) var(--space-6); z-index: 4; }
+    .pane[data-replay="true"]:not(.pane--bc) .pane__controls { bottom: 60px; }
+    .pane__replayplay { display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text-1); cursor: pointer; }
+    .pane__replayplay:hover { background: var(--chip); }
+    .pane__replaytrack { position: relative; height: 36px; display: flex; align-items: center; min-width: 0; }
+    .pane__replaytrack::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 3px; transform: translateY(-50%); border-radius: 2px; background: rgba(255, 255, 255, 0.24); }
+    .pane__replayfill { position: absolute; left: 0; top: 50%; height: 3px; transform: translateY(-50%); border-radius: 2px; background: var(--text-1); pointer-events: none; }
+    .pane__replaytrack input { appearance: none; -webkit-appearance: none; position: absolute; inset: 0; width: 100%; height: 36px; margin: 0; background: transparent; cursor: pointer; }
+    .pane__replaytrack input::-webkit-slider-runnable-track { height: 14px; background: transparent; border: 0; }
+    .pane__replaytrack input::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; border: 0; background: var(--accent); }
+    .pane__replaytime { color: var(--text-2); white-space: nowrap; text-align: right; }
+    .pane__scrubpreview { position: absolute; bottom: calc(100% + 10px); transform: translateX(-50%); display: inline-flex; align-items: baseline; gap: 8px; padding: 6px 10px; border-radius: var(--radius-sm); background: var(--surface-overlay); box-shadow: var(--shadow-popover); pointer-events: none; z-index: 6; white-space: nowrap; }
+    .pane__scrubpreview-time { font-weight: 500; }
+    .pane__scrubpreview-lap { color: var(--text-3); }
+
+    .pane__streamready { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text-3); text-align: center; }
+    .pane__streamready b { font-size: 15px; font-weight: 600; color: var(--text-1); }
+    .pane__driverimg { position: absolute; bottom: 0; left: 50%; height: calc(100% - 20px); max-width: none; transform: translateX(-50%); }
+    .pane[data-telemetry="true"] .pane__driverimg { height: calc(100% - 64px); }
+    .pane__top { position: relative; display: flex; align-items: center; gap: 8px; padding: 10px; z-index: 4; }
     .pane:not(.pane--bc) .pane__top { position: absolute; top: 0; left: 0; right: 0; pointer-events: none; }
     .pane:not(.pane--bc) .pane__tag, .pane:not(.pane--bc) .pane__driverselect, .pane:not(.pane--bc) .pane__feedlabel { pointer-events: auto; }
-    .pane__tag { display: flex; align-items: center; gap: var(--space-4); background: var(--scrim); backdrop-filter: blur(6px); border: 1px solid var(--border-default); border-radius: var(--radius-pill); padding: 3px 10px 3px 4px; }
-    .pane__tagcode { font-weight: 600; font-size: 13px; font-family: var(--font-display); }
-    .pane__pos { font-family: var(--font-mono); font-size: 10px; font-weight: 600; color: var(--accent); letter-spacing: 0.04em; }
-    .pane__feedlabel { font-size: var(--text-2xs); color: var(--text-tertiary); background: var(--scrim); padding: 2px 8px; border-radius: var(--radius-pill); margin-left: auto; backdrop-filter: blur(6px); }
-    .pane__driverselect { position: relative; z-index: 3; max-width: min(150px, 42%); height: 26px; border-radius: var(--radius-pill); border: 1px solid var(--border-default); background: rgba(8,11,17,0.82); color: var(--text-primary); padding: 0 24px 0 9px; font-family: var(--font-display); font-size: 12px; font-weight: 600; outline: 0; cursor: pointer; }
+    .pane__tag, .pane__feedlabel, .pane__bcbug, .pane__switching, .pane__radiobadge { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 10px; border-radius: var(--radius-sm); background: var(--glass); white-space: nowrap; }
+    .pane__tagcode { font-weight: 600; }
+    .pane__pos { color: var(--text-3); }
+    .pane__feedlabel { margin-left: auto; color: var(--text-2); }
+    .pane__driverselect { position: relative; z-index: 3; max-width: 132px; height: 28px; padding: 0 8px; border: 0; border-radius: var(--radius-xs); background: none; color: var(--text-1); font: inherit; font-weight: 500; cursor: pointer; }
+    .pane__driverselect option { background: var(--surface-overlay); }
     .pane:not(.pane--bc) .pane__driverselect { opacity: 0; pointer-events: none; transition: opacity var(--dur-fast) var(--ease-standard); }
     .pane:not(.pane--bc) .pane__feedlabel { opacity: 0; pointer-events: none; transition: opacity var(--dur-fast) var(--ease-standard); }
     .pane:not(.pane--bc):hover .pane__driverselect, .pane:not(.pane--bc):focus-within .pane__driverselect { opacity: 1; pointer-events: auto; }
     .pane:not(.pane--bc):hover .pane__feedlabel, .pane:not(.pane--bc):focus-within .pane__feedlabel { opacity: 1; pointer-events: auto; }
-    .pane__driverselect:hover { border-color: var(--accent-border); background: var(--surface-hover); }
-    .pane__mid { flex: 1; display: grid; place-items: center; position: relative; z-index: 1; transition-property: opacity, transform, filter; transition-duration: 220ms; transition-timing-function: cubic-bezier(0.2, 0, 0, 1); }
+    .pane[data-telemetry="true"]:not(.pane--bc) .pane__feedlabel { display: none; }
+    .pane__driverselect:hover { background: var(--chip); }
+    .pane__mid { flex: 1; display: grid; place-items: center; position: relative; z-index: 1; min-height: 0; transition: opacity 220ms var(--ease-standard); }
     .pane:not(.pane--bc) .pane__mid { position: absolute; inset: 0; }
-    .pane[data-streaming="true"] .pane__mid { position: absolute; inset: 0; padding: var(--space-8); z-index: 2; overflow: hidden; background: radial-gradient(84% 72% at 50% 38%, rgba(45,123,255,0.16), rgba(10,14,21,0.68) 54%, rgba(3,5,8,0.94)); pointer-events: none; }
-    .pane[data-stream-ready="true"][data-streaming="true"] .pane__mid { opacity: 0; transform: scale(0.985); filter: blur(4px); }
-    .pane__streamveil { position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,255,255,0.035), transparent 32%, rgba(45,123,255,0.10) 62%, transparent); opacity: 0.9; }
-    .pane__streamveil::after { content: ""; position: absolute; top: -12%; bottom: -12%; left: -38%; width: 34%; transform: skewX(-18deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,0.20), transparent); animation: pw-stream-warm 1150ms cubic-bezier(0.2, 0, 0, 1) infinite; }
-    .pane__switching { position: absolute; left: var(--space-6); bottom: var(--space-6); display: flex; align-items: baseline; gap: var(--space-4); padding: 5px 9px; border-radius: var(--radius-pill); border: 1px solid rgba(255,255,255,0.10); background: rgba(8,11,17,0.72); color: var(--text-secondary); font-size: var(--text-2xs); letter-spacing: var(--tracking-caps); backdrop-filter: blur(10px); }
-    .pane__switching b { font-family: var(--font-display); color: var(--text-primary); letter-spacing: 0.04em; }
-    @keyframes pw-stream-warm { from { transform: translateX(0) skewX(-18deg); opacity: 0; } 20% { opacity: 0.58; } to { transform: translateX(390%) skewX(-18deg); opacity: 0; } }
-    .pane__car { font-family: var(--font-display); font-weight: 600; font-size: 62px; color: rgba(255,255,255,0.05); letter-spacing: -0.02em; }
-    /* ===== Onboard live stats — Multiviewer Bar (variant E) ================
+    .pane[data-streaming="true"] .pane__mid { position: absolute; inset: 0; z-index: 2; overflow: hidden; background: var(--surface-card); pointer-events: none; }
+    .pane--bc[data-replay] .pane__mid { background: none; }
+    .pane[data-stream-ready="true"][data-streaming="true"] .pane__mid { opacity: 0; }
+    .pane__streamveil { position: absolute; inset: 0; z-index: 1; background: rgba(24, 24, 27, 0.35); }
+    .pane__switching { position: absolute; left: 10px; bottom: 10px; z-index: 2; }
+    .pane__switching b { font-weight: 600; }
+    .pane__switching span { color: var(--text-3); }
+    .pane__switching::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); animation: live-wait 1.2s ease-in-out infinite; }
+    @keyframes live-wait { 50% { opacity: 0.25; } }
+
+    /* ===== Onboard live stats ================================================
        Full-bleed timing strip pinned to the onboard's top edge. Every
        dimension is a multiple of --u, a single scaling unit: --u = min(1cqw,
        CAP). Below CAP*100px wide it equals 1cqw, so the whole bar scales down
        with the onboard; past the threshold --u freezes at CAP, content stops
-       growing, and the flexible .obE__spacer absorbs the slack — opening empty
-       space between the timing block and the mini-sectors. The .pane ancestor
-       supplies the container-query context (container-type: inline-size). */
-    .pane:not(.pane--bc) .pane__obar { position: absolute; top: 0; left: 0; right: 0; z-index: 3; pointer-events: none; font-family: var(--font-sans); }
+       growing, and the flexible .obE__spacer absorbs the slack. The .pane
+       ancestor supplies the container-query context (container-type: inline-size). */
+    .pane:not(.pane--bc) .pane__obar { position: absolute; top: 0; left: 0; right: 0; z-index: 3; pointer-events: none; }
     .pane[data-telemetry="true"]:not(.pane--bc) .pane__tag { display: none; }
-    .obE { --u: min(0.92cqw, 7.6px); }
-    .obE__bar { position: relative; display: flex; align-items: stretch; width: 100%; gap: calc(var(--u) * 1.6); padding: calc(var(--u) * 1.1) calc(var(--u) * 1.4) calc(var(--u) * 1.5); box-sizing: border-box; overflow: hidden; background: linear-gradient(180deg, rgba(10,13,19,0.93), rgba(6,8,13,0.97)); border-bottom: max(1px, calc(var(--u) * 0.12)) solid var(--line-2); box-shadow: 0 calc(var(--u) * 0.6) calc(var(--u) * 2.4) rgba(0,0,0,0.5); backdrop-filter: blur(calc(var(--u) * 1.4)); font-variant-numeric: tabular-nums; }
-    .obE__div { width: max(1px, calc(var(--u) * 0.1)); align-self: stretch; margin: calc(var(--u) * 0.2) 0; background: var(--line-2); flex: none; }
-    .obE__id { display: flex; align-items: stretch; border-radius: calc(var(--u) * 0.7); overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); flex: none; }
-    .obE__pos { font-family: var(--font-mono); font-weight: 600; color: #fff; background: var(--c, var(--accent)); display: grid; place-items: center; padding: 0 calc(var(--u) * 1.5); font-size: calc(var(--u) * 3.4); line-height: 1; min-width: calc(var(--u) * 5); font-variant-numeric: tabular-nums; }
-    .obE__code { font-family: var(--font-display); font-weight: 600; color: #fff; background: color-mix(in srgb, var(--c, var(--accent)) 70%, #000); box-shadow: inset calc(var(--u) * 0.12) 0 0 rgba(0,0,0,0.28); display: grid; place-items: center; padding: 0 calc(var(--u) * 1.5); font-size: calc(var(--u) * 3.2); letter-spacing: 0.01em; }
-    .obE__drive { display: flex; align-items: center; gap: calc(var(--u) * 1.2); flex: none; }
-    .obE__gear { position: relative; width: calc(var(--u) * 5.2); height: calc(var(--u) * 5.2); flex: none; display: grid; place-items: center; }
-    .obE__gear::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: calc(var(--u) * 0.45) solid rgba(255,255,255,0.12); border-top-color: rgba(255,255,255,0.28); border-right-color: rgba(255,255,255,0.22); }
-    .obE__gearChar { font-family: var(--font-display); font-weight: 600; font-size: calc(var(--u) * 2.9); color: rgba(255,255,255,0.92); line-height: 1; }
-    .obE__speed { display: flex; flex-direction: column; align-items: flex-start; line-height: 0.9; }
-    .obE__speed b { font-family: var(--font-mono); font-weight: 600; font-size: calc(var(--u) * 4.4); color: #fff; letter-spacing: -0.01em; }
-    .obE__speed span { font-size: calc(var(--u) * 1.15); font-weight: 600; letter-spacing: var(--tracking-caps); color: var(--text-tertiary); margin-top: calc(var(--u) * 0.3); }
-    .obE__stack { display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 0.55); flex: none; }
-    .obE__line { display: flex; align-items: baseline; gap: calc(var(--u) * 0.9); }
-    .obE__lk { font-size: calc(var(--u) * 1.15); font-weight: 600; letter-spacing: var(--tracking-caps); color: var(--text-tertiary); width: calc(var(--u) * 3.4); flex: none; }
-    .obE__lv { font-family: var(--font-mono); font-weight: 600; font-size: calc(var(--u) * 2.5); color: var(--text-strong); line-height: 1; font-variant-numeric: tabular-nums; transition: color var(--dur-fast) var(--ease-standard); }
-    .obE__lv--sm { font-size: calc(var(--u) * 2.2); color: var(--text-secondary); }
+    .obE { --u: min(0.98cqw, 7.4px); }
+    .obE__bar { position: relative; display: flex; align-items: center; width: 100%; gap: calc(var(--u) * 2.4); padding: calc(var(--u) * 1.2) calc(var(--u) * 2) calc(var(--u) * 1.5); box-sizing: border-box; overflow: hidden; background: var(--glass); line-height: 1; }
+    .obE__div { display: none; }
+    .obE__id { display: flex; align-items: baseline; gap: calc(var(--u) * 1.2); flex: none; }
+    .obE__pos { color: var(--text-3); font-size: calc(var(--u) * 2.6); }
+    .obE__code { display: inline-flex; align-items: center; gap: calc(var(--u) * 1); font-weight: 600; font-size: calc(var(--u) * 3.2); }
+    .obE__code::before { content: ""; width: calc(var(--u) * 1.5); height: calc(var(--u) * 1.5); border-radius: 50%; background: var(--c, var(--text-3)); }
+    .obE__drive { display: flex; align-items: center; gap: calc(var(--u) * 1.8); flex: none; }
+    .obE__gear, .obE__speed { display: flex; flex-direction: column; align-items: flex-start; }
+    .obE__gear { order: 2; }
+    .obE__gearChar, .obE__speed b { font-weight: 600; font-size: calc(var(--u) * 3.4); letter-spacing: -0.01em; }
+    .obE__speed b { min-width: calc(var(--u) * 6); }
+    .obE__gear::after { content: "gear"; }
+    .obE__gear::after, .obE__speed span { font-size: calc(var(--u) * 1.6); color: var(--text-3); margin-top: calc(var(--u) * 0.4); }
+    .obE__stack { display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 0.7); flex: none; }
+    .obE__line { display: flex; align-items: baseline; gap: calc(var(--u) * 0.6); }
+    .obE__lk { font-size: calc(var(--u) * 1.6); color: var(--text-3); width: calc(var(--u) * 3.8); flex: none; }
+    .obE__lv { font-weight: 500; font-size: calc(var(--u) * 2.3); color: var(--text-1); transition: color var(--dur-fast) var(--ease-standard); }
+    .obE__lv--sm { color: var(--text-2); }
+    .obE__lv[data-tone="yellow"] { color: var(--t-slower); }
     .obE__lv[data-tone="personal"], .obE__lv[data-tone="drs"], .obE__lv[data-tone="green"] { color: var(--t-personal); }
     .obE__lv[data-tone="fastest"], .obE__lv[data-tone="purple"] { color: var(--t-fastest); }
-    .obE__lv[data-tone="yellow"] { color: var(--t-slower); }
-    .obE__spacer { flex: 1 1 auto; min-width: calc(var(--u) * 0.5); }
-    .obE__perf { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 0.7); flex: none; }
+    .obE__spacer { flex: 1 1 auto; min-width: 0; }
+    .obE__perf { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 0.8); flex: none; }
     .obE__mini { display: flex; gap: calc(var(--u) * 1); }
     .obE__miniGroup { display: flex; gap: calc(var(--u) * 0.22); }
-    .obE__seg { width: calc(var(--u) * 0.7); height: calc(var(--u) * 1.7); border-radius: calc(var(--u) * 0.16); background: rgba(255,255,255,0.09); }
-    .obE__seg[data-tone="yellow"] { background: var(--t-slower); box-shadow: 0 0 calc(var(--u) * 0.7) rgba(255,210,61,0.5); }
-    .obE__seg[data-tone="green"] { background: var(--t-personal); box-shadow: 0 0 calc(var(--u) * 0.7) rgba(43,208,122,0.55); }
-    .obE__seg[data-tone="purple"] { background: var(--t-fastest); box-shadow: 0 0 calc(var(--u) * 0.7) rgba(177,92,255,0.6); }
-    .obE__seg[data-tone="live"], .obE__seg[data-tone="blue"] { background: var(--info); box-shadow: 0 0 calc(var(--u) * 0.9) rgba(89,176,255,0.85); }
-    .obE__sectors { display: flex; flex-direction: column; gap: calc(var(--u) * 0.35); }
-    .obE__secRow { display: grid; grid-template-columns: repeat(3, calc(var(--u) * 6.4)); gap: calc(var(--u) * 0.6); justify-items: center; }
-    .obE__sec { font-family: var(--font-mono); font-weight: 600; font-size: calc(var(--u) * 1.75); line-height: 1; color: var(--text-secondary); font-variant-numeric: tabular-nums; transition: color var(--dur-fast) var(--ease-standard); }
+    .obE__seg { width: calc(var(--u) * 0.6); height: calc(var(--u) * 1.4); border-radius: 1px; background: rgba(255, 255, 255, 0.16); }
+    .obE__seg[data-tone="yellow"] { background: var(--t-slower); }
+    .obE__seg[data-tone="green"] { background: var(--t-personal); }
+    .obE__seg[data-tone="purple"] { background: var(--t-fastest); }
+    .obE__seg[data-tone="live"], .obE__seg[data-tone="blue"] { background: var(--t-pit); }
+    .obE__sectors { display: flex; flex-direction: column; gap: calc(var(--u) * 0.4); }
+    .obE__secRow { display: grid; grid-template-columns: repeat(3, calc(var(--u) * 5.8)); gap: calc(var(--u) * 0.6); justify-items: center; }
+    .obE__sec { font-size: calc(var(--u) * 1.7); color: var(--text-2); transition: color var(--dur-fast) var(--ease-standard); }
+    .obE__sec--best { color: var(--text-3); }
     .obE__sec[data-tone="yellow"] { color: var(--t-slower); }
     .obE__sec[data-tone="green"] { color: var(--t-personal); }
     .obE__sec[data-tone="purple"] { color: var(--t-fastest); }
-    .obE__sec--best { color: var(--text-tertiary); }
-    .obE__sec--best[data-tone="green"], .obE__sec--best[data-tone="purple"] { opacity: 0.8; }
-    .obE__tyre { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 0.25); flex: none; }
-    .obE__tyreC { width: calc(var(--u) * 4.2); height: calc(var(--u) * 4.2); border-radius: 50%; border: calc(var(--u) * 0.42) solid var(--ty, var(--border-default)); color: #fff; display: grid; place-items: center; font-family: var(--font-display); font-weight: 600; font-size: calc(var(--u) * 2.2); line-height: 1; }
-    .obE__tyreAge { font-family: var(--font-mono); font-weight: 600; font-size: calc(var(--u) * 1.5); color: var(--text-secondary); }
-    .obE__pedals { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--u) * 0.55); background: rgba(255,255,255,0.06); }
-    .obE__pedals .thr { position: absolute; left: 0; bottom: 0; height: 100%; background: linear-gradient(90deg, color-mix(in srgb, var(--throttle) 55%, #000), var(--throttle)); box-shadow: 0 0 calc(var(--u) * 0.7) rgba(43,208,122,0.5); transition: width 90ms linear; }
-    .obE__pedals .brk { position: absolute; left: 0; bottom: 0; height: 100%; background: linear-gradient(90deg, color-mix(in srgb, var(--brake) 60%, #000), var(--brake)); box-shadow: 0 0 calc(var(--u) * 0.7) rgba(255,59,59,0.55); transition: width 70ms linear; }
-    @media (max-width: 1600px) {
-      .live__bar { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: var(--space-4); padding: 0 var(--space-5) 0 max(var(--live-window-controls-space), var(--space-5)); }
-      .live__barleft { gap: var(--space-5); }
-      .live__brand { font-size: 14px; }
-      .live__race { gap: var(--space-4); }
-      .live__race-name { max-width: 120px; }
-      .live__presets { gap: var(--space-3); }
-      .preset-select { width: 150px; max-width: 22vw; }
-      .live__barright { gap: var(--space-3); }
-      .live__barright .pw-btn { position: relative; min-width: var(--size-control-sm); }
-      .live__barright .pw-btn--sm { padding: 0 var(--space-4); }
-      .live__barright .pw-btn > span:not(.pw-btn__spinner) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .obE__tyre { display: flex; align-items: center; gap: calc(var(--u) * 0.7); flex: none; }
+    .obE__tyreC { width: calc(var(--u) * 3.6); height: calc(var(--u) * 3.6); box-sizing: border-box; border-radius: 50%; border: calc(var(--u) * 0.36) solid var(--ty, var(--line-3)); display: grid; place-items: center; font-weight: 600; font-size: calc(var(--u) * 1.8); }
+    .obE__tyreAge { font-size: calc(var(--u) * 1.8); color: var(--text-2); }
+    .obE__pedals { position: absolute; left: 0; right: 0; bottom: 0; height: max(2px, calc(var(--u) * 0.4)); background: rgba(255, 255, 255, 0.1); }
+    .obE__pedals .thr { position: absolute; left: 0; bottom: 0; height: 100%; background: var(--throttle); transition: width 90ms linear; }
+    .obE__pedals .brk { position: absolute; left: 0; bottom: 0; height: 100%; background: var(--brake); transition: width 70ms linear; }
+
+    .pane__controls { position: absolute; top: 10px; right: 10px; z-index: 5; display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: var(--radius-sm); background: var(--glass); opacity: 0; transition: opacity var(--dur-fast) var(--ease-standard); }
+    .pane:not(.pane--bc) .pane__controls { top: auto; bottom: 8px; right: 8px; max-width: calc(100% - 16px); }
+    /* F1 TV feed in a custom tile: the controls sit bottom-right, above the scrub bar, instead of over the top of the feed. */
+    .custom-tile .pane--bc .pane__controls { top: auto; bottom: 12px; }
+    .custom-tile .pane--bc[data-replay="true"] .pane__controls { bottom: 66px; }
+    .pane__controls .pane__driverselect { opacity: 1; pointer-events: auto; }
+    .pane:hover .pane__controls, .pane:focus-within .pane__controls { opacity: 1; }
+    .pane__ctl { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius-xs); background: none; color: var(--text-2); cursor: pointer; flex: none; }
+    .pane__ctl:hover { color: var(--text-1); background: var(--chip); }
+    .pane__ctl[data-active="true"] { color: var(--bg-0); background: var(--text-1); }
+    .pane__ctl[data-onair="true"] { background: var(--success); }
+    .pane__ctl--ar { width: auto; padding: 0 6px; font-size: 12px; font-weight: 500; }
+    .pane__ctl--ar[data-active="true"] { background: var(--surface-hover); color: var(--text-1); }
+    .pane__radiobadge { position: absolute; left: 10px; bottom: 10px; z-index: 3; pointer-events: none; font-weight: 500; }
+    .pane__radiobadge svg { color: var(--success); }
+    .pane__volume { display: inline-flex; align-items: center; gap: 6px; padding-right: 8px; }
+    .pane__volume input { appearance: none; -webkit-appearance: none; width: 78px; height: 18px; margin: 0; background: transparent; cursor: pointer; }
+    .pane__volume input::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.28); }
+    .pane__volume input::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4.5px; border-radius: 50%; border: 0; background: var(--text-1); }
+    @container (max-width: 360px) { .pane:not(.pane--bc) :is(.pane__volume input, .pane__volume-level) { display: none; } .pane:not(.pane--bc) .pane__volume { padding-right: 0; } .pane__controls .pane__driverselect { max-width: 68px; padding: 0 2px; } }
+    .pane__volume-level { width: 34px; color: var(--text-3); font-size: 12px; text-align: right; }
+    .sync-overlay { position: absolute; left: 12px; top: 48px; z-index: 6; width: min(250px, calc(100% - 24px)); box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--radius-md); background: var(--glass); }
+    .sync-overlay__top { display: flex; justify-content: space-between; font-weight: 600; }
+    .sync-overlay__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .sync-overlay__metric { display: flex; flex-direction: column; min-width: 0; }
+    .sync-overlay__metric b { font-weight: 500; }
+    .sync-overlay__metric span, .sync-overlay__note { color: var(--text-3); font-size: 11px; }
+    .sync-overlay__buttons { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+    .sync-overlay__buttons button { height: 26px; border: 0; border-radius: var(--radius-xs); background: var(--chip); color: var(--text-1); font-size: 12px; cursor: pointer; }
+
+    /* World feed pane: the video, then a separate timing strip */
+    .pane--bc { background: none; }
+    .pane--bc::before { content: ""; position: absolute; inset: 0 0 var(--ticker-total-h, 46px); border-radius: 14px; background: #000; }
+    .pane--bc[data-noticker="true"]::before { bottom: 0; }
+    .pane--bc .pane__tag--bc, .pane--bc .pane__bcbug { opacity: 0; pointer-events: none; transition: opacity var(--dur-fast) var(--ease-standard); }
+    .pane--bc:hover .pane__tag--bc, .pane--bc:focus-within .pane__tag--bc,
+    .pane--bc:hover .pane__bcbug, .pane--bc:focus-within .pane__bcbug { opacity: 1; pointer-events: auto; }
+    .pane__bclive { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+    .pane__bclive[data-live="false"] { background: var(--text-3); }
+    .pane__bcbug-lap i { color: var(--text-3); font-style: normal; }
+    .pane__ticker-resize { position: absolute; left: 0; right: 0; bottom: calc(var(--ticker-total-h, 46px) - 9px); z-index: 7; height: 10px; padding: 0; border: 0; background: transparent; cursor: row-resize; }
+    .pane__ticker-resize::after { content: ""; position: absolute; left: 50%; width: 40px; margin-left: -20px; top: 3px; height: 4px; border-radius: 2px; background: var(--text-1); opacity: 0; transition: opacity var(--dur-fast) var(--ease-standard); }
+    .pane__ticker-resize:hover::after, .pane__ticker-resize:focus-visible::after { opacity: 1; }
+    .pane__ticker { position: relative; z-index: 2; display: flex; flex: none; height: var(--ticker-total-h, 46px); border-top: 8px solid transparent; border-radius: 14px 14px 14px 14px / 22px 22px 14px 14px; background: var(--surface-card); background-clip: padding-box; box-sizing: border-box; }
+    .pane__ticker--rows2, .pane__ticker--top15 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: var(--ticker-row-h, 34px); }
+    .tick { flex: 1; display: flex; align-items: center; gap: 6px; height: var(--ticker-row-h, 46px); padding: 0 10px; min-width: 0; box-sizing: border-box; font-size: var(--ticker-meta-size, 12px); container-type: inline-size; }
+    .pane__ticker--rows2 .tick, .pane__ticker--top15 .tick { height: var(--ticker-row-h, 34px); }
+    .tick__bar { order: 1; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+    .tick__main { display: contents; }
+    .tick__row { display: contents; }
+    .pane__tickerempty { grid-column: 1 / -1; align-self: center; margin: 0 auto; color: var(--text-3); }
+    .tick__pos { order: 0; min-width: 15px; color: var(--text-3); flex: none; }
+    .tick__code { order: 2; font-weight: 600; font-size: var(--ticker-code-size, 13px); }
+    .tick__detail { order: 3; flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+    .tick__tyre { display: inline-flex; align-items: center; height: 17px; padding: 0 6px; box-sizing: border-box; border-radius: 9px; border: 1.5px solid var(--tyre-ring, var(--line-3)); font-size: 10px; font-weight: 600; line-height: 1; white-space: nowrap; flex: none; }
+    .tick__gap { margin-left: auto; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    @container (max-width: 168px) { .tick__tyre { display: none; } }
+
+    /* Insights strip */
+    .live__insights { height: var(--insights-h, 280px); display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 8px; min-height: 0; flex: none; }
+    .live__insights--battle { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); }
+    .live__insights--popup { width: min(980px, calc(100vw - 72px)); height: min(480px, calc(100vh - 96px)); }
+    .ins__feed, .ins__chat, .ins__gap { display: flex; flex-direction: column; min-height: 0; min-width: 0; border-radius: 14px; background: var(--surface-card); overflow: hidden; }
+    .live__insights--popup > * { background: var(--surface-overlay); }
+    .ins__chat .ins__chat { flex: 1; border-radius: 0; background: none; }
+    .ins__hd { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; flex: none; }
+    .ins__hd h3 { margin: 0; font-size: 14px; font-weight: 600; white-space: nowrap; }
+    .ins__pair { margin-left: auto; display: flex; align-items: center; gap: 10px; color: var(--text-3); white-space: nowrap; }
+    .live__insights--popup .ins__chat > .ins__hd { padding-right: 52px; }
+    .ins__list { flex: 1; overflow-y: auto; padding: 0 14px 14px; min-height: 0; }
+    .insight { padding: 10px 0; }
+    .insight + .insight { border-top: 1px solid var(--line-1); }
+    .insight:first-child { padding-top: 2px; }
+    .insight__t { font-weight: 600; }
+    .insight__conf { margin-left: 8px; font-weight: 400; color: var(--text-3); }
+    .insight__b { color: var(--text-2); line-height: 1.45; text-wrap: pretty; }
+    .insight__actions { display: flex; gap: 4px; margin-top: 8px; }
+    .ins__msgs { flex: 1; overflow-y: auto; padding: 2px 14px 12px; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+    .msg { max-width: 88%; padding: 9px 12px; border-radius: var(--radius-md); line-height: 1.45; }
+    .msg--ai { background: var(--surface-raised); align-self: flex-start; }
+    .live__insights--popup .msg--ai { background: var(--surface-overlay-control); }
+    .msg--me { background: var(--text-1); color: var(--bg-0); align-self: flex-end; }
+    .msg--thinking { display: inline-flex; align-items: center; gap: 8px; color: var(--text-2); }
+    .thinking-dots { display: inline-flex; align-items: center; gap: 3px; }
+    .thinking-dots i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; animation: live-wait 1s ease-in-out infinite; }
+    .thinking-dots i:nth-child(2) { animation-delay: 0.15s; }
+    .thinking-dots i:nth-child(3) { animation-delay: 0.3s; }
+    .msg-md { display: flex; flex-direction: column; gap: 8px; }
+    .msg-md p, .msg-md h4, .msg-md ul { margin: 0; }
+    .msg-md h4 { font-size: 14px; font-weight: 600; }
+    .msg-md p { text-wrap: pretty; }
+    .msg-md ul { padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+    .msg-md strong { font-weight: 600; }
+    .msg-md code { padding: 1px 5px; border-radius: 4px; background: var(--chip); font-size: 0.94em; }
+    .ins__compose { display: flex; align-items: center; gap: 6px; padding: 0 12px 12px; flex: none; }
+    .live__insights--popup .ins__compose .ax-input { background: var(--surface-overlay-control); }
+    .live .is-send { width: 38px; height: 38px; background: var(--text-1); color: var(--bg-0); }
+    .ins__gapbody { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 14px 12px; }
+    .ins__gapbody > strong { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; }
+    .ins__gapbody > p { margin: 2px 0 0; color: var(--text-3); }
+    .ins__gapbody > svg { flex: 1; min-height: 0; width: 100%; margin-top: 10px; overflow: visible; }
+
+    /* Resizing: the gaps between panes are the handles */
+    .resize-handle { position: absolute; z-index: 35; border: 0; padding: 0; background: transparent; cursor: col-resize; }
+    .resize-handle::after { content: ""; position: absolute; border-radius: 2px; background: var(--text-1); opacity: 0; transition: opacity var(--dur-fast) var(--ease-standard); }
+    .resize-handle:hover::after, .resize-handle:focus-visible::after { opacity: 0.8; }
+    .resize-handle--timing { top: 0; bottom: 8px; right: calc(var(--timing-sidebar-w, 340px) + 8px); width: 8px; }
+    .resize-handle--sidecar { top: 0; bottom: 8px; right: calc(var(--timing-sidebar-w, 340px) + var(--sidecar-w, 300px) + 16px); width: 8px; }
+    .resize-handle--battle, .resize-handle--quad-col, .resize-handle--data-a, .resize-handle--data-b { top: 0; bottom: 0; width: 8px; }
+    .resize-handle--timing::after, .resize-handle--sidecar::after, .resize-handle--battle::after, .resize-handle--quad-col::after, .resize-handle--data-a::after, .resize-handle--data-b::after { top: 50%; height: 40px; margin-top: -20px; left: 2px; width: 4px; }
+    .resize-handle--insights { position: relative; flex: none; height: 8px; width: 100%; cursor: row-resize; }
+    .resize-handle--focus-row, .resize-handle--quad-row, .resize-handle--data-row { left: 0; right: 0; height: 8px; cursor: row-resize; }
+    .resize-handle--insights::after, .resize-handle--focus-row::after, .resize-handle--quad-row::after, .resize-handle--data-row::after { left: 50%; width: 40px; margin-left: -20px; top: 2px; height: 4px; }
+    .resize-handle--focus-row { top: var(--focus-onboard-h, 220px); }
+    .resize-handle--quad-row { top: calc(var(--quad-row, 50%) - 4px); }
+    .resize-handle--data-row { top: calc(var(--data-row, 50%) - 4px); }
+    .resize-handle--battle { left: calc(var(--battle-a, 50%) - 4px); }
+    .resize-handle--quad-col { left: calc(var(--quad-col, 50%) - 4px); }
+    .resize-handle--data-a { left: var(--data-col-a, 33%); }
+    .resize-handle--data-b { left: calc(var(--data-col-a, 33%) + var(--data-col-b, 33%) + 8px); }
+    .resize-handle--quad-corner, .resize-handle--data-corner-a, .resize-handle--data-corner-b { width: 24px; height: 24px; cursor: nwse-resize; z-index: 36; }
+    .resize-handle--quad-corner { left: calc(var(--quad-col, 50%) - 12px); top: calc(var(--quad-row, 50%) - 12px); }
+    .resize-handle--data-corner-a { left: calc(var(--data-col-a, 33%) - 9px); top: calc(var(--data-row, 50%) - 12px); }
+    .resize-handle--data-corner-b { left: calc(var(--data-col-a, 33%) + var(--data-col-b, 33%) - 4px); top: calc(var(--data-row, 50%) - 12px); }
+    .resize-handle--quad-corner::after, .resize-handle--data-corner-a::after, .resize-handle--data-corner-b::after { left: 7px; top: 7px; width: 10px; height: 10px; border-radius: 50%; }
+    .live__body .pane--bc[data-lockar="true"] .pane__video { object-fit: contain; object-position: center center; background: #000; }
+    .live__body .pane:not(.pane--bc)[data-lockar="true"] .pane__video { object-fit: contain; object-position: center bottom; background: #000; }
+    .ai-popup__panel { position: relative; }
+    .ai-popup__close { position: absolute; top: 4px; right: 6px; z-index: 4; }
+
+    /* Watch party */
+    .party-tray { position: absolute; z-index: 88; width: min(360px, calc(100vw - 48px)); display: flex; flex-direction: column; border-radius: var(--radius-lg); background: var(--surface-overlay); box-shadow: var(--shadow-lg); overflow: hidden; }
+    .wpc__head { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 8px 0 16px; cursor: grab; user-select: none; }
+    .wpc__avstack { display: flex; align-items: center; flex: none; }
+    .wpc__avstack:empty { display: none; }
+    .wpc-av { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #45454d; color: var(--text-1); font-size: 11px; font-weight: 600; flex: none; }
+    .wpc__avstack .wpc-av { box-shadow: 0 0 0 2px var(--surface-overlay); }
+    .wpc__avstack .wpc-av + .wpc-av { margin-left: -7px; }
+    .wpc__meta { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+    .wpc__sync { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; }
+    .wpc__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); flex: none; }
+    .wpc__sync[data-tone="warn"] .wpc__dot { background: var(--warning); }
+    .wpc__sync[data-tone="bad"] .wpc__dot { background: var(--danger); }
+    .wpc__role { font-size: 12px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .wpc__role b { font-weight: 400; }
+    .wpc__headspace { margin-left: auto; display: inline-flex; flex: none; }
+    .wpc__headspace .ax-iconbtn { width: 32px; height: 32px; }
+    .wpc__ctx { display: flex; align-items: center; gap: 6px; padding: 0 16px 10px; color: var(--text-3); font-size: 12px; white-space: nowrap; }
+    .wpc__ctx > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .wpc__ctxact { margin-left: auto; display: inline-flex; align-items: center; gap: 14px; flex: none; }
+    .wpc__resync { border: 0; padding: 0; background: none; color: var(--text-1); font-weight: 500; cursor: pointer; }
+    .wpc__resync:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .wpc__leave { color: var(--text-3); }
+    .wpc__chat { min-height: 0; height: 300px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line-1); overflow-y: auto; }
+    .wpc__empty { margin: auto; max-width: 26ch; text-align: center; color: var(--text-3); text-wrap: pretty; }
+    .wpc-msg { display: flex; align-items: flex-end; gap: 8px; max-width: 88%; }
+    .wpc-msg__b { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .wpc-msg__name { font-size: 12px; color: var(--text-3); }
+    .wpc-msg__name b { font-weight: 400; }
+    .wpc-msg__bubble { padding: 8px 12px; border-radius: var(--radius-md); background: var(--surface-overlay-control); line-height: 1.4; text-wrap: pretty; word-break: break-word; }
+    .wpc-msg[data-me="true"] { margin-left: auto; }
+    .wpc-msg[data-me="true"] .wpc-msg__b { align-items: flex-end; }
+    .wpc-msg[data-me="true"] .wpc-msg__bubble { background: var(--text-1); color: var(--bg-0); }
+    .wpc__typing { padding: 0 16px 6px; color: var(--text-3); font-size: 12px; }
+    .wpc-sys { align-self: center; font-size: 12px; color: var(--text-3); text-align: center; }
+    .wpc-sys b { font-weight: 400; }
+    .wpc__compose { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; align-items: center; padding: 4px 12px 12px; }
+    .wpc__join { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 10px; }
+    .wpc__join > p { margin: 0 0 4px; color: var(--text-2); }
+    .wpc__joinrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+    .party-tray .party-input, .party-tray .wpc__joinrow .ax-btn { background: var(--surface-overlay-control); }
+    .wp-unread { display: inline-grid; place-items: center; min-width: 17px; height: 17px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: var(--accent); color: var(--bg-0); font-size: 11px; font-weight: 600; }
+
+    /* Notices */
+    .wp-toasts { position: absolute; right: 20px; bottom: 20px; z-index: 95; width: 340px; max-width: calc(100vw - 40px); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+    .wp-toasts > * { pointer-events: auto; }
+    .wpt-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px 16px; border: 0; border-radius: 14px; background: var(--surface-overlay); box-shadow: var(--shadow-lg); color: var(--text-1); text-align: left; cursor: pointer; animation: wpt-in var(--dur-slow) var(--ease-spring); }
+    .wpt-card:not([data-ai]) { grid-template-columns: auto minmax(0, 1fr); }
+    .wpt-card:hover { background: var(--surface-overlay-control); }
+    @keyframes wpt-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .wpt-card__b { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .wpt-card__top { display: flex; align-items: baseline; gap: 10px; }
+    .wpt-card__name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .wpt-card__eyebrow { margin-left: auto; flex: none; font-size: 12px; color: var(--text-3); }
+    .wpt-card__msg { color: var(--text-2); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; text-wrap: pretty; }
+    .live__grid[data-layout="focus"] .toast { top: calc(var(--focus-onboard-h, 220px) + 20px); }
+    .live__grid[data-layout="theater"] .toast { left: 38%; }
+    .toast { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); z-index: 40; width: max-content; max-width: min(560px, calc(100% - 24px)); box-sizing: border-box; display: flex; align-items: center; gap: 14px; padding: 12px 8px 12px 16px; border-radius: 14px; background: var(--surface-overlay); box-shadow: var(--shadow-lg); animation: pw-toast-in var(--dur-slow) var(--ease-spring); }
+    .toast__t { font-weight: 600; }
+    .toast__s { color: var(--text-2); text-wrap: pretty; }
+    .toast > .ax-iconbtn { margin-left: -8px; }
+    @keyframes pw-toast-in { from { opacity: 0; transform: translate(-50%, -10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+    /* Session library */
+    .session-library { z-index: 105; }
+    .session-library__panel { width: min(1240px, 100%); height: min(820px, 100%); display: grid; grid-template-rows: auto minmax(0, 1fr); border-radius: var(--radius-lg); background: var(--surface-card); overflow: hidden; }
+    .session-library--inline { position: relative; inset: auto; z-index: 2; width: 100%; height: 100%; padding: 0; background: none; }
+    .session-library--inline .session-library__panel { width: 100%; height: 100%; }
+    .session-library__head { display: flex; align-items: flex-start; gap: 16px; padding: 24px 20px 18px 28px; }
+    .session-library__title { margin: 0; font-size: 26px; line-height: 1.15; font-weight: 600; letter-spacing: -0.02em; }
+    .session-library__sub { margin-top: 4px; color: var(--text-2); font-size: 14px; }
+    .session-library__tools { margin-left: auto; display: flex; align-items: center; gap: 4px; flex: none; }
+    .session-library__main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 420px); gap: 20px; min-height: 0; padding: 0 20px 20px 16px; }
+    .session-library__season-scroll { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+    .slr__row { width: 100%; display: grid; grid-template-columns: 24px 64px minmax(0, 1fr) auto; align-items: center; gap: 16px; min-height: 64px; padding: 8px 16px 8px 12px; border: 0; border-radius: var(--radius-md); background: none; color: var(--text-1); text-align: left; cursor: pointer; }
+    .slr__row:hover { background: rgba(255, 255, 255, 0.04); }
+    .slr--open .slr__row { background: var(--surface-raised); }
+    .slr__rnd { color: var(--text-3); text-align: right; }
+    .slr__main { min-width: 0; display: flex; flex-direction: column; }
+    .slr__name { font-size: 15px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .session-library__race-meta { color: var(--text-3); font-size: 12px; font-family: var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .slr__cta { display: inline-flex; align-items: center; gap: 8px; color: var(--text-2); white-space: nowrap; }
+    .slr[data-state="upcoming"] :is(.slr__name, .slr__cta) { color: var(--text-3); }
+    .slr__expand { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; border-radius: var(--radius-lg); background: var(--surface-raised); padding: 24px; box-sizing: border-box; }
+    .slr__map { display: grid; place-items: center; flex: 1 1 auto; min-height: 150px; }
+    .slr__map svg { max-height: 100%; }
+    .slr__exname { margin: 18px 0 2px; font-size: 22px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.2; }
+    .slr__exmeta { color: var(--text-3); }
+    .slr__grid { margin-top: 12px; }
+    .slr-cell { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; }
+    .slr-cell + .slr-cell { border-top: 1px solid var(--line-1); }
+    .slr-cell__nm { font-weight: 500; font-size: 14px; }
+    .slr-cell__mt { display: flex; flex-wrap: wrap; column-gap: 8px; color: var(--text-3); font-size: 12px; }
+    .slr-cell[data-available="false"] .slr-cell__nm { color: var(--text-3); }
+    .slr__expand .ax-btn:not(.is-primary) { background: none; }
+    .slr__expand .ax-btn:not(.is-primary):hover { background: var(--surface-active); }
+    .replay-timing-badge[data-status="manual-sync"] { color: var(--warning); }
+    .session-library__notice { display: flex; align-items: center; gap: 12px; margin: 0 20px 14px; padding: 10px 10px 10px 16px; min-height: 36px; border-radius: var(--radius-md); background: var(--surface-raised); }
+    .session-library__notice .ax-btn { margin-left: auto; }
+    .session-library__notice .ax-btn:not(.is-primary) { background: var(--surface-active); }
+    .session-library__empty { grid-column: 1 / -1; display: grid; place-items: center; }
+
+    @media (max-width: 1240px) {
+      .live__barright .ax-btn .live__lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+      .live__barright .ax-btn { position: relative; padding: 0 9px; }
     }
     @media (max-width: 1180px) {
       .live__grid[data-layout="focus"] { grid-template-rows: minmax(120px, clamp(120px, 22vh, 180px)) minmax(320px, 1fr); }
       .live__grid[data-layout="focus"] .pane--bc .pane__video { object-fit: contain; object-position: center center; }
+      .live__grid[data-layout="focus"] .toast { top: calc(clamp(120px, 22vh, 180px) + 20px); }
+      .live__body[data-layout="focus"] .resize-handle--focus-row { display: none; }
+      .session-library__main { grid-template-columns: minmax(0, 1fr) 340px; }
     }
-    @media (max-width: 980px) {
-      .live__race-name { display: none; }
-      .preset-select { width: 132px; }
+    @container (max-width: 330px) {
+      .live__timinghd { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title actions" "clock clock"; row-gap: 0; padding: 8px 8px 8px 14px; }
+      .live__timingtitle { grid-area: title; justify-content: flex-start; }
+      .live__timingclockgroup { grid-area: clock; }
+      .live__timingactions { grid-area: actions; }
     }
-    @container (max-width: 380px) {
-      .live__timinghd { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title actions" "clock clock"; row-gap: var(--space-4); padding: var(--space-5) var(--space-6); }
-      .live__timingtitle { grid-area: title; }
-      .live__timingclockgroup { grid-area: clock; justify-self: start; gap: var(--space-3); }
-      .live__timingactions { grid-area: actions; gap: var(--space-3); }
-      .live__timinglap { font-size: 15px; }
-      .live__timingclock { font-size: 16px; }
-      .live__weather { gap: var(--space-4); padding: var(--space-5) var(--space-6); }
-    }
-    @container (max-width: 620px) {
-      .pane:not(.pane--bc) .pane__top { padding: var(--space-4); }
-      .pane:not(.pane--bc) .pane__tag { gap: var(--space-3); padding: 2px 8px 2px 3px; }
-      .pane:not(.pane--bc) .pane__tag .pw-avatar { --_s: 22px; }
-      .pane:not(.pane--bc) .pane__tag .pw-avatar__num { min-width: 13px; height: 13px; font-size: 8px; }
-      .pane:not(.pane--bc) .pane__pos { font-size: 9px; }
-      .pane:not(.pane--bc) .pane__tagcode { font-size: 12px; }
-    }
-    @container (max-width: 500px) {
-      .pane:not(.pane--bc) .pane__tag .pw-avatar { --_s: 20px; }
-      .pane:not(.pane--bc) .pane__pos { font-size: 8px; }
-      .pane:not(.pane--bc) .pane__tagcode { font-size: 11px; }
-    }
-    .pane__controls { position: absolute; top: var(--space-5); right: var(--space-6); z-index: 5; display: flex; align-items: center; gap: 4px; opacity: 0; transition: opacity var(--dur-fast) var(--ease-standard); }
-    .pane:not(.pane--bc) .pane__controls { top: auto; bottom: var(--space-5); }
-    /* F1 TV feed in a custom tile: drop the volume/16:9 controls to the bottom-right, above the scrub bar, instead of over the top of the feed. */
-    .custom-tile .pane--bc .pane__controls { top: auto; bottom: var(--space-5); }
-    .custom-tile .pane--bc[data-replay="true"] .pane__controls { bottom: calc(var(--space-4) + 58px); }
-    .pane__controls .pane__driverselect { opacity: 1; pointer-events: auto; }
-    .pane:hover .pane__controls, .pane:focus-within .pane__controls { opacity: 1; }
-    .pane__ctl { appearance: none; -webkit-appearance: none; display: inline-grid; place-items: center; width: 26px; height: 26px; padding: 0; border-radius: var(--radius-xs); background: var(--scrim); backdrop-filter: blur(6px); color: var(--text-secondary); cursor: pointer; border: 1px solid var(--border-default); }
-    .pane__ctl:hover { color: var(--text-primary); background: var(--surface-hover); }
-    .pane__ctl[data-active="true"] { color: #fff; background: var(--accent); border-color: transparent; }
-    .pane__ctl[data-onair="true"] { background: var(--success); }
-    .pane__radiobadge { position: absolute; left: var(--space-5); bottom: var(--space-5); z-index: 3; pointer-events: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: var(--radius-xs); background: var(--success); color: #04140b; font-family: var(--font-mono); font-size: var(--text-2xs); font-weight: 600; letter-spacing: 0.06em; }
-    .pane__volume { display: inline-grid; grid-template-columns: 26px 78px 34px; align-items: center; gap: 5px; height: 26px; padding-right: 7px; border-radius: var(--radius-xs); border: 1px solid var(--border-default); background: var(--scrim); color: var(--text-secondary); backdrop-filter: blur(6px); }
-    .pane__volume[data-active="true"] { color: var(--text-primary); border-color: var(--accent-border); }
-    .pane__volume .pane__ctl { border: 0; background: transparent; backdrop-filter: none; }
-    .pane__volume input { appearance: none; -webkit-appearance: none; width: 78px; height: 18px; margin: 0; background: transparent; cursor: pointer; }
-    .pane__volume input::-webkit-slider-runnable-track { height: 4px; border-radius: var(--radius-pill); background: rgba(255,255,255,0.18); }
-    .pane__volume input::-webkit-slider-thumb { -webkit-appearance: none; width: 13px; height: 13px; margin-top: -4.5px; border-radius: 50%; border: 2px solid rgba(236,242,255,0.94); background: var(--accent); box-shadow: 0 0 0 3px rgba(45,123,255,0.14), 0 3px 10px rgba(0,0,0,0.48); }
-    .pane__volume input::-moz-range-track { height: 4px; border-radius: var(--radius-pill); background: rgba(255,255,255,0.18); }
-    .pane__volume input::-moz-range-thumb { width: 13px; height: 13px; border-radius: 50%; border: 2px solid rgba(236,242,255,0.94); background: var(--accent); box-shadow: 0 0 0 3px rgba(45,123,255,0.14), 0 3px 10px rgba(0,0,0,0.48); }
-    .pane__volume-level { width: 34px; color: var(--text-tertiary); font-family: var(--font-mono); font-size: 10px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
-    .sync-overlay { position: absolute; left: var(--space-6); top: 48px; z-index: 4; width: min(260px, calc(100% - 24px)); display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-5); border-radius: var(--radius-sm); border: 1px solid var(--border-default); background: rgba(8,11,17,0.86); color: var(--text-secondary); backdrop-filter: blur(10px); box-shadow: var(--shadow-md); }
-    .sync-overlay__top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-5); color: var(--text-primary); font-size: var(--text-xs); font-weight: 600; letter-spacing: var(--tracking-caps); }
-    .sync-overlay__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); }
-    .sync-overlay__metric { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-    .sync-overlay__metric b { font-family: var(--font-mono); color: var(--text-primary); font-size: var(--text-sm); font-weight: 600; }
-    .sync-overlay__metric span { color: var(--text-tertiary); font-size: 9px; letter-spacing: 0.01em; }
-    .sync-overlay__buttons { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--space-3); }
-    .sync-overlay__buttons button { height: 24px; border-radius: var(--radius-xs); border: 1px solid var(--border-default); background: var(--surface-raised); color: var(--text-secondary); font-family: var(--font-mono); font-size: 10px; cursor: pointer; }
-    .sync-overlay__buttons button:hover { color: var(--text-primary); border-color: var(--accent-border); }
-    .sync-overlay__note { color: var(--text-tertiary); font-size: var(--text-xs); line-height: 1.35; }
-
-    /* Broadcast / world feed pane */
-    .pane--bc { background: linear-gradient(180deg, #0c1622, #070b12); border-color: var(--border-strong); }
-    .pane--bc[data-focus="true"] { border-color: var(--accent-border); box-shadow: var(--glow-accent); }
-    .pane__bcwash { position: absolute; inset: 0; background:
-      radial-gradient(80% 60% at 50% 30%, rgba(45,123,255,0.10), transparent 70%),
-      repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0 1px, transparent 1px 3px); }
-    .pane__tag--bc { background: var(--live); border-color: transparent; padding: 4px 11px; color: #fff; }
-    .pane__bclive { width: 7px; height: 7px; border-radius: 50%; background: #fff; animation: pw-pulse-live 1.4s var(--ease-in-out) infinite; }
-    .pane__feedlabel--bc { display: inline-flex; align-items: center; gap: 5px; color: var(--text-secondary); }
-    .pane--bc .pane__tag--bc, .pane--bc .pane__bcbug, .pane--bc .pane__feedlabel--bc { opacity: 0; pointer-events: none; transition: opacity var(--dur-fast) var(--ease-standard); }
-    .pane--bc:hover .pane__tag--bc, .pane--bc:focus-within .pane__tag--bc,
-    .pane--bc:hover .pane__bcbug, .pane--bc:focus-within .pane__bcbug,
-    .pane--bc:hover .pane__feedlabel--bc, .pane--bc:focus-within .pane__feedlabel--bc { opacity: 1; pointer-events: auto; }
-    .pane__bcwm { font-family: var(--font-display); font-weight: 600; font-size: 56px; color: rgba(255,255,255,0.05); letter-spacing: 0.08em; }
-    .pane__bcbug { margin-left: auto; z-index: 2; display: inline-flex; align-items: center; gap: var(--space-4); padding: 4px 9px; border-radius: var(--radius-sm); background: var(--scrim); backdrop-filter: blur(6px); border: 1px solid var(--border-default); }
-    .pane__bcbug-flag { width: 10px; height: 10px; border-radius: 3px; background: var(--flag-green); box-shadow: 0 0 8px color-mix(in srgb, var(--flag-green) 60%, transparent); flex: none; }
-    .pane__bcbug-lap { font-family: var(--font-mono); font-weight: 600; font-size: var(--text-xs); color: var(--text-primary); white-space: nowrap; }
-    .pane__bcbug-lap i { color: var(--text-tertiary); font-style: normal; }
-    .pane__feedlabel--bc { display: inline-flex; align-items: center; gap: 5px; color: var(--text-secondary); }
-    .pane__ticker-resize { position: absolute; left: 0; right: 0; bottom: calc(var(--ticker-total-h, 46px) - 5px); z-index: 7; height: 10px; appearance: none; -webkit-appearance: none; padding: 0; border: 0; background: transparent; cursor: row-resize; }
-    .pane__ticker-resize::after { content: ""; position: absolute; left: 18px; right: 18px; top: 4px; height: 2px; border-radius: var(--radius-pill); background: var(--accent); opacity: 0; transition: opacity var(--dur-fast) var(--ease-standard); }
-    .pane__ticker-resize:hover::after, .pane__ticker-resize:focus-visible::after { opacity: 1; }
-    .pane__ticker { position: relative; z-index: 2; display: flex; flex: none; gap: 0; height: var(--ticker-total-h, 46px); background: linear-gradient(0deg, rgba(6,9,14,0.96), rgba(6,9,14,0.82)); border-top: 1px solid var(--border-default); box-sizing: border-box; }
-    .pane__ticker--rows2, .pane__ticker--top15 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: var(--ticker-row-h, 34px); }
-    .tick { flex: 1; display: flex; align-items: center; gap: var(--space-5); height: var(--ticker-row-h, 46px); padding: 0 var(--space-6); border-right: 1px solid var(--border-subtle); min-width: 0; box-sizing: border-box; }
-    .pane__ticker--rows2 .tick, .pane__ticker--top15 .tick { height: var(--ticker-row-h, 34px); border-bottom: 1px solid var(--border-subtle); }
-    .pane__ticker--rows2 .tick:nth-child(5n), .pane__ticker--top15 .tick:nth-child(5n) { border-right: 0; }
-    .pane__ticker--rows2 .tick:nth-last-child(-n + 5), .pane__ticker--top15 .tick:nth-last-child(-n + 5) { border-bottom: 0; }
-    .tick:last-child { border-right: 0; }
-    .tick__bar { width: 3px; align-self: stretch; min-height: 18px; margin: 7px 0; border-radius: var(--radius-pill); flex: none; }
-    .tick__main { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); align-items: baseline; column-gap: var(--space-4); min-width: 0; width: 100%; }
-    .tick__row { display: flex; align-items: baseline; gap: var(--space-3); }
-    .tick__detail { justify-self: end; display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
-    .tick__tyre { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 17px; padding: 0 6px; border-radius: var(--radius-pill); border: 1px solid var(--tyre-ring, var(--border-default)); background: rgba(255,255,255,0.035); color: var(--text-secondary); font-family: var(--font-mono); font-size: 9px; font-weight: 600; line-height: 1; white-space: nowrap; }
-    .tick__pos { font-family: var(--font-mono); font-weight: 600; font-size: var(--ticker-meta-size, 10px); color: var(--text-tertiary); flex: none; }
-    .tick__code { font-family: var(--font-display); font-weight: 600; font-size: var(--ticker-code-size, var(--text-sm)); color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .tick__gap { justify-self: end; font-family: var(--font-mono); font-size: var(--ticker-meta-size, 10px); color: var(--text-tertiary); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-    /* Insights pane (bottom) */
-    .live__insights { height: var(--insights-h, 280px); border-top: 1px solid var(--border-subtle); background: var(--bg-base); display: grid; grid-template-columns: 1.4fr 1fr; min-height: 0; flex: none; }
-    .live__insights--popup { width: min(1040px, calc(100vw - 72px)); height: min(620px, calc(100vh - 96px)); border: 1px solid var(--border-default); border-radius: var(--radius-md); overflow: hidden; box-shadow: var(--shadow-lg); }
-    .ins__feed { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--border-subtle); }
-    .ins__hd { display: flex; align-items: center; gap: var(--space-5); padding: var(--space-6) var(--space-7); border-bottom: 1px solid var(--border-subtle); }
-    .ins__hd h3 { font-size: var(--text-sm); font-weight: 600; margin: 0; color: var(--text-primary); display: flex; align-items: center; gap: var(--space-4); }
-    .ins__list { flex: 1; overflow-y: auto; padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-5); min-height: 0; }
-    .insight { display: flex; gap: var(--space-6); padding: var(--space-6); border-radius: var(--radius-sm); background: var(--surface-card); border: 1px solid var(--border-subtle); }
-    .insight[data-kind="battle"] { border-color: var(--accent-border); background: linear-gradient(180deg, var(--accent-soft), var(--surface-card)); }
-    .insight__icon { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: var(--radius-sm); flex: none; background: var(--accent-quiet); color: var(--accent); }
-    .insight__t { font-size: var(--text-md); font-weight: 600; color: var(--text-primary); margin-bottom: 3px; display: flex; align-items: center; gap: var(--space-5); }
-    .insight__b { font-size: var(--text-sm); color: var(--text-secondary); line-height: 1.4; text-wrap: pretty; }
-    .insight__conf { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--text-tertiary); }
-    .insight__actions { display: flex; gap: var(--space-4); margin-top: var(--space-5); }
-
-    .ins__chat { display: flex; flex-direction: column; min-height: 0; }
-	    .ins__msgs { flex: 1; overflow-y: auto; padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-5); min-height: 0; }
-	    .msg { font-size: var(--text-sm); line-height: 1.42; max-width: 92%; padding: var(--space-5) var(--space-6); border-radius: var(--radius-md); }
-	    .msg--ai { background: var(--surface-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); align-self: flex-start; }
-	    .msg--me { background: var(--accent); color: #fff; align-self: flex-end; }
-	    .msg--thinking { display: inline-flex; align-items: center; gap: var(--space-4); color: var(--text-tertiary); }
-	    .thinking-dots { display: inline-flex; align-items: center; gap: 3px; }
-	    .thinking-dots i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: 0.35; animation: engineerThinking 1s ease-in-out infinite; }
-	    .thinking-dots i:nth-child(2) { animation-delay: 0.15s; }
-	    .thinking-dots i:nth-child(3) { animation-delay: 0.3s; }
-	    @keyframes engineerThinking { 0%, 80%, 100% { opacity: 0.35; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-2px); } }
-	    .msg-md { display: flex; flex-direction: column; gap: var(--space-4); color: inherit; }
-	    .msg-md p, .msg-md h4, .msg-md ul { margin: 0; }
-	    .msg-md h4 { color: var(--text-primary); font-family: var(--font-display); font-size: var(--text-md); line-height: 1.25; font-weight: 600; }
-	    .msg-md p { color: inherit; text-wrap: pretty; }
-	    .msg-md ul { padding-left: 18px; display: flex; flex-direction: column; gap: var(--space-3); }
-	    .msg-md li { padding-left: 2px; }
-	    .msg-md strong { color: var(--text-primary); font-weight: 600; }
-	    .msg-md code { padding: 1px 5px; border-radius: var(--radius-xs); background: var(--bg-sunken); color: var(--text-primary); font-family: var(--font-mono); font-size: 0.92em; }
-	    .ins__compose { display: flex; align-items: center; gap: var(--space-5); padding: var(--space-6); border-top: 1px solid var(--border-subtle); }
-    .ins__input { flex: 1; height: var(--size-control-sm); padding: 0 var(--space-7); background: var(--bg-sunken); border: 1px solid var(--border-default); border-radius: var(--radius-pill); color: var(--text-primary); font-family: var(--font-sans); font-size: var(--text-sm); outline: none; }
-    .ins__input::placeholder { color: var(--text-disabled); }
-    .ins__model { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--text-tertiary); display: flex; align-items: center; gap: 5px; }
-
-    .resize-handle { position: absolute; z-index: 35; appearance: none; -webkit-appearance: none; border: 0; padding: 0; background: transparent; cursor: col-resize; }
-    .resize-handle::after { content: ""; position: absolute; border-radius: var(--radius-pill); background: rgba(255,255,255,0.18); opacity: 0; transition: opacity var(--dur-fast) var(--ease-standard), background var(--dur-fast) var(--ease-standard); }
-    .resize-handle:hover::after, .resize-handle:focus-visible::after { opacity: 1; background: var(--accent); }
-    .resize-handle--timing { top: 0; bottom: 0; left: calc(var(--timing-sidebar-w, 340px) - 4px); width: 8px; }
-    .live__body[data-layout="focus"] .resize-handle--timing { left: auto; right: calc(var(--timing-sidebar-w, 340px) - 4px); }
-    .resize-handle--timing::after, .resize-handle--battle::after, .resize-handle--quad-col::after, .resize-handle--data-a::after, .resize-handle--data-b::after { top: 18px; bottom: 18px; left: 3px; width: 2px; }
-    .resize-handle--insights { position: relative; flex: none; height: 8px; width: 100%; cursor: row-resize; border-top: 1px solid var(--border-subtle); }
-    .resize-handle--insights::after { left: 18px; right: 18px; top: 3px; height: 2px; }
-    .resize-handle--focus-row, .resize-handle--quad-row, .resize-handle--data-row { left: 8px; right: 8px; height: 8px; cursor: row-resize; }
-    .resize-handle--focus-row { top: calc(var(--focus-onboard-h, 220px) + 2px); }
-    .resize-handle--quad-row, .resize-handle--data-row { top: calc(var(--quad-row, 50%) - 4px); }
-    .resize-handle--data-row { top: calc(var(--data-row, 50%) - 4px); }
-    .resize-handle--focus-row::after, .resize-handle--quad-row::after, .resize-handle--data-row::after { left: 10px; right: 10px; top: 3px; height: 2px; }
-    .resize-handle--battle { top: 8px; bottom: 8px; left: calc(var(--battle-a, 50%) - 4px); width: 8px; }
-    .resize-handle--quad-col { top: 8px; bottom: 8px; left: calc(var(--quad-col, 50%) - 4px); width: 8px; }
-    .resize-handle--data-a { top: 8px; bottom: 8px; left: calc(var(--data-col-a, 33%) - 4px); width: 8px; }
-    .resize-handle--data-b { top: 8px; bottom: 8px; left: calc(var(--data-col-a, 33%) + var(--data-col-b, 33%) - 4px); width: 8px; }
-    .resize-handle--sidecar { top: 0; bottom: 0; right: calc(var(--timing-sidebar-w, 340px) + var(--sidecar-w, 300px) - 4px); width: 8px; }
-    .resize-handle--sidecar::after { top: 18px; bottom: 18px; left: 3px; width: 2px; }
-    .resize-handle--quad-corner, .resize-handle--data-corner-a, .resize-handle--data-corner-b { width: 24px; height: 24px; cursor: nwse-resize; z-index: 36; }
-    .resize-handle--quad-corner { left: calc(var(--quad-col, 50%) - 12px); top: calc(var(--quad-row, 50%) - 12px); }
-    .resize-handle--data-corner-a { left: calc(var(--data-col-a, 33%) - 12px); top: calc(var(--data-row, 50%) - 12px); }
-    .resize-handle--data-corner-b { left: calc(var(--data-col-a, 33%) + var(--data-col-b, 33%) - 12px); top: calc(var(--data-row, 50%) - 12px); }
-    .resize-handle--quad-corner::after, .resize-handle--data-corner-a::after, .resize-handle--data-corner-b::after { left: 7px; top: 7px; width: 10px; height: 10px; opacity: 0.55; background: rgba(255,255,255,0.3); box-shadow: 0 0 0 1px rgba(7,10,15,0.65); }
-    .live__body .pane--bc[data-lockar="true"] .pane__video { object-fit: contain; object-position: center center; background: #000; }
-    .live__body .pane:not(.pane--bc)[data-lockar="true"] .pane__video { object-fit: contain; object-position: center bottom; background: #000; }
-    .pane__ctl--ar { width: auto; padding: 0 6px; font-family: var(--font-mono); font-size: 10px; font-weight: 600; letter-spacing: 0.02em; }
-    .pane__ctl--ar[data-active="true"] { background: var(--surface-hover); color: var(--accent); border-color: var(--accent-border); }
-
-    .ai-popup { position: absolute; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(3,5,8,0.58); backdrop-filter: blur(8px); }
-    .ai-popup__panel { position: relative; }
-    .ai-popup__close { position: absolute; top: 8px; right: 8px; z-index: 4; }
-    /* ===== Watch Party — Glass Minimal (Direction C) ===== */
-    .party-tray { position: absolute; z-index: 88; width: min(380px, calc(100vw - 48px)); display: flex; flex-direction: column; border-radius: var(--radius-md); border: 1px solid var(--border-default); background: linear-gradient(180deg, color-mix(in srgb, var(--surface-overlay) 96%, transparent), color-mix(in srgb, var(--bg-base) 96%, transparent)); box-shadow: var(--shadow-lg); overflow: hidden; backdrop-filter: blur(14px); }
-    .wpc__head { display: flex; align-items: center; gap: var(--space-5); min-height: 52px; padding: 0 var(--space-5) 0 var(--space-6); border-bottom: 1px solid var(--border-subtle); cursor: grab; user-select: none; }
-    .party-tray[data-minimized="true"] .wpc__head { border-bottom: 0; }
-    .wpc__avstack { display: flex; align-items: center; flex: none; }
-    .wpc__avstack:empty { display: none; }
-    .wpc-av { position: relative; display: inline-grid; place-items: center; border-radius: 50%; font-family: var(--font-display); font-weight: 600; color: #fff; background: color-mix(in srgb, var(--ac, var(--accent)) 30%, #0c1017); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ac, var(--accent)) 80%, transparent), 0 0 0 2px #0c0f15; width: 24px; height: 24px; font-size: 10px; flex: none; }
-    .wpc__avstack .wpc-av + .wpc-av { margin-left: -8px; }
-    .wpc-av[data-size="md"] { width: 30px; height: 30px; font-size: 12px; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ac, var(--accent)) 80%, transparent); }
-    .wpc__meta { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
-    .wpc__sync { display: inline-flex; align-items: center; gap: var(--space-4); font-family: var(--font-mono); font-size: var(--text-2xs); font-weight: 600; letter-spacing: 0.06em; color: var(--success); }
-    .wpc__sync[data-tone="ok"] { color: var(--success); }
-    .wpc__sync[data-tone="warn"] { color: var(--warning); }
-    .wpc__sync[data-tone="bad"] { color: var(--live); }
-    .wpc__sync[data-tone="off"] { color: var(--text-tertiary); }
-    .wpc__role { font-size: var(--text-2xs); color: var(--text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .wpc__role b { color: var(--text-secondary); }
-    .wpc__headspace { margin-left: auto; display: inline-flex; gap: 2px; flex: none; }
-    .wpc__dot { position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 4px color-mix(in srgb, var(--success) 20%, transparent); flex: none; }
-    .wpc__dot::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 1.5px solid var(--success); opacity: .55; animation: wpc-ring 2.4s ease-out infinite; }
-    @keyframes wpc-ring { 0% { transform: scale(.6); opacity: .6; } 100% { transform: scale(1.9); opacity: 0; } }
-    .wpc__ctx { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-4) var(--space-6); border-bottom: 1px solid var(--border-subtle); font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--text-tertiary); background: rgba(255,255,255,0.012); }
-    .wpc__ctx b { color: var(--text-secondary); font-weight: 600; }
-    .wpc__ctxact { margin-left: auto; display: inline-flex; align-items: center; gap: var(--space-5); flex: none; }
-    .wpc__resync { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); cursor: pointer; background: none; border: 0; padding: 0; font: inherit; font-family: var(--font-mono); font-size: var(--text-2xs); }
-    .wpc__resync:hover { color: var(--accent-hover); }
-    .wpc__leave { color: var(--text-tertiary); }
-    .wpc__leave:hover { color: var(--live); }
-    .wpc__chat { min-height: 0; height: 300px; display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-6); overflow-y: auto; }
-    .wpc__empty { margin: auto; max-width: 26ch; text-align: center; color: var(--text-tertiary); font-size: var(--text-xs); line-height: 1.45; }
-    .wpc-msg { display: flex; gap: var(--space-4); max-width: 88%; }
-    .wpc-msg__b { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-    .wpc-msg__name { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--text-tertiary); letter-spacing: 0.04em; }
-    .wpc-msg__name b { color: color-mix(in srgb, var(--ac, var(--text-secondary)) 65%, var(--text-primary)); font-weight: 600; }
-    .wpc-msg__bubble { font-size: var(--text-sm); line-height: 1.4; color: var(--text-secondary); background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); border-top-left-radius: var(--radius-xs); padding: var(--space-4) var(--space-5); text-wrap: pretty; word-break: break-word; }
-    .wpc-msg[data-me="true"] { margin-left: auto; flex-direction: row-reverse; }
-    .wpc-msg[data-me="true"] .wpc-msg__b { align-items: flex-end; }
-    .wpc-msg[data-me="true"] .wpc-msg__bubble { color: var(--text-primary); background: var(--accent-quiet); border-color: var(--accent-border); border-radius: var(--radius-md); border-top-right-radius: var(--radius-xs); }
-    .wpc__typing { min-height: 18px; padding: 0 var(--space-6) var(--space-3); color: var(--text-tertiary); font-family: var(--font-mono); font-size: var(--text-2xs); font-weight: 600; }
-    .wpc-sys { align-self: center; display: inline-flex; align-items: center; gap: var(--space-4); font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--text-tertiary); background: rgba(255,255,255,0.03); border: 1px solid var(--border-subtle); border-radius: var(--radius-pill); padding: 3px var(--space-5); }
-    .wpc-sys b { color: var(--text-secondary); font-weight: 600; }
-    .wpc-sys .ic { color: var(--success); display: inline-grid; place-items: center; }
-    .wpc__compose { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: var(--space-4); align-items: center; padding: var(--space-5) var(--space-6) var(--space-6); border-top: 1px solid var(--border-subtle); }
-    .wpc__plus { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border-default); background: transparent; color: var(--text-tertiary); cursor: pointer; flex: none; transition: var(--tr-control); }
-    .wpc__plus:hover:not(:disabled) { border-color: var(--accent-border); color: var(--text-primary); background: var(--accent-soft); }
-    .wpc__plus:disabled { opacity: 0.5; cursor: default; }
-    .wpc__join { padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-5); }
-    .wpc__joinrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-4); }
-    .party-input { width: 100%; min-width: 0; height: 36px; border-radius: var(--radius-pill); border: 1px solid var(--border-default); background: var(--bg-sunken, rgba(3,5,8,0.72)); color: var(--text-primary); padding: 0 var(--space-6); font: inherit; font-size: var(--text-sm); outline: 0; box-sizing: border-box; transition: var(--tr-control); }
-    .party-input:focus { border-color: var(--accent-border); box-shadow: var(--glow-accent); }
-    /* unread badge on the Watch Party launcher */
-    .wp-unread { display: inline-grid; place-items: center; min-width: 16px; height: 16px; margin-left: 6px; padding: 0 4px; border-radius: var(--radius-pill); background: var(--live); color: #fff; font-family: var(--font-mono); font-size: 9px; font-weight: 600; vertical-align: middle; }
-    /* ===== Watch Party mini toasts — Card (Option 2) ===== */
-    .wp-toasts { position: absolute; right: 20px; bottom: 20px; z-index: 95; width: 380px; max-width: calc(100vw - 40px); display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-4); pointer-events: none; }
-    .wp-toasts > * { pointer-events: auto; }
-    .wpt-card { position: relative; display: grid; grid-template-columns: auto minmax(0,1fr); gap: var(--space-5); padding: var(--space-5) var(--space-6); text-align: left; width: 100%; border-radius: var(--radius-md); border: 1px solid var(--border-default); background: linear-gradient(180deg, color-mix(in srgb, var(--surface-overlay) 97%, transparent), color-mix(in srgb, var(--bg-base) 97%, transparent)); box-shadow: var(--shadow-lg); backdrop-filter: blur(12px); cursor: pointer; animation: wpt-in var(--dur-base, .2s) var(--ease-out, ease); }
-    .wpt-card:hover { border-color: var(--accent-border); }
-    @keyframes wpt-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-    .wpt-card__b { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-    .wpt-card__top { display: flex; align-items: center; gap: var(--space-4); }
-    .wpt-card__name { font-size: var(--text-sm); font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .wpt-card__eyebrow { margin-left: auto; font-family: var(--font-mono); font-size: 8.5px; font-weight: 600; letter-spacing: var(--tracking-caps); color: var(--accent); flex: none; }
-    .wpt-card__msg { font-size: var(--text-sm); line-height: 1.38; color: var(--text-secondary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-wrap: pretty; }
-    .wpt-card__icon { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: var(--radius-sm); flex: none; align-self: start; background: var(--accent-quiet); color: var(--accent); }
-    .wpt-card:not([data-ai]) { width: 300px; }
-    .wpt-card[data-ai] { border-color: var(--accent-border); background: linear-gradient(180deg, color-mix(in srgb, var(--accent-soft) 90%, var(--surface-overlay)), color-mix(in srgb, var(--bg-base) 96%, transparent)); }
-    .wpt-card[data-ai] .wpt-card__name { font-family: var(--font-display); font-size: var(--text-lg); font-weight: var(--fw-black); line-height: 1.05; letter-spacing: 0; }
-    .wpt-card[data-ai] .wpt-card__msg { font-family: var(--font-mono); font-size: var(--text-xs); font-weight: var(--fw-medium); line-height: 1.5; letter-spacing: 0; color: color-mix(in srgb, var(--text-primary) 76%, var(--text-tertiary)); font-variant-numeric: tabular-nums; }
-    .wpt-card[data-ai] .wpt-card__eyebrow { display: inline-flex; align-items: center; gap: 3px; font-family: var(--font-mono); font-size: var(--text-3xs); }
-
-    /* Battle toast */
-    .toast { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: var(--space-6); padding: var(--space-6) var(--space-7); border-radius: var(--radius-md); background: var(--surface-overlay); border: 1px solid var(--accent-border); box-shadow: var(--shadow-lg), var(--glow-accent); backdrop-filter: blur(var(--blur-md, 14px)); animation: pw-toast-in var(--dur-base) var(--ease-out); }
-    .toast__icon { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-sm); background: var(--accent-quiet); color: var(--accent); flex: none; }
-    .toast__t { font-size: var(--text-md); font-weight: 600; color: var(--text-strong); }
-    .toast__s { font-size: var(--text-sm); color: var(--text-secondary); }
-    .stream-modal { position: absolute; inset: 0; z-index: 100; display: grid; place-items: center; background: rgba(3,5,8,0.62); backdrop-filter: blur(8px); }
-    .stream-modal__panel { width: min(780px, calc(100vw - 48px)); max-height: min(820px, calc(100vh - 48px)); display: flex; flex-direction: column; border-radius: var(--radius-lg); background: var(--surface-overlay); border: 1px solid var(--border-default); box-shadow: var(--shadow-lg); overflow: hidden; }
-    .session-library { position: absolute; inset: 0; z-index: 105; display: grid; place-items: center; padding: 26px; background: rgba(2,5,10,0.70); backdrop-filter: blur(10px); }
-    .session-library__panel { width: min(1180px, calc(100vw - 52px)); height: min(760px, calc(100vh - 52px)); display: grid; grid-template-rows: 96px minmax(0, 1fr); border-radius: 18px; border: 1px solid var(--border-strong); background: linear-gradient(180deg, rgba(8,13,20,0.98), rgba(3,8,13,0.98)); box-shadow: 0 28px 90px rgba(0,0,0,0.58); overflow: hidden; }
-    .session-library--inline { position: relative; inset: auto; z-index: 2; width: 100%; height: 100%; padding: 0; background: transparent; backdrop-filter: none; }
-    .session-library--inline .session-library__panel { width: 100%; height: 100%; border-radius: 0; border: 0; box-shadow: none; }
-    .session-library--inline .session-library__close { display: none; }
-    .session-library__head { display: flex; align-items: center; gap: var(--space-6); padding: var(--space-7) var(--space-8); border-bottom: 1px solid var(--border-subtle); background: linear-gradient(180deg, rgba(20,26,36,0.55), transparent); }
-    .session-library__glyph { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--accent) 18%, var(--bg-sunken)); color: var(--accent); flex: none; }
-    .session-library__title { margin: 0; font-family: var(--font-display); font-size: 23px; line-height: 1; font-weight: 600; color: var(--text-strong); }
-    .session-library__sub { margin-top: 7px; color: var(--text-tertiary); font-size: var(--text-sm); }
-    .session-library__tools { margin-left: auto; display: flex; align-items: center; gap: var(--space-5); }
-    .session-library__season { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-default); background: var(--surface-raised); color: var(--text-secondary); font-family: var(--font-mono); font-size: var(--text-sm); font-weight: 600; }
-    .session-library__season b { color: var(--text-primary); }
-    .session-library--inline .session-library__close { display: none; }
-
-    /* ===== Direction 03 — The Season (spine) ===== */
-    .session-library__season-scroll { min-height: 0; overflow-y: auto; padding: var(--space-8) var(--space-9); }
-    .session-library--inline .session-library__season-scroll { padding: var(--space-7); }
-    .session-library__spine { position: relative; padding-left: 40px; display: flex; flex-direction: column; gap: var(--space-5); }
-    .session-library__spine::before { content: ""; position: absolute; left: 13px; top: 12px; bottom: 12px; width: 2px; background: linear-gradient(180deg, var(--border-subtle), var(--accent) 26%, var(--accent) 52%, var(--border-subtle)); }
-    .slr { position: relative; }
-    .slr__node { position: absolute; left: -33px; top: 22px; width: 14px; height: 14px; border-radius: 50%; background: var(--bg-app); border: 2px solid var(--ink-500); z-index: 1; }
-    .slr[data-state="done"] .slr__node { border-color: var(--success); background: var(--success); }
-    .slr[data-state="live"] .slr__node { border-color: var(--live); background: var(--live); box-shadow: 0 0 0 5px var(--live-weak); }
-    .slr[data-state="next"] .slr__node { border-color: var(--accent); }
-    .slr--open .slr__node { top: 30px; }
-    .slr__row { appearance: none; -webkit-appearance: none; width: 100%; display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: var(--space-6); padding: var(--space-5) var(--space-6); border-radius: var(--radius-md); border: 1px solid var(--border-subtle); background: var(--surface-card); color: var(--text-primary); text-align: left; cursor: pointer; transition: border-color .15s ease, background .15s ease; }
-    .slr__row:hover { border-color: var(--accent-border); background: var(--surface-hover); }
-    .slr[data-state="done"] .slr__row { background: rgba(255,255,255,0.015); }
-    .slr[data-state="upcoming"] .slr__row { opacity: 0.55; }
-    .slr__rnd { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--text-tertiary); text-align: center; }
-    .slr__main { min-width: 0; }
-    .slr__name { display: block; font-family: var(--font-display); font-weight: 600; font-size: var(--text-lg); color: var(--text-primary); line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .slr__meta { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-top: 5px; font-family: var(--font-mono); font-size: 10px; color: var(--text-tertiary); }
-    .session-library__race-meta { font-family: var(--font-mono); }
-    .slr__cta { display: inline-flex; align-items: center; gap: 6px; color: var(--text-tertiary); font-family: var(--font-sans); font-size: var(--text-sm); font-weight: 600; white-space: nowrap; }
-
-    .slr__chip { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-mono); font-size: 9px; font-weight: 600; letter-spacing: 0.01em; padding: 3px 7px; border-radius: 4px; }
-    .slr__chip--live { color: #fff; background: var(--live); box-shadow: var(--glow-live); }
-    .slr__chip--live i { width: 6px; height: 6px; border-radius: 50%; background: #fff; }
-    .slr__chip--done { color: var(--success); background: var(--success-quiet); }
-    .slr__chip--soon { color: var(--warning); background: var(--warning-quiet); }
-
-    .slr__expand { position: relative; border-radius: var(--radius-lg); border: 1px solid var(--accent-border); background: linear-gradient(180deg, rgba(20,28,42,0.7), rgba(8,12,20,0.7)); box-shadow: var(--glow-soft); overflow: hidden; }
-    .slr--open[data-state="live"] .slr__expand { border-color: rgba(255,59,59,0.4); box-shadow: var(--glow-live); }
-    .slr__exhead { position: relative; overflow: hidden; display: flex; align-items: center; gap: var(--space-6); padding: var(--space-7); border-bottom: 1px solid var(--border-subtle); }
-    .slr__exhead > :not(.slr__map) { position: relative; z-index: 1; }
-    .slr__map { position: absolute; right: -20px; top: -30px; width: 200px; height: 170px; color: var(--accent); opacity: 0.18; pointer-events: none; z-index: 0; }
-    .slr__map svg { display: block; width: 100%; height: 100%; }
-    .slr__map path { fill: none; }
-    .slr__code { display: inline-grid; place-items: center; width: 52px; height: 52px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--accent) 16%, var(--bg-sunken)); border: 1px solid var(--accent-border); color: var(--accent); font-family: var(--font-display); font-weight: 600; font-size: 13px; flex: none; }
-    .slr--open[data-state="live"] .slr__code { background: color-mix(in srgb, var(--live) 18%, var(--bg-sunken)); border-color: rgba(255,59,59,0.4); color: #ff8a8a; }
-    .slr__exname { display: block; font-family: var(--font-display); font-weight: 600; font-size: 23px; color: var(--text-strong); line-height: 1; }
-    .slr__exmeta { font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary); margin-top: 6px; }
-    .slr__exstatus { margin-left: auto; display: inline-flex; align-items: center; gap: var(--space-5); }
-    .slr__exstatus .session-library__count { color: var(--text-tertiary); font-family: var(--font-mono); font-size: var(--text-sm); white-space: nowrap; }
-    .slr__metatext { min-width: 0; }
-    .slr__drv { display: inline-flex; align-items: center; gap: 5px; vertical-align: middle; font-family: var(--font-display); font-weight: 600; font-size: 11px; color: var(--text-secondary); }
-    .slr__drv i { width: 4px; height: 12px; border-radius: 2px; background: var(--tc, var(--accent)); flex: none; }
-    .slr__drv--chip { color: inherit; }
-    .slr__drv--chip i { height: 10px; }
-    .slr__grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px; background: var(--border-subtle); }
-    .slr-cell { background: var(--bg-base); padding: var(--space-6); display: flex; flex-direction: column; gap: 10px; min-height: 118px; }
-    .slr-cell[data-live="true"] { background: linear-gradient(180deg, rgba(255,59,59,0.12), transparent); }
-    .slr-cell[data-available="false"] { opacity: 0.6; }
-    .slr-cell__nm { font-family: var(--font-display); font-weight: 600; font-size: var(--text-md); color: var(--text-primary); }
-    .slr-cell[data-live="true"] .slr-cell__nm { color: #ff8a8a; }
-    .slr-cell__mt { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-family: var(--font-mono); font-size: 10px; color: var(--text-tertiary); line-height: 1.4; }
-    .slr-cell__btn { margin-top: auto; }
-    .slr-cell__btn > button { width: 100%; }
-    .replay-timing-badge { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; min-height: 20px; padding: 3px 7px; border-radius: var(--radius-pill); border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-tertiary); font-family: var(--font-mono); font-size: 9px; font-weight: 600; letter-spacing: var(--tracking-caps); white-space: nowrap; }
-    .replay-timing-badge[data-status="ready"] { color: #8ed7ff; border-color: rgba(31,171,226,0.34); background: rgba(31,171,226,0.10); }
-    .replay-timing-badge[data-status="manual-sync"] { color: #ffd98a; border-color: rgba(255,201,77,0.30); background: rgba(255,201,77,0.09); }
-    .replay-timing-badge[data-status="generating"], .replay-timing-badge[data-status="checking"] { color: var(--accent); border-color: rgba(31,171,226,0.24); background: rgba(31,171,226,0.07); }
-    .replay-timing-badge[data-status="unavailable"] { color: var(--text-muted); }
-    .session-library__empty { margin: var(--space-8); color: var(--text-tertiary); font-size: var(--text-sm); }
-    @media (max-width: 860px) {
-      .session-library { padding: 12px; }
-      .session-library__panel { width: calc(100vw - 24px); height: calc(100vh - 24px); grid-template-rows: auto minmax(0, 1fr); }
-      .session-library__head { padding: var(--space-6); flex-wrap: wrap; }
-      .session-library__season-scroll { padding: var(--space-6); }
-      .session-library__spine { padding-left: 28px; }
-      .slr__node { left: -25px; }
-      .slr__grid { grid-template-columns: repeat(2, 1fr); }
-      .slr__cta { display: none; }
-    }
-    .stream-modal__hd { display: flex; align-items: center; gap: var(--space-5); padding: var(--space-7) var(--space-8); border-bottom: 1px solid var(--border-subtle); }
-    .stream-modal__title { font-family: var(--font-display); font-weight: 600; color: var(--text-primary); font-size: var(--text-lg); }
-    .stream-modal__body { display: flex; flex-direction: column; gap: var(--space-6); padding: var(--space-8); overflow-y: auto; }
-    .stream-modal__input { height: var(--size-control-md); border-radius: var(--radius-sm); border: 1px solid var(--border-default); background: var(--bg-sunken); color: var(--text-primary); padding: 0 var(--space-7); font-family: var(--font-mono); font-size: var(--text-sm); outline: 0; }
-    .stream-modal__input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-quiet); }
-    .stream-modal__hint { color: var(--text-tertiary); font-size: var(--text-sm); line-height: 1.45; }
-    .stream-modal__tools { display: flex; gap: var(--space-5); align-items: center; flex-wrap: wrap; }
-    .stream-modal__section { display: flex; flex-direction: column; gap: var(--space-4); padding-top: var(--space-2); }
-    .stream-modal__section h4 { margin: 0; color: var(--text-primary); font-size: var(--text-sm); font-weight: 600; }
-    .stream-pick { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: var(--space-5) var(--space-6); border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: var(--surface-raised); color: var(--text-secondary); font-family: var(--font-sans); cursor: pointer; text-align: left; }
-    .stream-pick:hover { border-color: var(--accent-border); background: var(--surface-hover); color: var(--text-primary); }
-    .stream-pick b { color: var(--text-primary); font-size: var(--text-sm); }
-    .stream-pick span { color: var(--text-tertiary); font-size: var(--text-xs); overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-    .f1tv-picker { display: grid; grid-template-columns: 120px 1fr; gap: var(--space-5); }
-    .f1tv-picker__select { height: var(--size-control-md); border-radius: var(--radius-sm); border: 1px solid var(--border-default); background: var(--bg-sunken); color: var(--text-primary); padding: 0 var(--space-6); font-family: var(--font-sans); font-size: var(--text-sm); outline: 0; min-width: 0; }
-    .f1tv-picker__sessions { display: flex; flex-wrap: wrap; gap: var(--space-4); }
-    .f1tv-session { height: 30px; padding: 0 var(--space-6); border-radius: var(--radius-pill); border: 1px solid var(--border-default); background: var(--surface-raised); color: var(--text-secondary); font-family: var(--font-sans); font-size: var(--text-sm); cursor: pointer; }
-    .f1tv-session:hover { color: var(--text-primary); border-color: var(--accent-border); }
-    .f1tv-session[data-active="true"] { color: var(--text-strong); border-color: var(--accent-border); background: var(--accent-quiet); }
-    .f1tv-picker__meta { display: flex; align-items: center; gap: var(--space-5); color: var(--text-tertiary); font-size: var(--text-xs); }
-    .f1tv-picker__meta[data-ready="true"] { color: var(--success); }
-    .f1tv-picker__meta[data-ready="false"] { color: var(--warning); }
-    .replay-empty { width: min(560px, calc(100% - 48px)); display: flex; flex-direction: column; align-items: center; gap: var(--space-5); padding: var(--space-8); border-radius: var(--radius-md); border: 1px solid var(--border-default); background: rgba(8,11,17,0.72); backdrop-filter: blur(10px); box-shadow: var(--shadow-md); text-align: center; }
-    .replay-empty__eyebrow { display: inline-flex; align-items: center; gap: var(--space-4); color: var(--text-tertiary); font-family: var(--font-mono); font-size: var(--text-2xs); letter-spacing: var(--tracking-caps); }
-    .replay-empty__title { font-family: var(--font-display); font-weight: 600; color: var(--text-strong); font-size: var(--text-2xl); line-height: 1; }
-    .replay-empty__body { color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.45; max-width: 480px; }
-    .replay-picker { width: 100%; display: grid; grid-template-columns: 105px minmax(0, 1fr); gap: var(--space-4); text-align: left; }
-    .replay-picker__sessions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-3); justify-content: center; }
-    .replay-picker__actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-4); justify-content: center; margin-top: var(--space-2); }
-    .pane__tag--bc[data-live="false"] { background: var(--surface-raised); border-color: var(--border-default); color: var(--text-primary); }
-    .pane__bclive[data-live="false"] { background: var(--accent); animation: none; }
-    .stream-modal__actions { display: flex; justify-content: flex-end; gap: var(--space-5); padding: var(--space-7) var(--space-8); border-top: 1px solid var(--border-subtle); }
-    @keyframes pw-toast-in { from { opacity: 0; transform: translate(-50%, -10px); } to { opacity: 1; transform: translate(-50%, 0); } }
     `;
   }
 
@@ -781,6 +668,7 @@
     "Intelligent": "focus", "Apexline Classic": "quad", "Pit Wall Classic": "quad", "Battle Mode": "battle",
     "Data Overload": "data", "Minimal Clean": "focus", "Theater": "theater",
   };
+  const PRESET_LABELS = { "Pit Wall Classic": "Quad", "Apexline Classic": "Quad", "Battle Mode": "Battle", "Data Overload": "Data", "Minimal Clean": "Minimal" };
   function readInitialLivePreset(livePrefs = {}, savedLayout) {
     const defaultPreset = normalizePresetName(livePrefs.defaultPreset);
     let saved = savedLayout;
@@ -1056,7 +944,7 @@
         scoreGap: seconds,
         kind: "battle",
         title: `${leader.code} vs ${chaser.code}`,
-        body: `${leader.code} and ${chaser.code} are separated by ${gapLabel}; load the pair to watch the pressure window.`,
+        body: `${leader.code} and ${chaser.code} are ${String(gapLabel).replace(/^\+/, "")}s apart.`,
         conf: Math.max(0.52, Math.min(0.94, 1 - (seconds / 3))),
         a: leader.code,
         b: chaser.code,
@@ -1505,6 +1393,11 @@
     if (interval && interval !== "—") return interval;
     return gap || "—";
   }
+  // The feed sends the leader's current lap where every other car has a gap.
+  function gapText(value, leaderText) {
+    const text = String(value || "").trim();
+    return /^LAP\b/i.test(text) ? leaderText : text || "–";
+  }
   function formatTickerInterval(row) {
     const interval = String(row?.interval || "").trim();
     const gap = String(row?.gap || "").trim();
@@ -1732,30 +1625,30 @@
   const PANEL_SIZE_STORAGE_KEY = "pw-live-panel-sizes";
   const TIMING_COLUMN_STORAGE_KEY = "pw-live-timing-columns";
   const TIMING_COLUMNS = [
-    { id: "driver", label: "Driver", width: "78px" },
-    { id: "name", label: "Name", width: "86px" },
-    { id: "team", label: "Team", width: "72px" },
-    { id: "last", label: "Last lap", width: "78px" },
-    { id: "best", label: "Best lap", width: "78px" },
-    { id: "gap", label: "Gap", width: "58px" },
-    { id: "interval", label: "Interval", width: "58px" },
-    { id: "s1", label: "S1 μS", width: "48px" },
-    { id: "s2", label: "S2 μS", width: "48px" },
-    { id: "s3", label: "S3 μS", width: "48px" },
-    { id: "s1Time", label: "S1 time", width: "54px" },
-    { id: "s2Time", label: "S2 time", width: "54px" },
-    { id: "s3Time", label: "S3 time", width: "54px" },
-    { id: "tyre", label: "Tyre", width: "36px" },
-    { id: "compound", label: "Comp", width: "44px" },
-    { id: "age", label: "Age", width: "30px" },
-    { id: "pits", label: "Pits", width: "32px" },
-    { id: "stints", label: "Stints", width: "48px" },
-    { id: "speed", label: "Speed", width: "48px" },
-    { id: "gear", label: "Gear", width: "34px" },
-    { id: "throttle", label: "Thr", width: "42px" },
-    { id: "brake", label: "Brk", width: "38px" },
+    { id: "driver", label: "Driver", width: "76px" },
+    { id: "name", label: "Name", width: "112px" },
+    { id: "team", label: "Team", width: "44px" },
+    { id: "last", label: "Last lap", width: "62px" },
+    { id: "best", label: "Best lap", width: "62px" },
+    { id: "gap", label: "Gap", width: "56px" },
+    { id: "interval", label: "Interval", width: "56px" },
+    { id: "s1", label: "S1", width: "48px" },
+    { id: "s2", label: "S2", width: "48px" },
+    { id: "s3", label: "S3", width: "48px" },
+    { id: "s1Time", label: "S1 time", width: "50px" },
+    { id: "s2Time", label: "S2 time", width: "50px" },
+    { id: "s3Time", label: "S3 time", width: "50px" },
+    { id: "tyre", label: "Tyre", width: "28px" },
+    { id: "compound", label: "Compound", width: "66px" },
+    { id: "age", label: "Age", width: "28px" },
+    { id: "pits", label: "Stops", width: "36px" },
+    { id: "stints", label: "Stints", width: "38px" },
+    { id: "speed", label: "Speed", width: "40px" },
+    { id: "gear", label: "Gear", width: "32px" },
+    { id: "throttle", label: "Throttle", width: "52px" },
+    { id: "brake", label: "Brake", width: "40px" },
   ];
-  const DEFAULT_TIMING_COLUMNS = ["driver", "last", "best", "gap", "interval", "s1", "s2", "s3", "tyre", "age"];
+  const DEFAULT_TIMING_COLUMNS = ["driver", "last", "gap", "interval", "tyre", "s1", "s2", "s3", "best", "age"];
   const TIMING_SECTOR_COLUMNS = ["s1", "s2", "s3"];
   const MINI_SECTOR_FALLBACK_COUNT = 6;
   const MINI_SECTOR_MAX_COUNT = 10;
@@ -1778,7 +1671,7 @@
   }
   function normalizeLivePanelSizes(saved = {}) {
     return {
-      timingWidth: clampPanelSize(saved.timingWidth || 340, 260, 760),
+      timingWidth: clampPanelSize(saved.timingWidth || 480, 260, 760),
       insightsHeight: clampPanelSize(saved.insightsHeight || 280, 180, 460),
       focusOnboardHeight: clampPanelSize(saved.focusOnboardHeight || 220, 150, 380),
       broadcastTickerRows: clampBroadcastTickerRows(saved.broadcastTickerRows),
@@ -1798,7 +1691,7 @@
       const saved = JSON.parse(localStorage.getItem(PANEL_SIZE_STORAGE_KEY) || "{}");
       return normalizeLivePanelSizes(saved);
     } catch {
-      return { timingWidth: 340, insightsHeight: 280, focusOnboardHeight: 220, broadcastTickerRows: 3, battleSplit: 50, quadCol: 50, quadRow: 50, dataColA: 33, dataColB: 33, dataRow: 50, sidecarWidth: 300, sidecarCount: 0, worldLockAspect: false };
+      return { timingWidth: 480, insightsHeight: 280, focusOnboardHeight: 220, broadcastTickerRows: 3, battleSplit: 50, quadCol: 50, quadRow: 50, dataColA: 33, dataColB: 33, dataRow: 50, sidecarWidth: 300, sidecarCount: 0, worldLockAspect: false };
     }
   }
   const CUSTOM_LAYOUT_STORAGE_KEY = "pw-live-custom-layouts";
@@ -2187,9 +2080,12 @@
   function TimingTowerHeader({ columns, sectorCounts }) {
     return (
       <div className="timing-tower__head" style={timingGridStyle(columns, sectorCounts)}>
-        {columns.map((id) => <span key={id}>{TIMING_COLUMNS.find((column) => column.id === id)?.label || id}</span>)}
+        {columns.map((id) => <span key={id} data-col={id}>{TIMING_COLUMNS.find((column) => column.id === id)?.label || id}</span>)}
       </div>
     );
+  }
+  function statusBadgeText(badge) {
+    return /^(KO|DSQ|DNS)$/.test(badge || "") ? badge : badge ? badge.charAt(0) + badge.slice(1).toLowerCase() : "";
   }
   function TimingTowerRow({ row, driver, columns, sectorCounts, overallBestLap, selected, moving, finished, elimination, registerRow, onClick }) {
     const setRowRef = React.useCallback((node) => registerRow?.(row.code, node), [registerRow, row.code]);
@@ -2202,13 +2098,13 @@
     const lastCellClass = "timing-cell" + (statusState.lastBadge ? " timing-cell--status" : lastTone === "purple" ? " timing-cell--purple" : lastTone === "green" ? " timing-cell--pill" : "");
     const bestCellClass = "timing-cell" + (bestPurple ? " timing-cell--purple" : "");
     const cells = {
-      driver: <span className="timing-driver"><span className="timing-driver__pos">{row.pos}</span><span className="timing-driver__code" style={{ "--driver-color": driver.color || "var(--accent)" }}>{row.code}</span></span>,
-      name: <span className="timing-cell">{driver.name || row.code || "—"}</span>,
-      team: <span className="timing-cell" style={{ color: driver.color || "var(--text-secondary)" }}>{driver.abbr || driver.team || "—"}</span>,
-      last: <span className={lastCellClass}>{statusState.lastBadge || row.last || "—"}</span>,
-      best: <span className={bestCellClass}>{statusState.inactive ? "—" : row.best || "—"}</span>,
-      gap: <span className="timing-cell timing-cell--gap">{statusState.inactive ? "—" : row.gap || "—"}</span>,
-      interval: <span className="timing-cell">{statusState.inactive ? "—" : row.interval || "—"}</span>,
+      driver: <span className="timing-driver" style={{ "--driver-color": driver.color }}><span className="timing-driver__pos">{row.pos}</span><i className="timing-driver__team" /><span className="timing-driver__code">{row.code}</span></span>,
+      name: <span className="timing-cell">{driver.name || row.code || "–"}</span>,
+      team: <span className="timing-cell" >{driver.abbr || driver.team || "–"}</span>,
+      last: <span className={lastCellClass}>{statusBadgeText(statusState.lastBadge) || row.last || "–"}</span>,
+      best: <span className={bestCellClass}>{statusState.inactive ? "–" : row.best || "–"}</span>,
+      gap: <span className="timing-cell timing-cell--gap">{statusState.inactive ? "–" : gapText(row.gap, "Leader")}</span>,
+      interval: <span className="timing-cell">{statusState.inactive ? "–" : gapText(row.interval, "–")}</span>,
       s1: <MiniSectorBar segments={row.sectors?.s1} slots={sectorCounts.s1} />,
       s2: <MiniSectorBar segments={row.sectors?.s2} slots={sectorCounts.s2} />,
       s3: <MiniSectorBar segments={row.sectors?.s3} slots={sectorCounts.s3} />,
@@ -2216,25 +2112,35 @@
       s2Time: <span className="timing-cell">{formatSectorTime(row.sectorTimes?.s2)}</span>,
       s3Time: <span className="timing-cell">{formatSectorTime(row.sectorTimes?.s3)}</span>,
       tyre: <span className="tyre-dot" style={{ "--tyre-ring": tyreRing(row.comp) }}>{tyreLetter(row.comp)}</span>,
-      compound: <span className="timing-cell">{row.comp || "—"}</span>,
+      compound: <span className="timing-cell">{row.comp || "–"}</span>,
       age: <span className="timing-cell">{formatTimingAge(row.age)}</span>,
       pits: <span className="timing-cell">{row.pits || "0"}</span>,
-      stints: <span className="timing-cell">{Array.isArray(row.stints) && row.stints.length ? row.stints.length : "—"}</span>,
+      stints: <span className="timing-cell">{Array.isArray(row.stints) && row.stints.length ? row.stints.length : "–"}</span>,
       speed: <span className="timing-cell">{formatSpeed(row.telemetry?.speed)}</span>,
       gear: <span className="timing-cell">{formatGear(row.telemetry?.gear)}</span>,
       throttle: <span className="timing-cell">{formatPct(row.telemetry?.throttle)}</span>,
       brake: <span className="timing-cell">{formatPct(row.telemetry?.brake)}</span>,
     };
-    return <button ref={setRowRef} type="button" className="timing-tower__row" data-selected={selected} data-elimination={elimination ? "true" : "false"} data-inactive={statusState.inactive ? "true" : "false"} data-moving={moving ? "true" : "false"} data-finished={finished ? "true" : "false"} style={timingGridStyle(columns, sectorCounts)} onClick={onClick}>{columns.map((id) => <span key={id}>{cells[id]}</span>)}</button>;
+    return <button ref={setRowRef} type="button" className="timing-tower__row" data-selected={selected} data-elimination={elimination ? "true" : "false"} data-inactive={statusState.inactive ? "true" : "false"} data-moving={moving ? "true" : "false"} data-finished={finished ? "true" : "false"} style={timingGridStyle(columns, sectorCounts)} onClick={onClick}>{columns.map((id) => <span key={id} data-col={id}>{cells[id]}</span>)}</button>;
   }
-  function TimingTowerStatus({ tone = "loading", title, body }) {
+  function TimingTowerStatus({ tone = "loading", title, body, race }) {
     return (
-      <div className="timing-status" data-tone={tone} role={tone === "error" ? "status" : "progressbar"} aria-label={title}>
-        <span className="timing-status__icon"><Icon name={tone === "error" ? "alert" : "timer"} size={18} /></span>
-        <div className="timing-status__title">{title}</div>
-        {body && <div className="timing-status__body">{body}</div>}
+      <div className="timing-status" data-tone={tone} role="status" aria-label={title}>
+        {tone === "loading" ? <LapLoader race={race} label={title} detail={body} width={200} height={120} /> : (
+          <>
+            <div className="timing-status__title">{title}</div>
+            {body && <div className="timing-status__body">{body}</div>}
+          </>
+        )}
       </div>
     );
+  }
+  // Race control writes in capitals. Keep driver codes and known abbreviations, and lower the rest.
+  function raceControlText(text) {
+    const kept = /^(FIA|DRS|VSC|SC|PU|FP1|FP2|FP3|Q1|Q2|Q3|SQ1|SQ2|SQ3|T\d+|\([A-Z]{3}\))$/;
+    const words = String(text || "").split(/(\s+|[,:])/).map((word) => (kept.test(word) ? word : word.toLowerCase()));
+    const sentence = words.join("");
+    return sentence.charAt(0).toUpperCase() + sentence.slice(1);
   }
   function RaceControlMessages({ messages }) {
     const visible = Array.isArray(messages) ? messages.slice(-4).reverse() : [];
@@ -2247,15 +2153,11 @@
     };
     return (
       <section className="race-control" aria-label="Race control messages">
-        <div className="race-control__head"><Icon name="flag" size={12} /> Race Control</div>
-        <div className="race-control__list">
+        <div>
           {visible.map((message, index) => (
             <div className="race-control__msg" key={`${message.utc || index}:${message.text || ""}`}>
               <span className="race-control__meta">{timeLabel(message)}</span>
-              <span className="race-control__text">
-                {(message.status || message.category) && <span className="race-control__tag">{message.status || message.category} · </span>}
-                {message.text}
-              </span>
+              <span className="race-control__text">{raceControlText(message.text)}</span>
             </div>
           ))}
         </div>
@@ -2885,29 +2787,6 @@
     if (!code) return "";
     const driver = (D.byCode && D.byCode[code]) || (D.drivers || []).find((d) => d.code === code) || null;
     return driver?.color || "";
-  }
-  const GENERIC_CIRCUIT = "M 250 196 C 392 110, 648 108, 786 210 C 894 290, 838 432, 706 476 C 560 524, 520 402, 398 432 C 268 464, 150 432, 152 318 C 153 244, 184 226, 250 196 Z";
-  // Faint circuit silhouette for the expanded round — built from the same real track geometry the
-  // Track Map screen renders (window.PW_TRACKMAP_CIRCUITS), resolved by the circuit's own match
-  // keywords then round, falling back to a generic loop so a map always renders.
-  function circuitSilhouette(race) {
-    const circuits = (typeof window !== "undefined" && window.PW_TRACKMAP_CIRCUITS) || {};
-    const list = Object.keys(circuits).map((key) => circuits[key]);
-    const hay = [race && race.name, race && race.circuit, race && race.loc].filter(Boolean).join(" ").toLowerCase();
-    const entry = (hay && list.find((ci) => (ci.match || []).some((m) => hay.includes(String(m).toLowerCase()))))
-      || (race && race.rnd && list.find((ci) => Number(ci.round) === Number(race.rnd)))
-      || null;
-    const points = entry && Array.isArray(entry.points) ? entry.points : null;
-    if (!points || points.length < 3) return { d: GENERIC_CIRCUIT, viewBox: "0 0 1000 664" };
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-    for (const [x, y] of points) {
-      if (x < minX) minX = x; if (y < minY) minY = y;
-      if (x > maxX) maxX = x; if (y > maxY) maxY = y;
-    }
-    const d = points.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ") + " Z";
-    const pad = 24;
-    const viewBox = [(minX - pad).toFixed(1), (minY - pad).toFixed(1), (maxX - minX + pad * 2).toFixed(1), (maxY - minY + pad * 2).toFixed(1)].join(" ");
-    return { d, viewBox };
   }
   function debugUrlParts(targetUrl) {
     try {
@@ -3590,18 +3469,18 @@
     return (
       <div className="sync-overlay" aria-label="Sync overlay">
         <div className="sync-overlay__top">
-          <span>Sync overlay</span>
+          <span>Sync</span>
           <span>{playbackRate.toFixed(2)}x</span>
         </div>
         <div className="sync-overlay__grid">
-          <span className="sync-overlay__metric"><b>{fmtSync(targetLatency)}</b><span>targetLatency</span></span>
-          <span className="sync-overlay__metric"><b>{fmtSync(metrics?.liveLatency)}</b><span>liveLatency</span></span>
-          <span className="sync-overlay__metric"><b>{playbackRate.toFixed(2)}</b><span>playbackRate</span></span>
+          <span className="sync-overlay__metric"><b>{fmtSync(targetLatency)}</b><span>Target</span></span>
+          <span className="sync-overlay__metric"><b>{fmtSync(metrics?.liveLatency)}</b><span>Behind live</span></span>
+          <span className="sync-overlay__metric"><b>{playbackRate.toFixed(2)}</b><span>Speed</span></span>
         </div>
         <div className="sync-overlay__buttons">
           <button onClick={() => onAdjust(-1)}>-1</button>
           <button onClick={() => onAdjust(-0.1)}>-0.1</button>
-          <button onClick={onReset}>R</button>
+          <button onClick={onReset}>Reset</button>
           <button onClick={() => onAdjust(0.1)}>+0.1</button>
           <button onClick={() => onAdjust(1)}>+1</button>
         </div>
@@ -3612,41 +3491,35 @@
 
   function SyncMenu({ open, replayMode, replayTimingOffset, liveTimingDelay, debugEnabled, liveMetrics, liveTarget, onReplayTimingAdjust, onReplayTimingReset, onLiveTimingDelayAdjust, onLiveTimingDelayReset, onSyncAll, onLiveSyncToTarget, onJumpToLive, onResyncTiming, onToggleDebug }) {
     if (!open) return null;
-    const timingLabel = `Timing ${replayTimingOffset > 0 ? "+" : ""}${replayTimingOffset}s`;
-    const liveTimingLabel = `Timing delay ${liveTimingDelay > 0 ? "+" : ""}${Number(liveTimingDelay || 0).toFixed(1)}s`;
+    const timingLabel = `${replayTimingOffset > 0 ? "+" : ""}${replayTimingOffset}s`;
+    const liveTimingLabel = `${liveTimingDelay > 0 ? "+" : ""}${Number(liveTimingDelay || 0).toFixed(1)}s`;
     const liveStatus = liveSyncStatus(liveMetrics, liveTarget);
+    const replay = replayMode === "replay";
+    const adjust = replay ? onReplayTimingAdjust : onLiveTimingDelayAdjust;
+    const steps = replay ? [[-60, "−1m"], [-10, "−10s"], [10, "+10s"], [60, "+1m"]] : [[-1, "−1s"], [-0.5, "−0.5s"], [0.5, "+0.5s"], [1, "+1s"]];
+    const stepButton = ([delta, label]) => <Btn key={delta} small onClick={() => adjust?.(delta)}>{label}</Btn>;
     return (
-      <div className="sync-menu" aria-label="Sync menu">
-        {replayMode !== "replay" && (
+      <div className="sync-menu" role="dialog" aria-label="Sync menu">
+        {!replay && (
           <div className="sync-menu__live" data-tone={liveStatus.tone}>
-            <span className="sync-menu__livecopy"><b>{liveStatus.label}</b><span>{liveStatus.detail}</span></span>
-            <span className="sync-menu__rate">{liveStatus.rate}</span>
-            <button className="sync-menu__btn sync-menu__btn--box" type="button" onClick={onJumpToLive}>Jump to live</button>
-            <button className="sync-menu__btn sync-menu__btn--box" type="button" onClick={onLiveSyncToTarget}>Match target</button>
-            <button className="sync-menu__btn sync-menu__btn--box" type="button" onClick={onResyncTiming}>Resync timing</button>
+            <span className="sync-menu__livecopy"><b>{liveStatus.label}</b><span>{liveStatus.detail}</span><span className="sync-menu__rate">{liveStatus.rate}</span></span>
+            <div className="sync-menu__row">
+              <Btn small kind="primary" onClick={onJumpToLive}>Jump to live</Btn>
+              <Btn small onClick={onLiveSyncToTarget}>Match target</Btn>
+            </div>
           </div>
         )}
-        {replayMode !== "replay" && (
-          <div className="sync-menu__timing" title="Positive delay holds live timing further behind the main feed">
-            <button className="sync-menu__btn" type="button" onClick={() => onLiveTimingDelayAdjust?.(-1)}>Timing -1s</button>
-            <button className="sync-menu__btn" type="button" onClick={() => onLiveTimingDelayAdjust?.(-0.5)}>Timing -0.5s</button>
-            <button className="sync-menu__btn" type="button" data-active="true" onClick={onLiveTimingDelayReset}>{liveTimingLabel}</button>
-            <button className="sync-menu__btn" type="button" onClick={() => onLiveTimingDelayAdjust?.(0.5)}>Timing +0.5s</button>
-            <button className="sync-menu__btn" type="button" onClick={() => onLiveTimingDelayAdjust?.(1)}>Timing +1s</button>
-          </div>
-        )}
-        {replayMode === "replay" && (
-          <div className="sync-menu__timing">
-            <button className="sync-menu__btn" type="button" onClick={() => onReplayTimingAdjust?.(-60)}>Timing -1m</button>
-            <button className="sync-menu__btn" type="button" onClick={() => onReplayTimingAdjust?.(-10)}>Timing -10s</button>
-            <button className="sync-menu__btn" type="button" data-active="true" onClick={onReplayTimingReset}>{timingLabel}</button>
-            <button className="sync-menu__btn" type="button" onClick={() => onReplayTimingAdjust?.(10)}>Timing +10s</button>
-            <button className="sync-menu__btn" type="button" onClick={() => onReplayTimingAdjust?.(60)}>Timing +1m</button>
-          </div>
-        )}
+        <div className="sync-menu__timing" title={replay ? undefined : "Positive delay holds live timing further behind the main feed"}>
+          <span>{replay ? "Move timing against the video" : "Hold timing behind the video"}</span>
+          {steps.slice(0, 2).map(stepButton)}
+          <Btn small kind="ghost" title="Reset to zero" onClick={replay ? onReplayTimingReset : onLiveTimingDelayReset}>{replay ? timingLabel : liveTimingLabel}</Btn>
+          {steps.slice(2).map(stepButton)}
+        </div>
         <div className="sync-menu__row">
-          {replayMode === "replay" && <button className="sync-menu__btn sync-menu__btn--box" type="button" onClick={onSyncAll}>Sync all players</button>}
-          <button className="sync-menu__btn sync-menu__btn--box" type="button" data-active={debugEnabled ? "true" : "false"} onClick={onToggleDebug}>Debug overlay</button>
+          {replay
+            ? <Btn small icon="refresh" onClick={onSyncAll}>Sync all players</Btn>
+            : <Btn small icon="refresh" onClick={onResyncTiming}>Resync timing</Btn>}
+          <Btn small kind="ghost" className="sync-menu__end" data-active={debugEnabled ? "true" : "false"} aria-pressed={debugEnabled} onClick={onToggleDebug}>Sync details</Btn>
         </div>
       </div>
     );
@@ -3896,12 +3769,12 @@
 
     const lapInfo = preview && typeof lapAt === "function" ? lapAt(preview.time) : null;
     const lapLabel = lapInfo && Number.isFinite(lapInfo.lap)
-      ? (Number.isFinite(lapInfo.laps) ? `L${lapInfo.lap}/${lapInfo.laps}` : `L${lapInfo.lap}`)
+      ? (Number.isFinite(lapInfo.laps) ? `Lap ${lapInfo.lap}/${lapInfo.laps}` : `Lap ${lapInfo.lap}`)
       : "";
 
     let bubbleLeft = 0;
     if (preview) {
-      const halfWidth = variant === "onboard" ? 40 : 52;
+      const halfWidth = lapLabel ? 74 : 40;
       bubbleLeft = Math.max(halfWidth, Math.min(Math.max(halfWidth, preview.width - halfWidth), preview.x));
     }
 
@@ -3915,7 +3788,6 @@
           <div className="pane__scrubpreview" data-variant={variant} style={{ left: `${bubbleLeft}px` }} aria-hidden="true">
             {lapLabel && <span className="pane__scrubpreview-lap">{lapLabel}</span>}
             <span className="pane__scrubpreview-time">{formatReplayTime(preview.time)}</span>
-            <i className="pane__scrubpreview-caret" />
           </div>
         )}
       </div>
@@ -3955,8 +3827,10 @@
     );
   }
 
+  // The timing strip under the video is its own card, one gap below.
+  const TICKER_GAP = 8;
   function BroadcastPane({ focus, streamUrl, audioActive, audioVolume, duckAudio = false, onAudioFocus, onAudioVolumeChange, onConfigureStream, expanded, onExpand, visible = true, style, zone, videoOverlay,
-    hasCurrentLiveSession, replayControls, sessionLibrary, onLoadPastSession, onConnectF1Tv,
+    hasCurrentLiveSession, sessionLibrary, onLoadPastSession, onConnectF1Tv,
     replaySync, onReplayToggle, onReplaySeek, replayLapAt, onSurfaceToggle, onSyncAll, onPlayerReady, streamStatus, resolving,
     syncKey, syncDebug, syncTarget, syncMetrics, onSyncMetrics, onSyncAdjust, onSyncReset, timingRows, sessionKind, videoQuality,
     broadcastTickerRows = 3, onTickerRowsChange, lockAspect = false, onLockAspectToggle, hideBuiltinTicker = false, feedTickerOn = false, onToggleFeedTicker, playbackLocked = false }) {
@@ -3964,6 +3838,7 @@
     const [tickerCanFitTop15, setTickerCanFitTop15] = React.useState(false);
     const [tickerCanFitTop10, setTickerCanFitTop10] = React.useState(false);
     const [tickerCompact, setTickerCompact] = React.useState(false);
+    const [paneWidth, setPaneWidth] = React.useState(0);
     const [tickerRowHeight, setTickerRowHeight] = React.useState(46);
     const [tickerCodeSize, setTickerCodeSize] = React.useState(14);
     const descriptor = streamDescriptor(streamUrl);
@@ -3986,8 +3861,9 @@
         setTickerCanFitTop15(canFitTop15);
         setTickerCanFitTop10(canFitTop10);
         setTickerCompact(rect.width < 760);
+        setPaneWidth(Math.round(rect.width));
         setTickerRowHeight(rowHeight);
-        setTickerCodeSize(clampPanelSize(rowHeight * 0.34, 14, 18));
+        setTickerCodeSize(clampPanelSize(rowHeight * 0.34, 13, 16));
       };
       update();
       const observer = new ResizeObserver(update);
@@ -3996,9 +3872,11 @@
     }, [requestedTickerRows, sourceRows.length]);
     const tickerRowLimit = tickerCanFitTop15 && requestedTickerRows >= 3 && sourceRows.length >= 15 ? 15 : tickerCanFitTop10 && requestedTickerRows >= 2 && sourceRows.length >= 10 ? 10 : tickerCompact ? 3 : 5;
     const tickerRowCount = tickerRowLimit === 15 ? 3 : tickerRowLimit === 10 ? 2 : 1;
-    const tickerTotalHeight = tickerRowHeight * tickerRowCount;
-    const top = sourceRows.slice(0, tickerRowLimit);
-    const paneStyle = { ...(style || {}), "--ticker-row-h": `${tickerRowHeight}px`, "--ticker-total-h": `${tickerTotalHeight}px`, "--ticker-code-size": `${tickerCodeSize}px`, "--ticker-meta-size": `${clampPanelSize(tickerCodeSize * 0.68, 10, 12)}px` };
+    const tickerTotalHeight = tickerRowHeight * tickerRowCount + TICKER_GAP;
+    // A single row holds as many drivers as fit with their gaps readable.
+    const oneRowCount = Math.max(1, Math.min(tickerRowLimit, Math.floor(paneWidth / 128) || tickerRowLimit));
+    const top = sourceRows.slice(0, tickerRowCount === 1 ? oneRowCount : tickerRowLimit);
+    const paneStyle = { ...(style || {}), "--ticker-row-h": `${tickerRowHeight}px`, "--ticker-total-h": `${tickerTotalHeight}px`, "--ticker-code-size": `${tickerCodeSize}px`, "--ticker-meta-size": `${clampPanelSize(tickerCodeSize * 0.9, 12, 14)}px` };
     function rowCountFromPointer(pointerEvent) {
       const rect = paneRef.current?.getBoundingClientRect();
       if (!rect) return requestedTickerRows;
@@ -4027,8 +3905,6 @@
           if (playbackLocked || !descriptor || !isPaneSurfaceClickTarget(event.target)) return;
           onSurfaceToggle?.();
         }}>
-        <div className="pane__feed" />
-        <div className="pane__bcwash" />
         {descriptor && <PitWallStreamPlayer source={descriptor} muted={!audioActive} volumeLevel={audioVolume} duck={duckAudio} videoQuality={videoQuality} onAudioFocus={onAudioFocus} replaySync={replaySync} onReplayToggle={onReplayToggle} onSurfaceToggle={onSurfaceToggle} playbackLocked={playbackLocked}
           onReady={(video) => onPlayerReady?.(syncKey, video)} sync={{ targetLatency: syncTarget, onMetrics: (metrics) => onSyncMetrics?.(syncKey, metrics) }} />}
         <div className="pane__controls">
@@ -4036,7 +3912,7 @@
           <span className="pane__ctl pane__ctl--ar" data-active={String(Boolean(lockAspect))} title={lockAspect ? "Unlock aspect ratio" : "Lock 16:9 aspect ratio"} onClick={onLockAspectToggle}>16:9</span>
           {onToggleFeedTicker && <span className="pane__ctl" data-active={String(Boolean(feedTickerOn))} title={feedTickerOn ? "Hide driver tiles" : "Show driver tiles"} onClick={onToggleFeedTicker}><Icon name="grid" size={14} /></span>}
           <span className="pane__ctl" onClick={onConfigureStream}><Icon name="settings" size={14} /></span>
-          <span className="pane__ctl" data-active={expanded} onClick={onExpand}><Icon name="maximize" size={14} /></span>
+          <span className="pane__ctl" data-active={expanded} onClick={onExpand}><Icon name="expand" size={14} /></span>
         </div>
         <SyncOverlay show={syncDebug} targetLatency={syncTarget} metrics={syncMetrics} protectedPlayer={Boolean(descriptor?.drm || descriptor?.licenseUrl)}
           onAdjust={(delta) => onSyncAdjust?.(syncKey, delta)} onReset={() => onSyncReset?.(syncKey)} />
@@ -4053,29 +3929,21 @@
         <div className="pane__top">
           <span className="pane__tag pane__tag--bc" data-live={String(Boolean(hasCurrentLiveSession))}>
             <span className="pane__bclive" data-live={String(Boolean(hasCurrentLiveSession))} />
-            <span style={{ fontWeight: 600, fontSize: 12, fontFamily: "var(--font-display)", letterSpacing: "0.04em" }}>F1 TV</span>
+            F1 TV
           </span>
           <span className="pane__bcbug">
-            <span className="pane__bcbug-flag" />
-            <span className="pane__bcbug-lap">{D.race?.lap ? "LAP " + D.race.lap : hasCurrentLiveSession ? "LIVE" : "REPLAY"}<i>{D.race?.laps ? "/" + D.race.laps : ""}</i></span>
+            <span className="pane__bcbug-lap">{D.race?.lap ? "Lap " + D.race.lap : hasCurrentLiveSession ? "Live" : "Replay"}<i>{D.race?.lap && D.race?.laps ? "/" + D.race.laps : ""}</i></span>
           </span>
-          <span className="pane__feedlabel pane__feedlabel--bc"><Icon name="radio" size={12} /> F1 TV</span>
         </div>
         {videoOverlay && <div className="pane__voverlay">{videoOverlay}</div>}
         <div className="pane__mid">
           {streamUrl ? null : sessionLibrary || (
-            <div className="replay-empty">
-              <span className="replay-empty__eyebrow"><Icon name="timer" size={13} /> {hasCurrentLiveSession ? "F1 TV feed not loaded" : "No current live session"}</span>
-              <div className="replay-empty__title">{hasCurrentLiveSession ? "Choose the live F1 TV feed" : "Load a past session"}</div>
-              <div className="replay-empty__body">{hasCurrentLiveSession ? "Load the current session and Apexline will resolve the clean F1 TV player directly into this pane." : "Pick any race, qualifying, or practice replay and Apexline will load it into the main F1 TV pane. MultiViewer login is separate from Apexline, so connect F1 TV here once if prompted."}</div>
-              {streamStatus && <div className="stream-modal__hint">{streamStatus}</div>}
-              {replayControls}
-              <div className="replay-picker__actions">
-                <Button size="sm" variant="primary" onClick={onLoadPastSession} disabled={resolving} iconLeft={<Icon name="play" size={14} />}>{resolving ? "Resolving..." : "Load past session"}</Button>
-                {streamStatus && /sign in|connect f1 tv/i.test(streamStatus) && <Button size="sm" variant="secondary" onClick={onConnectF1Tv} iconLeft={<Icon name="key" size={14} />}>Connect F1 TV</Button>}
-                <Button size="sm" variant="secondary" onClick={onConfigureStream} iconLeft={<Icon name="settings" size={14} />}>More F1 TV options</Button>
-              </div>
-            </div>
+            <Empty center title={hasCurrentLiveSession ? "Choose the live F1 TV feed" : "Pick a session to watch"}
+              actions={<>
+                <Btn kind="primary" icon="play" onClick={onLoadPastSession} disabled={resolving}>{resolving ? "Loading…" : "Sessions"}</Btn>
+                {streamStatus && /sign in|connect f1 tv/i.test(streamStatus) && <Btn onClick={onConnectF1Tv}>Connect F1 TV</Btn>}
+                <Btn kind="ghost" onClick={onConfigureStream}>Choose a stream</Btn>
+              </>}>{streamStatus || "The picture loads here."}</Empty>
           )}
         </div>
         {!hideBuiltinTicker && (
@@ -4085,17 +3953,18 @@
               onPointerDown={startTickerResize} onKeyDown={handleTickerResizeKey} />
             {/* broadcast lower-third timing ticker */}
             <div className={`pane__ticker ${tickerRowCount === 3 ? "pane__ticker--top15" : tickerRowCount === 2 ? "pane__ticker--rows2" : ""}`}>
+              {!top.length && <span className="pane__tickerempty">Gaps appear here once timing starts</span>}
               {top.map((t) => {
                 const d = D.byCode[t.code] || {};
                 const tyreLabel = tickerTyreLabel(t);
                 return (
                   <span className="tick" key={t.code}>
-                    <span className="tick__bar" style={{ background: d.color || "var(--accent)" }} />
+                    <span className="tick__bar" style={{ background: d.color || "var(--text-3)" }} />
                     <span className="tick__main">
-                      <span className="tick__row"><span className="tick__pos">P{t.pos}</span><span className="tick__code">{t.code}</span></span>
+                      <span className="tick__row"><span className="tick__pos">{t.pos}</span><span className="tick__code">{t.code}</span></span>
                       <span className="tick__detail">
                         {tyreLabel && <span className="tick__tyre" style={{ "--tyre-ring": tyreRing(t.comp) }}>{tyreLabel}</span>}
-                        <span className="tick__gap">{formatTickerInterval(t)}</span>
+                        <span className="tick__gap">{gapText(formatTickerInterval(t), "Leader")}</span>
                       </span>
                     </span>
                   </span>
@@ -4147,12 +4016,12 @@
             const tyreLabel = tickerTyreLabel(t);
             return (
               <span className="tick" key={t.code}>
-                <span className="tick__bar" style={{ background: d.color || "var(--accent)" }} />
+                <span className="tick__bar" style={{ background: d.color || "var(--text-3)" }} />
                 <span className="tick__main">
-                  <span className="tick__row"><span className="tick__pos">P{t.pos}</span><span className="tick__code">{t.code}</span></span>
+                  <span className="tick__row"><span className="tick__pos">{t.pos}</span><span className="tick__code">{t.code}</span></span>
                   <span className="tick__detail">
                     {tyreLabel && <span className="tick__tyre" style={{ "--tyre-ring": tyreRing(t.comp) }}>{tyreLabel}</span>}
-                    <span className="tick__gap">{formatTickerInterval(t)}</span>
+                    <span className="tick__gap">{gapText(formatTickerInterval(t), "Leader")}</span>
                   </span>
                 </span>
               </span>
@@ -4164,6 +4033,37 @@
   }
 
   const ONBOARD_AUTO_VALUE = "__auto__";
+  function useMeasuredHeight() {
+    const ref = React.useRef(null);
+    const [height, setHeight] = React.useState(0);
+    React.useEffect(() => {
+      const node = ref.current;
+      if (!node || typeof ResizeObserver === "undefined") return undefined;
+      const observer = new ResizeObserver(([entry]) => setHeight(Math.round(entry.contentRect.height)));
+      observer.observe(node);
+      return () => observer.disconnect();
+    }, []);
+    return [ref, height];
+  }
+  function IdleDrivers({ codes }) {
+    const [ref, height] = useMeasuredHeight();
+    const sizes = [0.83, 0.9, 0.8];
+    return (
+      <div className="live__idledrivers" ref={ref}>
+        {height > 200 && codes.map((code, index) => <Figure key={code} code={code} height={Math.round(height * sizes[index])} />)}
+      </div>
+    );
+  }
+  // Shown until the onboard plays. Tall panes fit the whole driver; shallow ones crop at the waist.
+  function PosterDriver({ code }) {
+    const [ref, height] = useMeasuredHeight();
+    const shallow = height < 300;
+    return (
+      <span className="pane__driverimg" ref={ref} data-shallow={String(shallow)}>
+        {height > 40 && <Figure code={code} height={shallow ? Math.round(height * 1.9) : height} />}
+      </span>
+    );
+  }
   function OnboardPane({ feed, code, focus, telemetry, channel, streamUrl, audioActive, audioVolume, duckAudio = false, onRadioOnAirChange, onAudioFocus, onAudioVolumeChange, onConfigureStream, expanded, onExpand,
     visible = true, style, zone, driverOptions = [], onDriverChange, driverAuto = false, audioFocused, radioMode = false, radioGate = false, onRadioModeToggle,
     replaySync, onReplayToggle, onReplaySeek, replayLapAt, onSurfaceToggle, onPlayerReady, syncKey, syncDebug, syncTarget, syncMetrics, onSyncMetrics, onSyncAdjust, onSyncReset,
@@ -4195,8 +4095,6 @@
           if (playbackLocked || !descriptor || !isPaneSurfaceClickTarget(event.target)) return;
           onSurfaceToggle?.();
         }}>
-        <div className="pane__feed" />
-        <div className="pane__scan" />
         {descriptor && <PitWallStreamPlayer source={descriptor} muted={!audioActive} volumeLevel={audioVolume} duck={duckAudio} playbackProfile="onboard" videoQuality={videoQuality} radioGate={radioGate} onRadioGateOpen={handleRadioGateOpen} onAudioFocus={onAudioFocus} replaySync={replaySync} onReplayToggle={onReplayToggle} onSurfaceToggle={onSurfaceToggle} playbackLocked={playbackLocked}
           onReady={(video) => onPlayerReady?.(syncKey, video)} onPlaybackState={setStreamReady}
           sync={{ targetLatency: syncTarget, onMetrics: (metrics) => onSyncMetrics?.(syncKey, metrics) }} />}
@@ -4204,17 +4102,17 @@
           {driverOptions.length > 0 && (
             <select className="pane__driverselect" value={driverAuto ? ONBOARD_AUTO_VALUE : code || ""} aria-label="Switch onboard driver"
               onChange={(event) => onDriverChange?.(event.target.value)}>
-              <option value={ONBOARD_AUTO_VALUE}>{driverAuto && code ? `Auto · ${code}` : "Auto"}</option>
-              {driverOptions.map((driver) => <option key={driver.code} value={driver.code}>{driver.code} · {driver.name}</option>)}
+              <option value={ONBOARD_AUTO_VALUE}>{driverAuto && code ? `Auto, ${code}` : "Auto"}</option>
+              {driverOptions.map((driver) => <option key={driver.code} value={driver.code}>{driver.name}</option>)}
             </select>
           )}
-          {!channel && <span className="pane__ctl" data-active={telemetryOn} onClick={() => setTelemetryOn(!telemetryOn)}><Icon name="gauge" size={14} /></span>}
+          {!channel && <span className="pane__ctl" data-active={telemetryOn} onClick={() => setTelemetryOn(!telemetryOn)}><Icon name="chart" size={14} /></span>}
           <AudioToggle active={audioFocused ?? audioActive} onFocus={onAudioFocus} />
           {onRadioModeToggle && <RadioModeToggle active={radioMode} onAir={radioOnAir} onToggle={onRadioModeToggle} />}
           <span className="pane__ctl pane__ctl--ar" data-active={String(effectiveLockAspect)} title={effectiveLockAspect ? "Unlock aspect ratio" : "Lock 16:9 aspect ratio"} onClick={() => onLockAspectToggle ? onLockAspectToggle() : setLocalLockAspect((value) => !value)}>16:9</span>
           {onToggleFeedTicker && <span className="pane__ctl" data-active={String(Boolean(feedTickerOn))} title={feedTickerOn ? "Hide driver tiles" : "Show driver tiles"} onClick={onToggleFeedTicker}><Icon name="grid" size={14} /></span>}
           <span className="pane__ctl" onClick={onConfigureStream}><Icon name="settings" size={14} /></span>
-          <span className="pane__ctl" data-active={expanded} onClick={onExpand}><Icon name="maximize" size={14} /></span>
+          <span className="pane__ctl" data-active={expanded} onClick={onExpand}><Icon name="expand" size={14} /></span>
         </div>
         <SyncOverlay show={syncDebug} targetLatency={syncTarget} metrics={syncMetrics} protectedPlayer={Boolean(descriptor?.drm || descriptor?.licenseUrl)}
           onAdjust={(delta) => onSyncAdjust?.(syncKey, delta)} onReset={() => onSyncReset?.(syncKey)} />
@@ -4231,23 +4129,23 @@
         <div className="pane__top">
           {!channel && (
             <span className="pane__tag">
-              <Avatar initials={code || "DR"} number={d.num} ring={d.color || "var(--accent)"} src={driverImage} size="sm" />
               <span className="pane__pos">{formatPosition(telemetryData.pos)}</span>
+              <Dot color={d.color} />
               <span className="pane__tagcode">{code}</span>
             </span>
           )}
           <span className="pane__feedlabel">{feed}</span>
         </div>
-        {radioOnAir && <span className="pane__radiobadge"><Icon name="radio" size={11} />RADIO</span>}
+        {radioOnAir && <span className="pane__radiobadge"><Icon name="radio" size={14} />Team radio</span>}
         <div className="pane__mid" data-streaming={String(streaming)} data-ready={String(!streaming || streamReady)}>
           {streaming && <span className="pane__streamveil" />}
-          {driverImage ? <img className="pane__driverimg" src={driverImage} alt="" /> : <span className="pane__streamready"><Icon name="play" size={24} /><b>{code || "DRIVER"}</b><span>Onboard stream slot ready</span></span>}
-          {streaming && <span className="pane__switching"><b>{code || "DRIVER"}</b><span>Warming onboard</span></span>}
+          {driverImage ? <PosterDriver code={code} /> : <span className="pane__streamready"><b>{d.name || code || "Onboard"}</b><span>Onboard</span></span>}
+          {streaming && <span className="pane__switching"><b>{surname(d.name || code || "Onboard")}</b><span>Connecting</span></span>}
         </div>
         {telemetryOn && (
           <div className="pane__obar">
             <div className="obE">
-              <div className="obE__bar" style={{ "--c": d.color || "var(--accent)" }}>
+              <div className="obE__bar" style={{ "--c": d.color }}>
                 <div className="obE__id">
                   <span className="obE__pos">{telemetryData.pos == null ? "—" : telemetryData.pos}</span>
                   <span className="obE__code">{code}</span>
@@ -4263,8 +4161,8 @@
                 </div>
                 <span className="obE__div" />
                 <div className="obE__stack">
-                  <div className="obE__line"><span className="obE__lk">Int</span><span className="obE__lv" data-tone={telemetryData.intervalTone}>{telemetryData.interval}</span></div>
-                  <div className="obE__line"><span className="obE__lk">Ldr</span><span className="obE__lv obE__lv--sm">{telemetryData.leaderGap}</span></div>
+                  <div className="obE__line"><span className="obE__lk">Int</span><span className="obE__lv" data-tone={telemetryData.intervalTone}>{gapText(telemetryData.interval, "–")}</span></div>
+                  <div className="obE__line"><span className="obE__lk">Ldr</span><span className="obE__lv obE__lv--sm">{gapText(telemetryData.leaderGap, "Leader")}</span></div>
                 </div>
                 <span className="obE__spacer" />
                 <div className="obE__perf">
@@ -4312,6 +4210,53 @@
     return <OnboardPane {...props} />;
   }
 
+  // The gap between two cars, drawn over the time this card has been open.
+  function battleGapSeconds(rows, a, b) {
+    const ahead = rows.find((row) => row.code === a);
+    const behind = rows.find((row) => row.code === b);
+    if (!ahead || !behind) return null;
+    if (Math.abs(Number(ahead.pos) - Number(behind.pos)) === 1) {
+      const chaser = Number(ahead.pos) > Number(behind.pos) ? ahead : behind;
+      const interval = timingGapSeconds(chaser.interval);
+      if (interval != null) return interval;
+    }
+    const gaps = [ahead, behind].map((row) => (Number(row.pos) === 1 ? 0 : timingGapSeconds(row.gap)));
+    return gaps.includes(null) ? null : Math.abs(gaps[0] - gaps[1]);
+  }
+  function BattleGap({ a, b, rows, byCode }) {
+    const pair = `${a}:${b}`;
+    const gap = battleGapSeconds(rows, a, b);
+    const [trace, setTrace] = React.useState({ pair, opening: null, points: [] });
+    React.useEffect(() => {
+      if (gap == null) return;
+      setTrace((current) => (current.pair === pair && current.points.length
+        ? { ...current, points: current.points.concat(gap).slice(-120) }
+        : { pair, opening: gap, points: [gap] }));
+    }, [pair, gap]);
+    const points = trace.pair === pair ? trace.points : [];
+    const low = Math.min(...points);
+    const high = Math.max(...points, low + 0.2);
+    const place = (value, index) => [(index / Math.max(1, points.length - 1)) * 296 + 2, 72 - ((value - low) / (high - low)) * 64];
+    const last = points.length ? place(points[points.length - 1], points.length - 1) : null;
+    const change = points.length > 1 ? points[points.length - 1] - trace.opening : 0;
+    const names = [a, b].map((code) => surname(byCode[code]?.name || code));
+    return (
+      <div className="ins__gap">
+        <div className="ins__hd"><h3>{names[0]} and {names[1]}</h3></div>
+        <div className="ins__gapbody">
+          <strong>{gap == null ? "–" : gap.toFixed(3) + "s"}</strong>
+          <p>{points.length < 2 ? "The trend draws as the gap changes" : Math.abs(change) < 0.05 ? "Holding steady" : `${Math.abs(change).toFixed(1)}s ${change < 0 ? "closer" : "further apart"} since you opened this`}</p>
+          {points.length > 1 && (
+            <svg viewBox="0 0 306 80" aria-hidden="true">
+              <polyline points={points.map((value, index) => place(value, index).join(",")).join(" ")} fill="none" stroke="var(--text-1)" strokeWidth="2" strokeLinejoin="round" />
+              <circle cx={last[0]} cy={last[1]} r="4" fill="var(--accent)" />
+            </svg>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   function LiveRacing({ onExit }) {
     const debugParams = React.useMemo(() => new URLSearchParams(window.location.search), []);
     const debugAutoF1Tv = debugParams.get("autoF1Tv") === "1";
@@ -4334,6 +4279,7 @@
     const [streamDraft, setStreamDraft] = React.useState("");
     const [capturedStreams, setCapturedStreams] = React.useState([]);
     const [streamStatus, setStreamStatus] = React.useState("");
+    const [streamFailure, setStreamFailure] = React.useState("");
     const [f1TvSeason, setF1TvSeason] = React.useState(() => debugF1TvSeason || String(new Date().getFullYear()));
     const [f1TvLibrary, setF1TvLibrary] = React.useState(null);
     const [replayTimingAvailability, setReplayTimingAvailability] = React.useState({});
@@ -4514,8 +4460,8 @@
     const layout = activeCustomLayout ? "custom" : LAYOUTS[preset];
     const telemetryDefault = livePrefs.telemetryDefault !== false;
     const videoQuality = normalizeVideoQuality(profile.videoQuality || livePrefs.videoQuality);
-    const currentSeason = String(D.seasonSummary?.season || new Date().getFullYear());
-    const selectableSeasons = Array.from(new Set([currentSeason, String(new Date().getFullYear()), String(new Date().getFullYear() - 1), String(new Date().getFullYear() - 2), "2024", "2023", "2022", "2021", "2020", "2019", "2018"])).filter(Boolean);
+    const currentSeason = String(D.seasonSummary?.resultsSeason || D.seasonSummary?.season || new Date().getFullYear());
+    const selectableSeasons = Array.from(new Set([String(D.seasonSummary?.season || currentSeason), currentSeason, String(new Date().getFullYear()), String(new Date().getFullYear() - 1), String(new Date().getFullYear() - 2), "2024", "2023", "2022", "2021", "2020", "2019", "2018"])).filter(Boolean);
     // Session status only compares the clock against start/end times, so a
     // one-second bucket is indistinguishable while skipping 3 of 4 clock ticks.
     const f1TvStatusSecond = Math.floor(clockTick / 1000) * 1000;
@@ -5332,7 +5278,7 @@
       const updateFromPointer = (pointerEvent) => {
         setPanelSizes((sizes) => {
           if (kind === "timing" && bodyRect) {
-            const width = layout === "focus" ? bodyRect.right - pointerEvent.clientX : pointerEvent.clientX - bodyRect.left;
+            const width = bodyRect.right - pointerEvent.clientX - 12;
             return { ...sizes, timingWidth: clampPanelSize(width, 260, Math.min(760, Math.max(300, bodyRect.width - 420))) };
           }
           if (kind === "insights" && centerRect) {
@@ -5364,7 +5310,7 @@
             return { ...sizes, dataRow: clampPanelPct(((pointerEvent.clientY - gridRect.top) / gridRect.height) * 100, 28, 72) };
           }
           if (kind === "sidecar" && bodyRect) {
-            const width = bodyRect.right - sizes.timingWidth - pointerEvent.clientX;
+            const width = bodyRect.right - Math.min(sizes.timingWidth, window.innerWidth * 0.34) - pointerEvent.clientX - 20;
             return { ...sizes, sidecarWidth: clampPanelSize(width, 220, 480) };
           }
           if (kind === "quad-corner" && gridRect) {
@@ -5673,7 +5619,9 @@
             return next;
           });
           setResolvedF1TvContent(resolved);
-          setStreamStatus(resolved.message || "No clean F1 TV streams were discovered for this session.");
+          const failure = resolved.message || "No clean F1 TV streams were discovered for this session.";
+          setStreamStatus(failure);
+          setStreamFailure(failure);
           return null;
         }
         const nextResolved = { ...resolved, feeds };
@@ -5942,13 +5890,11 @@
       || resolvedF1TvContent?.playbackMode === "live";
     const hasCurrentLiveSession = Boolean(D.race?.lap || currentLiveSession || hasActiveLiveStream);
     const partyPlaybackLocked = Boolean(partyRoom && partySyncRole !== "host");
-    const sessionStatusLabel = hasCurrentLiveSession && D.race?.lap ? `LAP ${D.race.lap} / ${D.race.laps || "—"}` : "";
     const timingLap = telemetryNumber(sessionClock?.lapCount?.lap) ?? telemetryNumber(D.race?.lap);
     const timingLaps = telemetryNumber(sessionClock?.lapCount?.laps) ?? telemetryNumber(D.race?.laps);
     const replayLapAt = replaySync.mode === "replay" ? buildReplayLapAt(replayTimingData?.lapTimeline, timingLaps, replayTimingOffset) : null;
     const timingLapLabel = timingLap ? `Lap ${timingLap}/${timingLaps || "—"}` : "";
-    const sessionFlag = sessionFlagFromClock(sessionClock, { status: wx.cond === "Rain" ? "yellow" : "green", label: wx.cond || "Session" });
-    const timingFlag = sessionFlagFromClock(sessionClock, { status: hasCurrentLiveSession ? "green" : "yellow", label: hasCurrentLiveSession ? "Clear" : "Replay" });
+    const timingFlag = sessionFlagFromClock(sessionClock, { status: hasCurrentLiveSession ? "green" : "yellow", label: hasCurrentLiveSession ? "Live" : "Replay" });
     const showQualifyingElimination = isQualifyingSessionKind(activeSessionKind);
     const timingSourceLabel = replaySync.mode === "replay"
       ? (replayTimingData?.sourceLabel || replayTimingData?.message || "Replay timing pending")
@@ -6150,23 +6096,6 @@
       return feeds.find((feed) => feed.driverCode === code || feed.feedId === key) || resolvedOnboardFeedForCode(code);
     }
     const liveWorkspaceReady = Boolean(streamDescriptor(streamSources.WORLD || resolvedFeedForKey("WORLD")));
-    const replayControls = (
-      <div className="replay-picker">
-        <input className="stream-modal__input" value={f1TvDetailUrl} placeholder="Paste F1 TV detail URL, e.g. https://f1tv.formula1.com/detail/1000010265/-"
-          onChange={(e) => { markF1TvSelectionPending(); setF1TvDetailUrl(e.target.value); }} />
-        <select className="f1tv-picker__select" value={f1TvSeason} onChange={(e) => { markF1TvSelectionPending(); setF1TvSeason(e.target.value); loadF1TvLibrary(e.target.value); }}>
-          {selectableSeasons.map((season) => <option key={season} value={season}>{season}</option>)}
-        </select>
-        <select className="f1tv-picker__select" value={selectedF1TvRace ? raceLibraryId(selectedF1TvRace) : ""} onChange={(e) => { markF1TvSelectionPending(); setF1TvRaceId(e.target.value); }}>
-          {f1TvRaces.map((race) => <option key={raceLibraryId(race)} value={raceLibraryId(race)}>{race.rnd ? "R" + race.rnd + " - " : ""}{race.name}</option>)}
-        </select>
-        <div className="replay-picker__sessions">
-          {(f1TvSessionOptions.length ? f1TvSessionOptions : ["Practice 1", "Qualifying", "Race"]).map((kind) => (
-            <button className="f1tv-session" data-active={f1TvSessionKind === kind} key={kind} onClick={() => { markF1TvSelectionPending(); setF1TvSessionKind(kind); }}>{kind}</button>
-          ))}
-        </div>
-      </div>
-    );
     React.useEffect(() => {
       loadF1TvLibrary(f1TvSeason);
       refreshDrmStatus();
@@ -6361,7 +6290,7 @@
       if (layout !== "custom") { setCustomPickerOpen(false); setCustomConfigOpen(false); }
     }, [layout]);
     const panelStyle = {
-      "--timing-sidebar-w": `${panelSizes.timingWidth}px`,
+      "--timing-sidebar-w": `min(${panelSizes.timingWidth}px, 34vw)`,
       "--insights-h": `${panelSizes.insightsHeight}px`,
       "--focus-onboard-h": `${panelSizes.focusOnboardHeight}px`,
       "--battle-a": `${panelSizes.battleSplit}%`,
@@ -6392,7 +6321,7 @@
         : source.mode === "battle-primary" ? "Battle"
         : source.mode === "battle-secondary" ? "Battle"
         : "Intelligent onboard";
-      return code ? `${base} · ${code}` : base;
+      return code ? `${base}, ${code}` : base;
     }
     function customTilePane(tile) {
       if (tile.source.type === "timing") return null;
@@ -6478,24 +6407,20 @@
       const leader = timingRows[0];
       const ld = D.byCode[leader.code] || {};
       const lt = telemetryForCode(timingRows, leader.code, activeSessionKind);
-      const compoundName = { S: "SOFT", M: "MEDIUM", H: "HARD", I: "INTER", W: "WET" };
+      const compoundName = { S: "Soft", M: "Medium", H: "Hard", I: "Inter", W: "Wet" };
       const tyL = tyreLetter(lt.comp);
-      const tyre = (compoundName[tyL] || tyL || "") + (lt.age != null && lt.age !== "" ? " " + lt.age + "L" : "");
-      const parts = String(ld.name || leader.code).trim().split(/\s+/);
-      const broadcastName = parts.length > 1 ? parts[0][0] + ". " + parts.slice(1).join(" ").toUpperCase() : String(ld.name || leader.code).toUpperCase();
-      const teamColor = ld.color || "var(--accent)";
+      const tyre = (compoundName[tyL] || tyL || "") + (lt.age != null && lt.age !== "" ? ", " + lt.age + " laps" : "");
       return (
         <>
           <div className="live__theater-info">
             {timingLapLabel && <div>{timingLapLabel}</div>}
-            <div>Leader <b>{leader.code}</b>{sessionClockLabel ? " · " + sessionClockLabel : ""}</div>
+            <div>Leader <b>{leader.code}</b>{sessionClockLabel ? ", " + sessionClockLabel : ""}</div>
           </div>
           <div className="live__lower3">
-            <span className="live__lower3-spine" style={{ background: teamColor }} />
-            <span className="live__lower3-pos" style={{ background: teamColor }}>{formatPosition(1)}</span>
+            <span className="live__lower3-pos">{formatPosition(1)}</span>
             <span className="live__lower3-body">
-              <span className="live__lower3-name">{broadcastName}</span>
-              <span className="live__lower3-meta">{[String(ld.team || "").toUpperCase(), timingLapLabel, tyre].filter(Boolean).join(" · ")}</span>
+              <span className="live__lower3-name"><Dot color={ld.color} />{ld.name || leader.code}</span>
+              <span className="live__lower3-meta">{[ld.team, tyre].filter(Boolean).join(", ")}</span>
             </span>
           </div>
           {theaterPipCode && (
@@ -6514,9 +6439,9 @@
       return (
         <>
           <div className={"live__timinghd" + (timingLoading ? " live__timinghd--loading" : "") + (compact ? " live__timinghd--compact" : "")}>
-            {timingLoading ? <span className="live__timingloadingtitle">Live Timing</span> : <>
+            {timingLoading ? <span className="live__timingloadingtitle">Live timing</span> : <>
             <span className="live__timingtitle">
-              <FlagStatus status={timingFlag.status} label={timingFlag.label} />
+              <Flag status={timingFlag.status} label={timingFlag.label} />
             </span>
             {(timingLapLabel || sessionClockLabel) && (
               <span className="live__timingclockgroup">
@@ -6527,10 +6452,9 @@
             {!compact && (
             <span className="live__timingactions">
               {layout === "focus" && (
-                <IconButton variant={sidecarActive ? "accent" : "ghost"} size="sm" label={sidecarActive ? "Remove onboard rail" : "Add onboards beside timing"}
-                  onClick={() => adjustSidecarCount(sidecarActive ? -3 : 1)}><Icon name={sidecarActive ? "minus" : "plus"} size={14} /></IconButton>
+                <IconBtn icon={sidecarActive ? "minus" : "plus"} size={15} active={Boolean(sidecarActive)} label={sidecarActive ? "Remove onboard rail" : "Add onboards beside timing"} onClick={() => adjustSidecarCount(sidecarActive ? -3 : 1)} />
               )}
-              <IconButton variant={timingConfigOpen ? "accent" : "ghost"} size="sm" label="Edit timing columns" onClick={() => setTimingConfigOpen((open) => !open)}><Icon name="pencil" size={14} /></IconButton>
+              <IconBtn icon="pencil" size={15} active={Boolean(timingConfigOpen)} label="Edit timing columns" onClick={() => setTimingConfigOpen((open) => !open)} />
             </span>
             )}
             </>}
@@ -6538,7 +6462,7 @@
           {!compact && timingConfigOpen && <TimingColumnMenu columns={timingColumns} onToggle={toggleTimingColumn} />}
           <div className="live__timingscroll">
             {timingLoading || timingUnavailable ? (
-              <TimingTowerStatus tone={timingUnavailable ? "error" : "loading"} title={timingUnavailable ? "Timing unavailable" : timingCatchingUp ? timingCatchUpTitle : "Loading timing"} body={timingStatusBody} />
+              <TimingTowerStatus tone={timingUnavailable ? "error" : "loading"} title={timingUnavailable ? "Timing unavailable" : timingCatchingUp ? timingCatchUpTitle : "Loading timing"} body={timingStatusBody} race={replaySetupActive ? selectedF1TvRace : D.race} />
             ) : (
               <>
                 <div className="timing-tower">
@@ -6557,9 +6481,9 @@
             )}
           </div>
           <div className="live__weather">
-            <span className="live__wx"><Icon name="thermometer" size={14} /> Air <b>{wx.air != null && wx.air !== "" ? wx.air + "°" : "—"}</b></span>
-            <span className="live__wx"><Icon name="gauge" size={14} /> Track <b>{wx.track != null && wx.track !== "" ? wx.track + "°" : "—"}</b></span>
-            <span className="live__wx"><Icon name="droplet" size={14} /> <b>{wx.rain || "—"}</b></span>
+            <span className="live__wx">Air <b>{wx.air != null && wx.air !== "" ? wx.air + "°" : "–"}</b></span>
+            <span className="live__wx">Track <b>{wx.track != null && wx.track !== "" ? wx.track + "°" : "–"}</b></span>
+            {wx.rain && <span className="live__wx">Rain <b>{wx.rain}</b></span>}
           </div>
         </>
       );
@@ -6626,7 +6550,6 @@
           onAudioVolumeChange={(value) => changeAudioVolume(key, value)}
           onConfigureStream={() => configureStream(key, label)}
           hasCurrentLiveSession={hasCurrentLiveSession}
-          replayControls={replayControls}
           sessionLibrary={renderSessionLibrary({ inline: true })}
           onLoadPastSession={openSessionLibrary}
           onConnectF1Tv={connectF1TvFromLive}
@@ -6741,7 +6664,7 @@
           style={{ left: rect.x + "%", top: rect.y + "%", width: rect.w + "%", height: rect.h + "%" }}>
           <div className="custom-tile__head" onPointerDown={(event) => beginCustomTileDrag(event, tile, "move")}>
             <span className="custom-tile__label">{customTileLabel(tile)}</span>
-            <IconButton variant="ghost" size="sm" label="Remove tile" onClick={() => removeCustomTile(activeCustomLayout.id, tile.id)}><Icon name="close" size={12} /></IconButton>
+            <IconBtn icon="close" size={15} label="Remove tile" onClick={() => removeCustomTile(activeCustomLayout.id, tile.id)} />
           </div>
           <div className="custom-tile__body" data-ticker={tickerOn ? "true" : undefined}>
             {isTiming ? <div className="live__timing live__timing--tile">{renderTimingTower()}</div> : (
@@ -6805,22 +6728,22 @@
       const battleSecondaryCode = smartCode("battle-secondary");
       const smartOnboardItems = [
         leaderCode && { key: customTileSourceKey(smartSource("leader")), label: "Leader", sub: leaderCode, icon: "trophy", source: smartSource("leader") },
-        favorite1Code && { key: customTileSourceKey(smartSource("favorite1")), label: "Favorite driver", sub: favorite1Code, icon: "star", source: smartSource("favorite1") },
-        favorite2Code && { key: customTileSourceKey(smartSource("favorite2")), label: "Second favorite driver", sub: favorite2Code, icon: "star", source: smartSource("favorite2") },
-        battlePrimaryCode && battleSecondaryCode && { key: "smart-onboard:battle", label: "Battle", sub: `${battlePrimaryCode} + ${battleSecondaryCode}`, icon: "zap", sources: [smartSource("battle-primary"), smartSource("battle-secondary")] },
+        favorite1Code && { key: customTileSourceKey(smartSource("favorite1")), label: "Your driver", sub: favorite1Code, icon: "star", source: smartSource("favorite1") },
+        favorite2Code && { key: customTileSourceKey(smartSource("favorite2")), label: "Your second driver", sub: favorite2Code, icon: "star", source: smartSource("favorite2") },
+        battlePrimaryCode && battleSecondaryCode && { key: "smart-onboard:battle", label: "Battle", sub: `${battlePrimaryCode}, ${battleSecondaryCode}`, icon: "zap", sources: [smartSource("battle-primary"), smartSource("battle-secondary")] },
       ].filter(Boolean);
       const pickerGroups = [
-        { group: "Channels", items: channelItems, empty: "No channels resolved for this session yet." },
-        { group: "Intelligent onboards", items: smartOnboardItems, empty: "No intelligent onboard choices are available yet." },
+        { group: "Channels", items: channelItems, empty: "Channels appear once a session is loaded." },
+        { group: "Follow", items: smartOnboardItems, empty: "These appear once timing starts." },
         { group: "Onboards", items: onboardItems, empty: "No drivers available yet." },
-        { group: "App panels", items: [{ key: "timing", label: "Live timing tower", icon: "timer", source: { type: "timing" } }] },
+        { group: "Panels", items: [{ key: "timing", label: "Live timing", icon: "clock", source: { type: "timing" } }] },
       ];
       return (
         <div className="custom-picker" role="dialog" aria-modal="true" aria-label="Add a feed" onClick={() => setCustomPickerOpen(false)}>
           <div className="custom-picker__panel" onClick={(event) => event.stopPropagation()}>
             <div className="custom-picker__head">
               <span className="custom-picker__title">Add a feed</span>
-              <IconButton variant="ghost" size="sm" label="Close feed picker" onClick={() => setCustomPickerOpen(false)}><Icon name="close" size={16} /></IconButton>
+              <IconBtn icon="close" size={15} label="Close feed picker" onClick={() => setCustomPickerOpen(false)} />
             </div>
             <div className="custom-picker__body">
               {pickerGroups.map((group) => (
@@ -6837,14 +6760,9 @@
                         return (
                           <button key={item.key} className="custom-picker__item" disabled={placed}
                             onClick={() => { addCustomTiles(activeCustomLayout.id, item.sources || [item.source]); setCustomPickerOpen(false); }}>
-                            {item.num != null
-                              ? <span className="custom-picker__num" style={{ background: item.color || "var(--surface-hover)" }}>{item.num}</span>
-                              : <span className="custom-picker__icon"><Icon name={item.icon || "radio"} size={14} /></span>}
-                            <span className="custom-picker__itemtext">
-                              <span className="custom-picker__itemlabel">{item.label}</span>
-                              {item.sub && <span className="custom-picker__itemsub">{item.sub}</span>}
-                            </span>
-                            {placed && <span className="custom-picker__placed">Added</span>}
+                            {item.num != null ? <Dot color={item.color} /> : item.icon && <Icon name={item.icon} size={15} />}
+                            <span className="custom-picker__itemlabel">{item.label}</span>
+                            {placed ? <span className="custom-picker__placed">Added</span> : item.sub && <span className="custom-picker__itemsub">{item.sub}</span>}
                           </button>
                         );
                       })}
@@ -6866,21 +6784,14 @@
             {chatThinking && <AiMessage message={{ who: "ai", text: "Engineer is thinking", thinking: true }} />}
           </div>
           <div className="ins__compose">
-            <input className="ins__input" placeholder="Ask about strategy, gaps, projections..." value={chatDraft}
+            <input className="ax-input" aria-label="Ask the engineer" placeholder="Ask about strategy" value={chatDraft}
               onChange={(e) => setChatDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") sendChat(); }} />
-            <IconButton variant="accent" label="Send" onClick={sendChat}><Icon name="chevronRight" size={16} /></IconButton>
+            <IconBtn icon="arrowUp" size={17} className="is-send" label="Send" onClick={sendChat} />
           </div>
         </div>
       );
     }
 
-    const PARTY_AV_COLORS = ["var(--team-mclaren)", "var(--team-ferrari)", "var(--team-mercedes)", "var(--team-redbull)", "var(--accent)"];
-    function partyAvatarColor(seed) {
-      const text = String(seed || "");
-      let hash = 0;
-      for (let i = 0; i < text.length; i += 1) hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
-      return PARTY_AV_COLORS[hash % PARTY_AV_COLORS.length];
-    }
     function partyInitial(name) {
       return (String(name || "?").trim()[0] || "?").toUpperCase();
     }
@@ -6892,7 +6803,7 @@
       const typing = Object.values(partyTyping).filter((entry) => entry?.name).slice(0, 2);
       if (!typing.length) return null;
       const names = typing.map((entry) => entry.name).join(", ");
-      return <div className="wpc__typing">{names}{typing.length === 1 ? " is" : " are"} typing...</div>;
+      return <div className="wpc__typing">{names}{typing.length === 1 ? " is" : " are"} typing…</div>;
     }
 
     // Direction C — "Glass Minimal": sync condenses to one header pill + an
@@ -6906,16 +6817,16 @@
       const connected = Boolean(partyRoom);
       const isHost = partySyncRole === "host";
       const partySyncState = computePartySyncState();
-      const partySyncLabel = connected ? `${partySyncState.label} · ${memberCount}` : "Offline";
+      const partySyncLabel = connected ? partySyncState.label : "Watch party";
       const inviteCode = partyRoom?.code || partyIdentity?.friendCode || "";
       const raceName = D.race?.name || partyRoom?.label || "Live session";
-      const lapText = D.race?.lap ? `Lap ${D.race.lap}${D.race?.laps ? ` / ${D.race.laps}` : ""}` : "Live";
+      const lapText = D.race?.lap ? `Lap ${D.race.lap}${D.race?.laps ? ` of ${D.race.laps}` : ""}` : "";
       return (
         <div className="party-tray party-tray--c" data-minimized={String(partyTrayMinimized)} style={{ left: partyTrayPosition.x, top: partyTrayPosition.y }}>
           <div className="wpc__head" onPointerDown={startPartyTrayDrag} onPointerMove={movePartyTray} onPointerUp={stopPartyTrayDrag} onPointerCancel={stopPartyTrayDrag}>
             <span className="wpc__avstack">
               {present.slice(0, 4).map((member, i) => (
-                <span className="wpc-av" data-size="sm" key={member.userId || i} style={{ "--ac": member.userId && member.userId === myId ? "var(--accent)" : partyAvatarColor(member.userId || member.name) }}>{partyInitial(member.name)}</span>
+                <span className="wpc-av" data-size="sm" key={member.userId || i}>{partyInitial(member.name)}</span>
               ))}
             </span>
             <span className="wpc__meta">
@@ -6923,61 +6834,61 @@
                 {connected && <span className="wpc__dot" />}
                 {partySyncLabel}
               </span>
-              <span className="wpc__role">{connected ? (<><b>{isHost ? "You're hosting" : "Synced as guest"}</b>{inviteCode ? ` · ${inviteCode}` : ""}</>) : "Create or join a party to watch together"}</span>
+              <span className="wpc__role">{connected ? (<><b>{isHost ? "You’re hosting" : "Following the host"}</b>, {memberCount} here</>) : "Everyone stays on the same second"}</span>
             </span>
             <span className="wpc__headspace">
-              <IconButton variant="ghost" size="sm" label="Minimize Watch Party" onClick={(event) => { event.stopPropagation(); setPartyTrayMinimized((value) => !value); }}><Icon name="minus" size={14} /></IconButton>
-              <IconButton variant="ghost" size="sm" label="Close Watch Party" onClick={(event) => { event.stopPropagation(); setPartyTrayOpen(false); }}><Icon name="close" size={14} /></IconButton>
+              <IconBtn icon="minus" size={15} label="Minimize Watch Party" onClick={(event) => { event.stopPropagation(); setPartyTrayMinimized((value) => !value); }} />
+              <IconBtn icon="close" size={15} label="Close Watch Party" onClick={(event) => { event.stopPropagation(); setPartyTrayOpen(false); }} />
             </span>
           </div>
           {!partyTrayMinimized && (
             <>
-              <div className="wpc__ctx">
-                <span className="ic"><Icon name="radio" size={14} /></span> <b>{raceName}</b> · {lapText}
+              {connected && <div className="wpc__ctx">
+                <span>{[raceName, lapText].filter(Boolean).join(", ")}</span>
                 {connected && (
                   <span className="wpc__ctxact">
-                    {isHost && <button type="button" className="wpc__resync" onClick={publishHostSync}><Icon name="timer" size={14} /> Resync</button>}
-                    {!isHost && <button type="button" className="wpc__resync" onClick={() => window.PW_SOCIAL?.requestHostSync?.()}><Icon name="timer" size={14} /> Sync To Host</button>}
+                    {isHost && <button type="button" className="wpc__resync" onClick={publishHostSync}>Resync</button>}
+                    {!isHost && <button type="button" className="wpc__resync" onClick={() => window.PW_SOCIAL?.requestHostSync?.()}>Sync to host</button>}
                     <button type="button" className="wpc__resync wpc__leave" onClick={() => { publishPartyTyping(false); window.PW_SOCIAL?.leaveRoom?.(); setPartyRoom(null); setPartyMembers([]); setPartyMessages([]); setPartyTyping({}); setPartyLastHostSync(null); }}>Leave</button>
                   </span>
                 )}
-              </div>
+              </div>}
               {connected ? (
                 <>
                   <div className="wpc__chat" ref={partyChatRef}>
-                    <div className="wpc-sys"><span className="ic"><Icon name="radio" size={12} /></span> <b>Room {inviteCode || "ready"}</b> · {memberCount} watching</div>
+                    {inviteCode && <div className="wpc-sys">Friends can join with <b>{inviteCode}</b></div>}
                     {partyMessages.length ? partyMessages.map((message, i) => {
                       const previousPartyMessage = partyMessages[i - 1];
                       const mine = Boolean(message.userId && message.userId === myId);
                       if (message.system) {
-                        return <div className="wpc-sys" key={message.id || `sys-${i}`}><span className="ic"><Icon name="radio" size={12} /></span> {message.text}</div>;
+                        return <div className="wpc-sys" key={message.id || `sys-${i}`}>{message.text}</div>;
                       }
                       const showSender = shouldShowPartySender(message, previousPartyMessage, myId);
                       return (
-                        <div className="wpc-msg" data-me={String(mine)} key={message.id || `${message.sentAt}:${i}`} style={{ "--ac": mine ? "var(--accent)" : partyAvatarColor(message.userId || message.name) }}>
-                          {!mine && <span className="wpc-av" data-size="sm" style={{ "--ac": partyAvatarColor(message.userId || message.name) }}>{partyInitial(message.name)}</span>}
+                        <div className="wpc-msg" data-me={String(mine)} key={message.id || `${message.sentAt}:${i}`}>
+                          {!mine && <span className="wpc-av" data-size="sm">{partyInitial(message.name)}</span>}
                           <span className="wpc-msg__b">
                             {showSender && <span className="wpc-msg__name"><b>{message.name || "Apexline fan"}</b></span>}
                             <span className="wpc-msg__bubble">{message.text}</span>
                           </span>
                         </div>
                       );
-                    }) : <div className="wpc__empty">No messages yet — say something to the party.</div>}
+                    }) : <div className="wpc__empty">No messages yet. Say something.</div>}
                   </div>
                   {renderPartyTypingIndicator()}
                   <div className="wpc__compose">
-                    <button type="button" className="wpc__plus" aria-label="Copy invite code" onClick={() => { const code = partyRoom?.code || partyIdentity?.friendCode; if (code) { navigator.clipboard?.writeText?.(code)?.catch?.(() => {}); setPartyStatus(`Invite code ${code} copied`); } }} disabled={!inviteCode}><Icon name="plus" size={14} /></button>
-                    <input className="party-input" value={partyDraft} placeholder="Message the party…" onChange={(e) => updatePartyDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && partyDraft.trim()) sendPartyChat(); }} />
-                    <IconButton variant="accent" label="Send party chat" onClick={sendPartyChat} disabled={!partyDraft.trim()}><Icon name="chevronRight" size={16} /></IconButton>
+                    <button type="button" className="ax-iconbtn" aria-label="Copy invite code" title="Copy invite code" onClick={() => { const code = partyRoom?.code || partyIdentity?.friendCode; if (code) { navigator.clipboard?.writeText?.(code)?.catch?.(() => {}); setPartyStatus(`Invite code ${code} copied`); } }} disabled={!inviteCode}><Icon name="copy" size={16} /></button>
+                    <input className="ax-input party-input" value={partyDraft} placeholder="Message the party" aria-label="Message the party" onChange={(e) => updatePartyDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && partyDraft.trim()) sendPartyChat(); }} />
+                    <IconBtn icon="arrowUp" size={17} className="is-send" label="Send party chat" onClick={sendPartyChat} disabled={!partyDraft.trim()} />
                   </div>
                 </>
               ) : (
                 <div className="wpc__join">
-                  <div className="wpc__empty">{partyStatus}</div>
-                  <Button variant="primary" size="sm" onClick={createWatchParty} iconLeft={<Icon name="radio" size={14} />}>Create a watch party</Button>
+                  <p>{/ready$/.test(partyStatus) ? "Watch with friends. Start a party, or join one with a code." : partyStatus}</p>
+                  <Btn kind="primary" onClick={createWatchParty}>Start a party</Btn>
                   <div className="wpc__joinrow">
-                    <input className="party-input" value={partyJoinCode} placeholder="Enter room code" aria-label="Room code" onChange={(e) => setPartyJoinCode(e.target.value.toUpperCase())} onKeyDown={(e) => { if (e.key === "Enter" && partyJoinCode.trim()) joinWatchParty(); }} />
-                    <Button variant="secondary" size="sm" onClick={joinWatchParty} disabled={!partyJoinCode.trim()}>Join</Button>
+                    <input className="ax-input party-input" value={partyJoinCode} placeholder="Or enter a code" aria-label="Room code" onChange={(e) => setPartyJoinCode(e.target.value.toUpperCase())} onKeyDown={(e) => { if (e.key === "Enter" && partyJoinCode.trim()) joinWatchParty(); }} />
+                    <Btn onClick={joinWatchParty} disabled={!partyJoinCode.trim()}>Join</Btn>
                   </div>
                 </div>
               )}
@@ -6993,11 +6904,10 @@
         <div className="wp-toasts">
           {aiInsightToasts.map((toast) => (
             <button type="button" className="wpt-card" data-ai="true" key={toast.id} onClick={() => { dismissAiInsightToast(toast.id); if (layout === "focus") openAiPopup(); }}>
-              <span className="wpt-card__icon" data-kind={toast.kind}><Icon name={toast.kind === "engineer" ? "radio" : toast.kind === "battle" ? "zap" : toast.kind === "strategy" ? "flag" : "chart"} size={16} /></span>
               <span className="wpt-card__b">
                 <span className="wpt-card__top">
                   <span className="wpt-card__name">{toast.title}</span>
-                  <span className="wpt-card__eyebrow">{toast.eyebrow || "AI insight"}</span>
+                  <span className="wpt-card__eyebrow">{toast.eyebrow || "AI"}</span>
                 </span>
                 <span className="wpt-card__msg">{toast.body}</span>
               </span>
@@ -7005,7 +6915,7 @@
           ))}
           {partyToasts.map((toast) => (
             <button type="button" className="wpt-card" key={toast.id} onClick={() => { dismissPartyToast(toast.id); openPartyTray(); }}>
-              <span className="wpc-av" data-size="md" style={{ "--ac": partyAvatarColor(toast.name) }}>{partyInitial(toast.name)}</span>
+              <span className="wpc-av" data-size="md">{partyInitial(toast.name)}</span>
               <span className="wpt-card__b">
                 <span className="wpt-card__top">
                   <span className="wpt-card__name">{toast.name}</span>
@@ -7020,39 +6930,77 @@
     }
 
     function renderInsightsPane(popup = false) {
+      const showGap = !popup && layout === "battle" && battleCodes.length > 1;
       return (
-        <div className={"live__insights" + (popup ? " live__insights--popup" : "")}>
+        <div className={cx("live__insights", popup && "live__insights--popup", showGap && "live__insights--battle")}>
+          {showGap && <BattleGap a={battleCodes[0]} b={battleCodes[1]} rows={timingRows} byCode={D.byCode} />}
           <div className="ins__feed">
             <div className="ins__hd">
-              <h3><Icon name="radio" size={15} /> AI insights</h3>
-              <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 }}>
-                <span className="ins__model"><Icon name="key" size={12} /> {connection.aiConfigured ? "AI ready" : "AI needed"}</span>
-                <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--text-tertiary)" }}>Auto-pair <Switch checked={autopairs} onChange={setAutopairs} /></span>
-              </span>
+              <h3>AI insights</h3>
+              <span className="ins__pair">Follow battles <Switch checked={autopairs} onChange={setAutopairs} label="Switch to the closest battle automatically" /></span>
             </div>
             <div className="ins__list">
+              {!connection.aiConfigured && <div className="insight insight__b">These come from live timing. Connect an AI in Settings for strategy calls.</div>}
               {activeInsights.map((ins, i) => ({ ins, i })).filter((item) => !dismissedInsights.includes(item.i)).map(({ ins, i }) => (
                 <div className="insight" key={i} data-kind={ins.kind}>
-                  <span className="insight__icon"><Icon name={ins.kind === "battle" ? "zap" : ins.kind === "strategy" ? "flag" : "chart"} size={16} /></span>
-                  <div style={{ minWidth: 0 }}>
-                    <div className="insight__t">{ins.title}{ins.conf != null && <span className="insight__conf">· {Math.round(ins.conf * 100)}%</span>}</div>
-                    <div className="insight__b">{ins.body}</div>
-                    {ins.kind === "battle" && (
-                      <div className="insight__actions">
-                        <Button size="sm" variant="primary" onClick={() => { setPreset("Battle Mode"); setSelected(ins.b || battleCodes[1]); setExpandedPane(null); closeAiPopup(); }}>Load pair</Button>
-                        <Button size="sm" variant="ghost" onClick={() => setDismissedInsights((items) => [...items, i])}>Dismiss</Button>
-                      </div>
-                    )}
-                  </div>
+                  <div className="insight__t">{ins.title}{ins.conf != null && <span className="insight__conf">{Math.round(ins.conf * 100)}% sure</span>}</div>
+                  <div className="insight__b">{ins.body}</div>
+                  {ins.kind === "battle" && (
+                    <div className="insight__actions">
+                      <Btn small onClick={() => { setPreset("Battle Mode"); setSelected(ins.b || battleCodes[1]); setExpandedPane(null); closeAiPopup(); }}>Show both</Btn>
+                      <Btn kind="ghost" small onClick={() => setDismissedInsights((items) => [...items, i])}>Dismiss</Btn>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
           </div>
           <div className="ins__chat">
-            <div className="ins__hd"><h3><Icon name="radio" size={14} /> Ask the engineer</h3><span className="ins__model" style={{ marginLeft: "auto" }}>What-if ⌥W</span></div>
+            <div className="ins__hd"><h3>Race engineer</h3></div>
             {renderEngineerChat()}
           </div>
         </div>
+      );
+    }
+
+    function liveSummary() {
+      const liveRace = f1TvRaces.find((race) => race.status === "live" || race.sessions?.some((session) => session.status === "live"));
+      const liveSession = liveRace?.sessions?.find((session) => session.status === "live");
+      if (liveSession) return { liveRace, liveSession, heading: `${liveSession.kind} is live`, intro: `${liveRace.name}, ${racePlace(liveRace)}.` };
+      const upcoming = f1TvRaces.flatMap((race) => (race.sessions || []).map((session) => ({ race, session, at: Date.parse(session.startsAt || "") })))
+        .filter((entry) => Number.isFinite(entry.at) && entry.at > Date.now())
+        .sort((a, b) => a.at - b.at)[0];
+      if (!upcoming) return { heading: "Nothing is live right now", intro: "You can watch any past session." };
+      const starts = new Date(upcoming.at).toLocaleString([], { weekday: "long", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" });
+      return { heading: "Nothing is live right now", intro: `${upcoming.session.kind} in ${racePlace(upcoming.race)} starts ${starts}.` };
+    }
+
+    function streamNotice() {
+      const signInNeeded = /sign in|connect f1 tv|not connected/i.test(streamStatus);
+      const visible = f1TvResolving || signInNeeded || (streamStatus && streamStatus === streamFailure) || /could not|no clean|not available|has not started|unavailable|failed|error/i.test(streamStatus);
+      return { signInNeeded, notice: visible ? streamStatus : "" };
+    }
+
+    function renderNothingLoaded() {
+      const { heading, intro, liveRace, liveSession } = liveSummary();
+      const { notice, signInNeeded } = streamNotice();
+      const codes = [...new Set([...(profile?.favoriteDrivers || []), ...(D.drivers || []).map((driver) => driver.code)])].filter((code) => D.byCode[code]?.remoteImage).slice(0, 3);
+      return (
+        <section className="live__idle">
+          <div className="live__idlecopy">
+            {liveSession && <Live>Live now</Live>}
+            <h2>{heading}</h2>
+            <p>{intro}</p>
+            {notice && <p role="status">{notice}</p>}
+            <div className="live__idleactions">
+              {signInNeeded
+                ? <Btn kind="primary" icon="key" onClick={connectF1TvFromLive}>Connect F1 TV</Btn>
+                : liveSession && <Btn kind="primary" icon="play" disabled={f1TvResolving} onClick={() => loadLibrarySession(liveRace, liveSession)}>{f1TvResolving ? "Loading…" : "Watch live"}</Btn>}
+              <Btn kind={liveSession || signInNeeded ? undefined : "primary"} icon={liveSession || signInNeeded ? undefined : "play"} onClick={openSessionLibrary}>Watch a past session</Btn>
+            </div>
+          </div>
+          <IdleDrivers codes={codes} />
+        </section>
       );
     }
 
@@ -7068,144 +7016,106 @@
         if (index === currentF1TvWeekendIndex) return "next";
         return "upcoming";
       };
-      const sessionDisplayName = (kind) => {
-        const text = String(kind || "");
-        const practice = text.match(/practice\s*([123])/i);
-        if (practice) return "FP" + practice[1];
-        if (/sprint qualifying|shootout/i.test(text)) return "Sprint Q";
-        return text;
+      const winnerOf = (race, state) => {
+        const code = state === "done" ? scheduleWinnerLabel(race) : "";
+        return code ? { code, name: surname(D.byCode[code]?.name || code), color: driverColor(code) } : null;
       };
-      const statusChip = (state) => {
-        if (state === "live") return <span className="slr__chip slr__chip--live"><i />Live</span>;
-        if (state === "done") return <span className="slr__chip slr__chip--done">Done</span>;
-        if (state === "next") return <span className="slr__chip slr__chip--soon">Up next</span>;
-        return null;
+      const raceStatus = (race, state) => {
+        const winner = winnerOf(race, state);
+        if (state === "live") return <Live>Live now</Live>;
+        if (winner) return <><Dot color={winner.color} />{winner.name} won</>;
+        if (state === "done") return "Finished";
+        return state === "next" ? "Up next" : "Upcoming";
       };
 
-      const renderCollapsed = (race, state) => {
+      const renderRaceRow = (race, state) => {
         const id = raceLibraryId(race);
-        const place = racePlace(race);
-        const count = race.sessions?.length || 0;
-        const lapText = state === "live" && race.lap && race.laps ? `lap ${race.lap}/${race.laps}` : "";
-        const detail = [place, race.date, lapText].filter(Boolean).join(" · ");
-        const winner = state === "done" ? scheduleWinnerLabel(race) : "";
-        const cta = state === "done"
-          ? `${count || 5} replay${(count || 5) === 1 ? "" : "s"}`
-          : state === "live" ? "Watch"
-          : state === "next" ? "Preview"
-          : "Scheduled";
+        const open = id === selectedId;
         return (
-          <div className="slr" data-state={state} key={id}>
-            <span className="slr__node" />
-            <button className="slr__row" type="button" onClick={() => chooseLibraryRace(race)}>
-              <span className="slr__rnd">{race.rnd ? "R" + race.rnd : "R-"}</span>
+          <div className={cx("slr", open && "slr--open")} data-state={state} key={id}>
+            <button className="slr__row" type="button" aria-pressed={open} onClick={() => chooseLibraryRace(race)}>
+              <span className="slr__rnd">{race.rnd || ""}</span>
+              <Circuit race={race} width={64} height={44} pad={4} strokeWidth={1.5} stroke={open ? "var(--text-1)" : "var(--text-3)"} />
               <span className="slr__main">
                 <span className="slr__name">{race.name || "Race weekend"}</span>
-                <span className="slr__meta session-library__race-meta">
-                  {statusChip(state)}
-                  <span className="slr__metatext">
-                    {detail}
-                    {winner && <>{detail ? " · " : ""}Winner <span className="slr__drv" style={{ "--tc": driverColor(winner) || "var(--accent)" }}><i />{winner}</span></>}
-                  </span>
-                </span>
+                <span className="session-library__race-meta">{[race.date, racePlace(race)].filter(Boolean).join(", ")}</span>
               </span>
-              <span className="slr__cta">{cta}<Icon name="chevronRight" size={14} /></span>
+              <span className="slr__cta">{raceStatus(race, state)}</span>
             </button>
           </div>
         );
       };
 
-      const renderExpanded = (race, state) => {
-        const id = raceLibraryId(race);
-        const winner = state === "done" ? scheduleWinnerLabel(race) : "";
-        const map = circuitSilhouette(race);
-        const exMeta = [
-          race.circuit,
-          race.date,
-          state === "live" && race.lap && race.laps ? `lap ${race.lap}/${race.laps}` : "",
-          winner ? `won by ${winner}` : "",
-        ].filter(Boolean).join(" · ");
+      const renderSessionRow = (race, session) => {
+        const live = session.status === "live";
+        const available = canLoadF1TvSession(race, session);
+        const loading = f1TvResolving && f1TvSessionKind === session.kind;
+        const timing = !live && available ? replayTimingAvailability[replayTimingAvailabilityKey(race, session)] : null;
+        const showTiming = timing && !/^(ready|checking)$/.test(timing.status || "checking");
         return (
-          <div className="slr slr--open" data-state={state} key={id}>
-            <span className="slr__node" />
-            <div className="slr__expand">
-              <div className="slr__exhead">
-                <span className="slr__map" aria-hidden="true">
-                  <svg viewBox={map.viewBox} preserveAspectRatio="xMidYMid meet" fill="none">
-                    <path d={map.d} stroke="currentColor" strokeWidth="9" strokeLinejoin="round" strokeLinecap="round" />
-                  </svg>
-                </span>
-                <span className="slr__code">{race.rnd ? "R" + race.rnd : "R-"}</span>
-                <div>
-                  <span className="slr__exname">{race.name || "Race weekend"}</span>
-                  <div className="slr__exmeta session-library__race-meta">{exMeta}</div>
-                </div>
-                <span className="slr__exstatus">
-                  {state === "live" ? <span className="slr__chip slr__chip--live"><i />Live now</span>
-                    : state === "done" ? <span className="slr__chip slr__chip--done">{winner ? <>Winner <span className="slr__drv slr__drv--chip" style={{ "--tc": driverColor(winner) || "var(--accent)" }}><i />{winner}</span></> : "Replays"}</span>
-                    : <span className="slr__chip slr__chip--soon">Upcoming</span>}
-                  <span className="session-library__count">{sessionLibrarySessions.length} session{sessionLibrarySessions.length === 1 ? "" : "s"}</span>
-                </span>
-              </div>
-              <div className="slr__grid">
-                {sessionLibrarySessions.map((session) => {
-                  const active = f1TvSessionKind === session.kind;
-                  const live = session.status === "live";
-                  const available = canLoadF1TvSession(race, session);
-                  const note = session.kind === "Race" && winner ? ` · ${winner}` : "";
-                  const timingAvailability = !live && available ? replayTimingAvailability[replayTimingAvailabilityKey(race, session)] : null;
-                  return (
-                    <div className="slr-cell session-library__row" data-live={String(live)} data-available={String(available)} key={session.kind}>
-                      <span className="slr-cell__nm">{sessionDisplayName(session.kind)}</span>
-                      <span className="slr-cell__mt">
-                        <span>{sessionScheduleText(session)}{note}</span>
-                        {timingAvailability && (
-                          <span className="replay-timing-badge" data-status={timingAvailability.status || "checking"} title={timingAvailability.message || ""}>
-                            <Icon name="timer" size={11} /> {timingAvailability.label || "Checking"}
-                          </span>
-                        )}
-                      </span>
-                      <span className="slr-cell__btn">
-                        <Button variant={live ? "primary" : "secondary"} size="sm" onClick={() => loadLibrarySession(race, session)} disabled={f1TvResolving || !available} iconLeft={<Icon name="play" size={13} />}>
-                          {!available ? "Not started" : f1TvResolving && active ? "Loading..." : live ? "Watch live" : "Watch replay"}
-                        </Button>
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+          <div className="slr-cell session-library__row" data-live={String(live)} data-available={String(available)} key={session.kind}>
+            <span>
+              <span className="slr-cell__nm">{session.kind}</span>
+              <span className="slr-cell__mt">
+                <span>{live ? "On now" : sessionScheduleText(session)}</span>
+                {showTiming && <span className="replay-timing-badge" data-status={timing.status} title={timing.message || ""}>{timing.label}</span>}
+              </span>
+            </span>
+            {available && (
+              <Btn kind={live || (session.kind === "Race" && !race.sessions?.some((entry) => entry.status === "live")) ? "primary" : undefined} small icon="play" aria-label={`Watch ${session.kind}`} onClick={() => loadLibrarySession(race, session)} disabled={f1TvResolving}>
+                {loading ? "Loading…" : live ? "Watch live" : "Watch"}
+              </Btn>
+            )}
           </div>
         );
       };
 
+      const renderRaceDetail = (race) => (
+        <section className="slr__expand" aria-label={race.name}>
+          <span className="slr__map"><Circuit race={race} width={360} height={240} pad={10} strokeWidth={3} dot={6} /></span>
+          <h3 className="slr__exname">{race.name || "Race weekend"}</h3>
+          <div className="slr__exmeta">{[race.rnd ? `Round ${race.rnd}` : "", race.circuit || racePlace(race)].filter(Boolean).join(", ")}</div>
+          <div className="slr__grid">{sessionLibrarySessions.slice().reverse().map((session) => renderSessionRow(race, session))}</div>
+        </section>
+      );
+
+      const { heading, intro } = inline ? liveSummary() : { heading: "Sessions", intro: "" };
+      const { notice, signInNeeded } = streamNotice();
+
       return (
-        <div className={"session-library" + (inline ? " session-library--inline" : "")} role="dialog" aria-modal={inline ? "false" : "true"} aria-label="Session library">
+        <div className={"session-library" + (inline ? " session-library--inline" : "")} role={inline ? "region" : "dialog"} aria-modal={inline ? undefined : "true"} aria-label="Session library">
           <div className="session-library__panel">
-            <div className="session-library__head">
-              <span className="session-library__glyph"><Icon name="grid" size={22} /></span>
-              <div>
-                <h2 className="session-library__title">Session Library</h2>
-                <div className="session-library__sub">{seasonLabel ? `Race weekends from the ${seasonLabel} season, round by round` : "Race weekends, round by round"}</div>
-              </div>
-              <div className="session-library__tools">
-                {seasonLabel && <span className="session-library__season">SEASON <b>{seasonLabel}</b></span>}
-                <span className="session-library__close">
-                  <IconButton variant="ghost" label="Close session library" onClick={() => setSessionLibraryOpen(false)}><Icon name="close" size={20} /></IconButton>
-                </span>
-              </div>
-            </div>
-            <div className="session-library__season-scroll" ref={(node) => centerSessionLibraryWeekend(node, currentF1TvWeekendIndex, f1TvRaces.length)}>
-              {f1TvRaces.length ? (
-                <div className="session-library__spine">
-                  {f1TvRaces.map((race, index) => {
-                    const state = spineState(race, index);
-                    const open = selectedId !== null && raceLibraryId(race) === selectedId;
-                    return open ? renderExpanded(race, state) : renderCollapsed(race, state);
-                  })}
+            <div>
+              <div className="session-library__head">
+                <div>
+                  <h2 className="session-library__title">{heading}</h2>
+                  {intro && <div className="session-library__sub">{intro}</div>}
                 </div>
+                <div className="session-library__tools">
+                  <SelectBox label="Season" value={seasonLabel} options={selectableSeasons.map((season) => ({ value: season, label: season }))}
+                    onChange={(season) => { markF1TvSelectionPending(); setF1TvSeason(season); loadF1TvLibrary(season); }} />
+                  {!inline && <IconBtn icon="close" label="Close session library" onClick={() => setSessionLibraryOpen(false)} />}
+                </div>
+              </div>
+              {notice && (
+                <div className="session-library__notice" role="status">
+                  <span>{notice}</span>
+                  {signInNeeded && <Btn small kind="primary" onClick={connectF1TvFromLive}>Connect F1 TV</Btn>}
+                </div>
+              )}
+            </div>
+            <div className="session-library__main">
+              {f1TvRaces.length ? (
+                <>
+                  <div className="session-library__season-scroll" ref={(node) => centerSessionLibraryWeekend(node, currentF1TvWeekendIndex, f1TvRaces.length)}>
+                    <div className="session-library__spine">{f1TvRaces.map((race, index) => renderRaceRow(race, spineState(race, index)))}</div>
+                  </div>
+                  {selectedF1TvRace && renderRaceDetail(selectedF1TvRace)}
+                </>
               ) : (
-                <div className="session-library__empty">No race weekends are loaded yet.</div>
+                <div className="session-library__empty">
+                  <Empty center title={`No ${seasonLabel} race weekends yet`} actions={<Btn icon="refresh" onClick={() => loadF1TvLibrary(f1TvSeason, { forceRefresh: true })}>Try again</Btn>}>Check your connection, or pick another season.</Empty>
+                </div>
               )}
             </div>
           </div>
@@ -7218,59 +7128,57 @@
         {/* Title bar */}
         <div className="live__bar">
           <div className="live__barleft">
-            <div className="live__traffic"><span style={{ background: "#ff5f57" }} onClick={onExit} /><span style={{ background: "#febc2e" }} /><span style={{ background: "#28c840" }} /></div>
-            <span className="live__brand">Apexline</span>
+            <div className="live__traffic" aria-hidden="true"><span onClick={onExit} /><span /><span /></div>
             <div className="live__race">
-              <Badge tone={hasCurrentLiveSession ? "live" : "neutral"}>{hasCurrentLiveSession ? "LIVE" : "REPLAY"}</Badge>
-              <span className="live__race-name">{activeRaceName}</span>
-              {sessionStatusLabel && <span className="live__lap">{sessionStatusLabel}</span>}
-              <FlagStatus status={sessionFlag.status} label={sessionFlag.label} />
+              <span className="live__race-name">{liveWorkspaceReady ? activeRaceName : "Live racing"}</span>
+              {liveWorkspaceReady && (hasCurrentLiveSession && replaySync.mode !== "replay" ? <Live>{activeSessionKind}</Live> : <span>{activeSessionKind} replay</span>)}
+              {liveWorkspaceReady && (layout === "custom" || layout === "theater") && <Flag status={timingFlag.status} label={timingFlag.label} />}
             </div>
           </div>
-          <div className="live__presets">
+          {liveWorkspaceReady ? <div className="live__presets">
             <span className="preset-select-wrap">
+              <Icon name="grid" size={15} />
               <select className="preset-select" aria-label="Layout preset" value={preset}
                 onChange={(e) => {
                   if (e.target.value === "__new-custom-layout__") createCustomLayout();
                   else setPreset(e.target.value);
                   setExpandedPane(null);
                 }}>
-                {presetOptions.map((p) => <option key={p} value={p}>{p}</option>)}
+                {presetOptions.map((p) => <option key={p} value={p}>{PRESET_LABELS[p] || p}</option>)}
                 <optgroup label="My layouts">
                   {customLayouts.layouts.map((entry) => <option key={entry.id} value={customLayoutPresetId(entry.id)}>{entry.name.trim() || "Custom layout"}</option>)}
                   <option value="__new-custom-layout__">New custom layout…</option>
                 </optgroup>
               </select>
-              <Icon name="chevronDown" size={14} className="preset-select__icon" />
+              <Icon name="chevronDown" size={14} />
             </span>
             {layout === "custom" && activeCustomLayout && (
               <span className="custom-bar">
-                <Button size="sm" variant="primary" onClick={() => setCustomPickerOpen(true)} iconLeft={<Icon name="plus" size={14} />}>Add feed</Button>
+                <Btn small icon="plus" onClick={() => setCustomPickerOpen(true)}>Add feed</Btn>
                 <span className="custom-config-wrap">
-                  <Button size="sm" variant={customConfigOpen ? "secondary" : "ghost"} onClick={() => setCustomConfigOpen((open) => !open)} iconLeft={<Icon name="settings" size={14} />}>Configure</Button>
+                  <Btn kind={customConfigOpen ? undefined : "ghost"} small icon="pencil" onClick={() => setCustomConfigOpen((open) => !open)}>Layout</Btn>
                   {customConfigOpen && (
                     <div className="custom-config" role="dialog" aria-label="Configure layout">
                       <label className="custom-config__field">
-                        <span className="custom-config__label">Layout name</span>
-                        <input className="custom-config__name" value={activeCustomLayout.name} aria-label="Custom layout name"
+                        <span>Layout name</span>
+                        <input className="ax-input custom-config__name" value={activeCustomLayout.name} aria-label="Custom layout name"
                           onChange={(e) => renameCustomLayout(activeCustomLayout.id, e.target.value)} />
                       </label>
                       <div className="custom-config__actions">
-                        <Button size="sm" variant="ghost" onClick={() => { duplicateCustomLayout(activeCustomLayout.id); setCustomConfigOpen(false); }} iconLeft={<Icon name="layers" size={14} />}>Save as copy</Button>
-                        <Button size="sm" variant="ghost" onClick={() => { deleteCustomLayout(activeCustomLayout.id); setCustomConfigOpen(false); }} iconLeft={<Icon name="close" size={14} />}>Delete</Button>
+                        <Btn kind="ghost" small onClick={() => { duplicateCustomLayout(activeCustomLayout.id); setCustomConfigOpen(false); }}>Save as copy</Btn>
+                        <Btn kind="ghost" small onClick={() => { deleteCustomLayout(activeCustomLayout.id); setCustomConfigOpen(false); }}>Delete</Btn>
                       </div>
                     </div>
                   )}
                 </span>
               </span>
             )}
-          </div>
+          </div> : <span />}
           <div className="live__barright">
-            {layout === "focus" && <Button variant="secondary" size="sm" onClick={openAiPopup} iconLeft={<Icon name="radio" size={14} />}>AI</Button>}
-            <Button variant="primary" size="sm" onClick={openSessionLibrary} iconLeft={<Icon name="play" size={14} />}>Load past session</Button>
-            <Button variant={partyTrayOpen ? "secondary" : "ghost"} size="sm" onClick={openPartyTray} iconLeft={<Icon name="radio" size={14} />}>Watch Party{partyUnread > 0 && <span className="wp-unread">{partyUnread > 99 ? "99+" : partyUnread}</span>}</Button>
-            <span className="live__syncwrap">
-              <Button variant={syncMenuOpen ? "secondary" : "ghost"} size="sm" onClick={() => setSyncMenuOpen((open) => !open)} iconLeft={<Icon name="timer" size={14} />}>Sync</Button>
+            {liveWorkspaceReady && layout === "focus" && <Btn kind="ghost" small icon="chat" title="AI" onClick={openAiPopup}><span className="live__lbl">AI</span></Btn>}
+            <Btn kind="ghost" small icon="users" title="Watch party" aria-expanded={partyTrayOpen} onClick={openPartyTray}><span className="live__lbl">Watch party</span>{partyUnread > 0 && <span className="wp-unread">{partyUnread > 99 ? "99+" : partyUnread}</span>}</Btn>
+            {liveWorkspaceReady && <span className="live__syncwrap">
+              <Btn kind="ghost" small icon="clock" title="Sync" aria-expanded={syncMenuOpen} onClick={() => setSyncMenuOpen((open) => !open)}><span className="live__lbl">Sync</span></Btn>
               <SyncMenu
                 open={syncMenuOpen}
                 replayMode={replaySync.mode}
@@ -7289,8 +7197,9 @@
                 onResyncTiming={resyncLiveTiming}
                 onToggleDebug={() => setSyncSettings((settings) => ({ ...settings, debug: !settings.debug }))}
               />
-            </span>
-            <Button variant="ghost" size="sm" onClick={onExit} iconLeft={<Icon name="close" size={14} />}>Exit live</Button>
+            </span>}
+            {liveWorkspaceReady && <Btn kind="primary" small icon="play" title="Sessions" onClick={openSessionLibrary}><span className="live__lbl">Sessions</span></Btn>}
+            <Btn kind="ghost" small icon="close" title="Exit" onClick={onExit}><span className="live__lbl">Exit</span></Btn>
           </div>
         </div>
 
@@ -7314,9 +7223,9 @@
                 <div className="live__sidecarbar">
                   <span>Onboards</span>
                   {panelSizes.sidecarCount < 3 && (
-                    <IconButton variant="ghost" size="sm" label="Add onboard" onClick={() => adjustSidecarCount(1)}><Icon name="plus" size={13} /></IconButton>
+                    <IconBtn icon="plus" size={15} label="Add onboard" onClick={() => adjustSidecarCount(1)} />
                   )}
-                  <IconButton variant="ghost" size="sm" label="Remove onboard" onClick={() => adjustSidecarCount(-1)}><Icon name="minus" size={13} /></IconButton>
+                  <IconBtn icon="minus" size={15} label="Remove onboard" onClick={() => adjustSidecarCount(-1)} />
                 </div>
                 {sidecarPanes.map(renderLivePane)}
               </div>
@@ -7326,16 +7235,18 @@
 
           {/* Center: grid + insights */}
           <div className="live__center" ref={centerRef}>
+            {timingFlag.status === "red" && (
+              <div className="live__banner" role="status"><b>Red flag</b><span>{timingLap ? `Session stopped on lap ${timingLap}.` : "Session stopped."} Timing resumes with the restart.</span></div>
+            )}
             <div className="live__grid" ref={gridRef} data-layout={layout} data-expanded={expandedPane ? "true" : undefined} style={{ position: "relative" }}>
-              {showToast && battleInsight && (
+              {showToast && battleInsight && layout !== "battle" && (
                 <div className="toast">
-                  <span className="toast__icon"><Icon name="zap" size={18} /></span>
                   <div>
                     <div className="toast__t">{battleInsight.title}</div>
                     <div className="toast__s">{battleInsight.body}</div>
                   </div>
-                  <Button size="sm" variant="primary" onClick={() => { setPreset("Battle Mode"); setSelected(battleCodes[1]); setShowToast(false); setExpandedPane(null); }}>Load pair</Button>
-                  <IconButton variant="ghost" size="sm" label="Dismiss" onClick={() => setShowToast(false)}><Icon name="close" size={14} /></IconButton>
+                  <Btn kind="primary" small onClick={() => { setPreset("Battle Mode"); setSelected(battleCodes[1]); setShowToast(false); setExpandedPane(null); }}>Show both</Btn>
+                  <IconBtn icon="close" size={15} label="Dismiss" onClick={() => setShowToast(false)} />
                 </div>
               )}
               {layout === "focus" && <ResizeHandle kind="focus-row" label="Resize onboard row" />}
@@ -7361,8 +7272,7 @@
                   <div className="custom-canvas" ref={customCanvasRef}>
                     {activeCustomLayout.tiles.length === 0 && (
                       <div className="custom-canvas__empty">
-                        <span>Blank canvas — add feeds and arrange them however you like</span>
-                        <Button size="sm" variant="primary" onClick={() => setCustomPickerOpen(true)} iconLeft={<Icon name="plus" size={14} />}>Add feed</Button>
+                        <Empty center title="Build your own layout" actions={<Btn kind="primary" icon="plus" onClick={() => setCustomPickerOpen(true)}>Add feed</Btn>}>Add feeds, then drag and resize them.</Empty>
                       </div>
                     )}
                     {activeCustomLayout.tiles.map(renderCustomTile)}
@@ -7377,7 +7287,7 @@
             {layout === "theater" && (
               <details className="live__theater-timing" open>
                 <summary className="live__theater-timinghd">
-                  <span className="live__theater-timingttl"><Icon name="timer" size={13} /> Live Timing</span>
+                  <span className="live__theater-timingttl">Live timing</span>
                   <span className="live__theater-timinghint" aria-hidden="true" />
                 </summary>
                 <div className="live__theater-timingbody">
@@ -7392,7 +7302,7 @@
         </div>
         ) : (
           <div className="live__preload">
-            {renderSessionLibrary({ inline: true })}
+            {renderNothingLoaded()}
           </div>
         )}
         {renderPartyTray()}
@@ -7401,7 +7311,7 @@
           <div className="ai-popup" role="dialog" aria-modal="true">
             <div className="ai-popup__panel">
               <span className="ai-popup__close">
-                <IconButton variant="ghost" size="sm" label="Close AI popup" onClick={closeAiPopup}><Icon name="close" size={14} /></IconButton>
+                <IconBtn icon="close" size={15} label="Close AI popup" onClick={closeAiPopup} />
               </span>
               {renderInsightsPane(true)}
             </div>
@@ -7412,68 +7322,61 @@
           <div className="stream-modal" role="dialog" aria-modal="true">
             <div className="stream-modal__panel">
               <div className="stream-modal__hd">
-                <Icon name="settings" size={16} />
-                <span className="stream-modal__title">Configure stream</span>
-                <IconButton variant="ghost" size="sm" label="Close" onClick={closeStreamModal} style={{ marginLeft: "auto" }}><Icon name="close" size={14} /></IconButton>
+                <span className="stream-modal__title">Choose a stream</span>
+                <IconBtn icon="close" label="Close" onClick={closeStreamModal} />
               </div>
               <div className="stream-modal__body">
-                <Badge tone="outline">{streamTarget.label}</Badge>
-                <div className="stream-modal__section">
-                  <h4>F1 TV session picker</h4>
-                  <div className="f1tv-picker">
-                    <select className="f1tv-picker__select" value={f1TvSeason} onChange={(e) => { markF1TvSelectionPending(); setF1TvSeason(e.target.value); loadF1TvLibrary(e.target.value); }}>
-                      {selectableSeasons.map((season) => <option key={season} value={season}>{season}</option>)}
-                    </select>
-                    <select className="f1tv-picker__select" value={selectedF1TvRace ? raceLibraryId(selectedF1TvRace) : ""} onChange={(e) => { markF1TvSelectionPending(); setF1TvRaceId(e.target.value); }}>
-                      {f1TvRaces.map((race) => <option key={raceLibraryId(race)} value={raceLibraryId(race)}>{race.rnd ? "R" + race.rnd + " - " : ""}{race.name}</option>)}
-                    </select>
-                  </div>
-                  <div className="f1tv-picker__sessions">
-                    {f1TvSessionOptions.map((kind) => (
-                      <button className="f1tv-session" data-active={f1TvSessionKind === kind} key={kind} onClick={() => { markF1TvSelectionPending(); setF1TvSessionKind(kind); }}>{kind}</button>
-                    ))}
-                    {!f1TvSessionOptions.length && ["Practice 1", "Qualifying", "Race"].map((kind) => (
-                      <button className="f1tv-session" data-active={f1TvSessionKind === kind} key={kind} onClick={() => { markF1TvSelectionPending(); setF1TvSessionKind(kind); }}>{kind}</button>
-                    ))}
-                  </div>
-                  <input className="stream-modal__input" value={f1TvDetailUrl} placeholder="Paste F1 TV detail URL, e.g. https://f1tv.formula1.com/detail/1000010265/-"
+                <div className="stream-modal__hint">For {streamTarget.label}</div>
+                <div className="f1tv-picker">
+                  <SelectBox label="Season" value={f1TvSeason} options={selectableSeasons.map((season) => ({ value: season, label: season }))}
+                    onChange={(season) => { markF1TvSelectionPending(); setF1TvSeason(season); loadF1TvLibrary(season); }} />
+                  <SelectBox label="Race weekend" value={selectedF1TvRace ? raceLibraryId(selectedF1TvRace) : ""} options={f1TvRaces.map((race) => ({ value: raceLibraryId(race), label: race.name }))}
+                    onChange={(id) => { markF1TvSelectionPending(); setF1TvRaceId(id); }} />
+                </div>
+                <div className="f1tv-picker__sessions" role="group" aria-label="Session">
+                  {(f1TvSessionOptions.length ? f1TvSessionOptions : ["Practice 1", "Qualifying", "Race"]).map((kind) => (
+                    <button type="button" className="f1tv-session" data-active={f1TvSessionKind === kind} aria-pressed={f1TvSessionKind === kind} key={kind} onClick={() => { markF1TvSelectionPending(); setF1TvSessionKind(kind); }}>{kind}</button>
+                  ))}
+                </div>
+                <label className="stream-modal__field">Or an F1 TV link
+                  <input className="ax-input stream-modal__input" value={f1TvDetailUrl} placeholder="https://f1tv.formula1.com/detail/1000010265/-"
                     onChange={(e) => { markF1TvSelectionPending(); setF1TvDetailUrl(e.target.value); }} />
-                  <div className="f1tv-picker__meta">
-                    <Icon name="calendar" size={13} />
-                    <span>Apexline resolves the selected session or pasted detail URL in the background, then loads the clean video stream here.</span>
-                  </div>
-                  <div className="f1tv-picker__meta" data-ready={drmStatus ? String(Boolean(drmStatus.widevine)) : undefined}>
-                    <Icon name="key" size={13} />
-                    <span>{drmStatus ? (drmStatus.widevine ? `Protected playback ready${drmStatus.cdm?.version ? " - Widevine " + drmStatus.cdm.version : ""}` : `Protected playback needs Widevine${drmStatus.reason ? ": " + drmStatus.reason : ""}`) : "Checking protected playback..."}</span>
-                  </div>
-                  <div className="stream-modal__tools">
-                    <Button variant="primary" onClick={() => resolveSelectedF1TvContent(streamTarget.key)} disabled={!f1TvDetailUrl.trim() && !canResolveSelectedF1TvSession} iconLeft={<Icon name="play" size={14} />}>Resolve clean stream</Button>
-                    <Button variant="secondary" onClick={openSelectedF1TvSession} iconLeft={<Icon name="radio" size={14} />}>Open diagnostics</Button>
-                    <Button variant="ghost" onClick={() => loadF1TvLibrary(f1TvSeason, { forceRefresh: true })} iconLeft={<Icon name="timer" size={14} />}>Reload library</Button>
-                    <Button variant="ghost" onClick={refreshDrmStatus} iconLeft={<Icon name="key" size={14} />}>Check DRM</Button>
-                  </div>
-                </div>
-                <input className="stream-modal__input" value={streamDraft} placeholder="Manual stream URL, e.g. https://.../master.m3u8 or .mpd"
-                  onChange={(e) => setStreamDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") saveStreamSource(); if (e.key === "Escape") closeStreamModal(); }} />
+                </label>
                 <div className="stream-modal__tools">
-                  <Button variant="secondary" onClick={openF1TvBrowser} iconLeft={<Icon name="play" size={14} />}>Diagnostics browser</Button>
-                  <Button variant="ghost" onClick={loadCapturedStreams} iconLeft={<Icon name="timer" size={14} />}>Refresh streams</Button>
+                  <Btn kind="primary" icon="play" onClick={() => resolveSelectedF1TvContent(streamTarget.key)} disabled={!f1TvDetailUrl.trim() && !canResolveSelectedF1TvSession}>Load stream</Btn>
+                  <Btn kind="ghost" onClick={() => loadF1TvLibrary(f1TvSeason, { forceRefresh: true })}>Reload sessions</Btn>
                 </div>
-                <div className="stream-modal__section">
-                  <h4>Diagnostic F1 TV captures</h4>
-                  {capturedStreams.length ? capturedStreams.slice(0, 8).map((stream) => (
-                    <button className="stream-pick" key={stream.id || stream.manifestUrl || stream.url} onClick={() => setStreamDraft(stream.manifestUrl || stream.url)}>
-                      <b>{stream.label || "F1 TV stream"}</b>
-                      <span>{[stream.host, stream.capturedAt ? new Date(stream.capturedAt).toLocaleTimeString() : ""].filter(Boolean).join(" · ")}</span>
-                    </button>
-                  )) : <div className="stream-modal__hint">{streamStatus || "No diagnostic captures yet. Use this only if clean resolve fails."}</div>}
+                {streamStatus && <div className="stream-modal__hint" role="status">{streamStatus}</div>}
+                <div className="f1tv-picker__meta" data-ready={drmStatus ? String(Boolean(drmStatus.widevine)) : undefined}>
+                  <span>{drmStatus ? (drmStatus.widevine ? `Protected playback is ready${drmStatus.cdm?.version ? ", Widevine " + drmStatus.cdm.version : ""}` : `Protected playback needs Widevine${drmStatus.reason ? ": " + drmStatus.reason : ""}`) : "Checking protected playback"}</span>
                 </div>
-                <div className="stream-modal__hint">Resolved F1 TV streams use your authenticated Apexline session and local Widevine support. MultiViewer login is separate. Apexline does not store F1 TV credentials here or extract DRM keys.</div>
+                <details className="stream-modal__more">
+                  <summary>Stream address and diagnostics <Icon name="chevronDown" size={14} /></summary>
+                  <div>
+                    <label className="stream-modal__field">Stream address
+                      <input className="ax-input stream-modal__input" value={streamDraft} placeholder="https://…/master.m3u8 or .mpd"
+                        onChange={(e) => setStreamDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") saveStreamSource(); if (e.key === "Escape") closeStreamModal(); }} />
+                    </label>
+                    <div className="stream-modal__tools">
+                      <Btn small onClick={openSelectedF1TvSession}>Open diagnostics</Btn>
+                      <Btn small onClick={openF1TvBrowser}>Diagnostics browser</Btn>
+                      <Btn small onClick={loadCapturedStreams}>Refresh streams</Btn>
+                      <Btn small onClick={refreshDrmStatus}>Check DRM</Btn>
+                    </div>
+                    {capturedStreams.slice(0, 8).map((stream) => (
+                      <button type="button" className="stream-pick" key={stream.id || stream.manifestUrl || stream.url} onClick={() => setStreamDraft(stream.manifestUrl || stream.url)}>
+                        <b>{stream.label || "F1 TV stream"}</b>
+                        <span>{[stream.host, stream.capturedAt ? new Date(stream.capturedAt).toLocaleTimeString() : ""].filter(Boolean).join(", ")}</span>
+                      </button>
+                    ))}
+                    <div className="stream-modal__hint">Streams play through your own F1 TV sign-in. Apexline doesn’t keep your F1 TV password here or extract DRM keys.</div>
+                  </div>
+                </details>
               </div>
               <div className="stream-modal__actions">
-                <Button variant="ghost" onClick={closeStreamModal}>Cancel</Button>
-                <Button variant="secondary" onClick={() => setStreamDraft("")}>Clear</Button>
-                <Button variant="primary" onClick={saveStreamSource}>Save stream</Button>
+                <Btn kind="ghost" onClick={() => setStreamDraft("")} disabled={!streamDraft}>Clear</Btn>
+                <Btn kind="ghost" onClick={closeStreamModal}>Cancel</Btn>
+                <Btn onClick={saveStreamSource}>Save stream</Btn>
               </div>
             </div>
           </div>

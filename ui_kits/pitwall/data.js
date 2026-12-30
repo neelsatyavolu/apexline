@@ -56,6 +56,8 @@
     BOR: "https://media.formula1.com/image/upload/c_fill%2Cw_720/q_auto/v1740000001/common/f1/2026/audi/gabbor01/2026audigabbor01right.webp",
     OCO: "https://media.formula1.com/image/upload/c_fill%2Cw_720/q_auto/v1740000001/common/f1/2026/haas/estoco01/2026haasestoco01right.webp",
     BEA: "https://media.formula1.com/image/upload/c_fill%2Cw_720/q_auto/v1740000001/common/f1/2026/haas/olibea01/2026haasolibea01right.webp",
+    CAM: "https://media.formula1.com/image/upload/c_fill%2Cw_720/q_auto/v1740000001/common/f1/2026/haas/rafcam01/2026haasrafcam01right.webp",
+    TSU: "https://media.formula1.com/image/upload/c_fill%2Cw_720/q_auto/v1740000001/common/f1/2026/racingbulls/yuktsu01/2026racingbullsyuktsu01right.webp",
     HIR: "https://media.formula1.com/image/upload/c_fill%2Cw_720/q_auto/v1740000001/common/f1/2026/haas/ryohir01/2026haasryohir01right.webp",
     PER: "https://media.formula1.com/image/upload/c_fill%2Cw_720/q_auto/v1740000001/common/f1/2026/cadillac/serper01/2026cadillacserper01right.webp",
     BOT: "https://media.formula1.com/image/upload/c_fill%2Cw_720/q_auto/v1740000001/common/f1/2026/cadillac/valbot01/2026cadillacvalbot01right.webp",
@@ -89,6 +91,8 @@
   const makeDriver = (code, name, num, team, color, abbr, teamLogo) => ({
     code, name, num, team, color, abbr, image: driverPortrait(code, num, TEAM_KEY[abbr]), remoteImage: IMG[code], teamLogo,
   });
+  // The grid for this season. Newer line-ups come from the timing feed.
+  const gridSeason = 2027;
   const drivers = [
     makeDriver("VER", "Max Verstappen", 3, "Red Bull Racing", T.redbull, "RBR", LOGO.redbull),
     makeDriver("HAD", "Isack Hadjar", 6, "Red Bull Racing", T.redbull, "RBR", LOGO.redbull),
@@ -96,7 +100,7 @@
     makeDriver("ANT", "Kimi Antonelli", 12, "Mercedes", T.mercedes, "MER", LOGO.mercedes),
     makeDriver("LEC", "Charles Leclerc", 16, "Ferrari", T.ferrari, "FER", LOGO.ferrari),
     makeDriver("HAM", "Lewis Hamilton", 44, "Ferrari", T.ferrari, "FER", LOGO.ferrari),
-    makeDriver("NOR", "Lando Norris", 1, "McLaren", T.mclaren, "MCL", LOGO.mclaren),
+    makeDriver("NOR", "Lando Norris", 4, "McLaren", T.mclaren, "MCL", LOGO.mclaren),
     makeDriver("PIA", "Oscar Piastri", 81, "McLaren", T.mclaren, "MCL", LOGO.mclaren),
     makeDriver("STR", "Lance Stroll", 18, "Aston Martin", T.aston, "AST", LOGO.aston),
     makeDriver("ALO", "Fernando Alonso", 14, "Aston Martin", T.aston, "AST", LOGO.aston),
@@ -108,12 +112,19 @@
     makeDriver("LIN", "Arvid Lindblad", 41, "Racing Bulls", T.rb, "RB", LOGO.rb),
     makeDriver("HUL", "Nico Hulkenberg", 27, "Audi", T.audi, "AUD", LOGO.audi),
     makeDriver("BOR", "Gabriel Bortoleto", 5, "Audi", T.audi, "AUD", LOGO.audi),
-    makeDriver("OCO", "Esteban Ocon", 31, "Haas F1 Team", T.haas, "HAS", LOGO.haas),
     makeDriver("BEA", "Oliver Bearman", 87, "Haas F1 Team", T.haas, "HAS", LOGO.haas),
-    makeDriver("HIR", "Ryo Hirakawa", 50, "Haas F1 Team", T.haas, "HAS", LOGO.haas),
+    makeDriver("CAM", "Rafael Câmara", 50, "Haas F1 Team", T.haas, "HAS", LOGO.haas),
     makeDriver("PER", "Sergio Perez", 11, "Cadillac", T.cadillac, "CAD", LOGO.cadillac),
     makeDriver("BOT", "Valtteri Bottas", 77, "Cadillac", T.cadillac, "CAD", LOGO.cadillac),
   ];
+  // Raced in the last bundled season but not on the grid now: still named in its results and replays.
+  const formerDrivers = [
+    makeDriver("OCO", "Esteban Ocon", 31, "Haas F1 Team", T.haas, "HAS", LOGO.haas),
+    makeDriver("TSU", "Yuki Tsunoda", 22, "Racing Bulls", T.rb, "RB", LOGO.rb),
+    makeDriver("HIR", "Ryo Hirakawa", 50, "Haas F1 Team", T.haas, "HAS", LOGO.haas),
+  ];
+  // Numbers that differed in an earlier season.
+  const seasonNumbers = { 2026: { 1: "NOR", 50: "HIR", 51: "CAM" } };
   const constructors = [
     { pos: 0, abbr: "RBR", name: "Red Bull Racing", color: T.redbull, logo: LOGO.redbull, pts: 0, delta: 0 },
     { pos: 0, abbr: "MER", name: "Mercedes", color: T.mercedes, logo: LOGO.mercedes, pts: 0, delta: 0 },
@@ -127,7 +138,7 @@
     { pos: 0, abbr: "HAS", name: "Haas F1 Team", color: T.haas, logo: LOGO.haas, pts: 0, delta: 0 },
     { pos: 0, abbr: "CAD", name: "Cadillac", color: T.cadillac, logo: LOGO.cadillac, pts: 0, delta: 0 },
   ];
-  const byCode = Object.fromEntries(drivers.map((driver) => [driver.code, driver]));
+  const byCode = Object.fromEntries([...formerDrivers, ...drivers].map((driver) => [driver.code, driver]));
 
   /* ----------------------------------------------------------------------
      Static driver/constructor reference — identity & all-time career facts
@@ -137,41 +148,43 @@
      bridge (Jolpica/OpenF1) and merged over this reference by buildProfiles().
   ---------------------------------------------------------------------- */
   const DRIVER_BIO = {
-    VER: { nat: "Netherlands", flag: "🇳🇱", dob: "30 Sep 1997", pob: "Hasselt, Belgium", since: 2015, gp: 220, careerWins: 65, podiums: 116, poles: 45, fl: 35, titles: 4, careerPts: 3149, bestFinish: "1st", bestGrid: "1st", blurb: "Four-time world champion and the benchmark of his generation — ruthless in wheel-to-wheel combat and devastating in qualifying." },
-    HAD: { nat: "France", flag: "🇫🇷", dob: "28 Sep 2004", pob: "Paris, France", since: 2025, gp: 33, careerWins: 0, podiums: 1, poles: 0, fl: 1, titles: 0, careerPts: 122, bestFinish: "3rd", bestGrid: "4th", blurb: "Promoted to the senior Red Bull seat for 2026 after a standout rookie campaign; fast, feisty and still sharpening his racecraft." },
-    RUS: { nat: "United Kingdom", flag: "🇬🇧", dob: "15 Feb 1998", pob: "King's Lynn, England", since: 2019, gp: 145, careerWins: 4, podiums: 25, poles: 6, fl: 8, titles: 0, careerPts: 912, bestFinish: "1st", bestGrid: "1st", blurb: "Mercedes' team leader — metronomic over a lap and one of the cleanest racers on the grid." },
-    ANT: { nat: "Italy", flag: "🇮🇹", dob: "25 Aug 2006", pob: "Bologna, Italy", since: 2025, gp: 33, careerWins: 0, podiums: 3, poles: 1, fl: 1, titles: 0, careerPts: 181, bestFinish: "2nd", bestGrid: "1st", blurb: "The teenage prodigy of the new Mercedes era; raw speed that already troubles established names." },
-    LEC: { nat: "Monaco", flag: "🇲🇨", dob: "16 Oct 1997", pob: "Monte Carlo, Monaco", since: 2018, gp: 165, careerWins: 8, podiums: 46, poles: 27, fl: 9, titles: 0, careerPts: 1432, bestFinish: "1st", bestGrid: "1st", blurb: "Ferrari's qualifying specialist — a single lap from Leclerc remains one of the sport's great spectacles." },
-    HAM: { nat: "United Kingdom", flag: "🇬🇧", dob: "07 Jan 1985", pob: "Stevenage, England", since: 2007, gp: 370, careerWins: 105, podiums: 202, poles: 104, fl: 67, titles: 7, careerPts: 4901, bestFinish: "1st", bestGrid: "1st", blurb: "Seven-time world champion and the sport's record-breaker, now chasing one more title in red." },
-    NOR: { nat: "United Kingdom", flag: "🇬🇧", dob: "13 Nov 1999", pob: "Bristol, England", since: 2019, gp: 150, careerWins: 14, podiums: 51, poles: 16, fl: 12, titles: 1, careerPts: 1284, bestFinish: "1st", bestGrid: "1st", blurb: "Reigning world champion. Carries the #1 with a relaxed exterior and a relentless competitive core." },
-    PIA: { nat: "Australia", flag: "🇦🇺", dob: "06 Apr 2001", pob: "Melbourne, Australia", since: 2023, gp: 70, careerWins: 8, podiums: 29, poles: 7, fl: 5, titles: 0, careerPts: 712, bestFinish: "1st", bestGrid: "1st", blurb: "Ice-cool and methodical, Piastri has turned title contender in only his third season." },
-    STR: { nat: "Canada", flag: "🇨🇦", dob: "29 Oct 1998", pob: "Montreal, Canada", since: 2017, gp: 185, careerWins: 0, podiums: 3, poles: 1, fl: 0, titles: 0, careerPts: 324, bestFinish: "3rd", bestGrid: "1st", blurb: "A wet-weather specialist whose best days flash genuine front-running pace." },
-    ALO: { nat: "Spain", flag: "🇪🇸", dob: "29 Jul 1981", pob: "Oviedo, Spain", since: 2001, gp: 415, careerWins: 32, podiums: 106, poles: 22, fl: 26, titles: 2, careerPts: 2389, bestFinish: "1st", bestGrid: "1st", blurb: "Two-time champion and the grid's elder statesman — still as cunning and quick as drivers half his age." },
-    GAS: { nat: "France", flag: "🇫🇷", dob: "07 Feb 1996", pob: "Rouen, France", since: 2017, gp: 170, careerWins: 1, podiums: 5, poles: 0, fl: 3, titles: 0, careerPts: 524, bestFinish: "1st", bestGrid: "2nd", blurb: "Alpine's leader and a proven race-winner who thrives when the strategy gets chaotic." },
-    COL: { nat: "Argentina", flag: "🇦🇷", dob: "27 May 2003", pob: "Pilar, Argentina", since: 2024, gp: 42, careerWins: 0, podiums: 0, poles: 0, fl: 0, titles: 0, careerPts: 27, bestFinish: "8th", bestGrid: "6th", blurb: "Argentina's first full-time driver in two decades; aggressive and improving by the round." },
-    ALB: { nat: "Thailand", flag: "🇹🇭", dob: "23 Mar 1996", pob: "London, England", since: 2019, gp: 130, careerWins: 0, podiums: 2, poles: 0, fl: 1, titles: 0, careerPts: 351, bestFinish: "3rd", bestGrid: "4th", blurb: "Williams' cornerstone — extracting results the car has no business delivering." },
-    SAI: { nat: "Spain", flag: "🇪🇸", dob: "01 Sep 1994", pob: "Madrid, Spain", since: 2015, gp: 220, careerWins: 4, podiums: 27, poles: 6, fl: 3, titles: 0, careerPts: 1289, bestFinish: "1st", bestGrid: "1st", blurb: "A relentless racer and shrewd tactician who brings race-winning pedigree to Grove." },
-    LAW: { nat: "New Zealand", flag: "🇳🇿", dob: "11 Feb 2002", pob: "Hastings, New Zealand", since: 2023, gp: 45, careerWins: 0, podiums: 0, poles: 0, fl: 1, titles: 0, careerPts: 61, bestFinish: "6th", bestGrid: "5th", blurb: "Combative and confident, Lawson has fought his way to a full-time Racing Bulls seat." },
-    LIN: { nat: "United Kingdom", flag: "🇬🇧", dob: "08 Aug 2007", pob: "London, England", since: 2026, gp: 10, careerWins: 0, podiums: 0, poles: 0, fl: 0, titles: 0, careerPts: 3, bestFinish: "9th", bestGrid: "8th", blurb: "The grid's youngest driver, fast-tracked from the Red Bull junior programme as a teenage rookie." },
-    HUL: { nat: "Germany", flag: "🇩🇪", dob: "19 Aug 1987", pob: "Emmerich, Germany", since: 2010, gp: 230, careerWins: 0, podiums: 1, poles: 1, fl: 2, titles: 0, careerPts: 583, bestFinish: "3rd", bestGrid: "1st", blurb: "The midfield's master craftsman, anchoring the works Audi project in its debut season." },
-    BOR: { nat: "Brazil", flag: "🇧🇷", dob: "14 Oct 2004", pob: "São Paulo, Brazil", since: 2025, gp: 33, careerWins: 0, podiums: 0, poles: 0, fl: 0, titles: 0, careerPts: 31, bestFinish: "7th", bestGrid: "6th", blurb: "A reigning junior champion bringing real pedigree to Audi's young line-up." },
-    OCO: { nat: "France", flag: "🇫🇷", dob: "17 Sep 1996", pob: "Évreux, France", since: 2016, gp: 175, careerWins: 1, podiums: 4, poles: 0, fl: 1, titles: 0, careerPts: 461, bestFinish: "1st", bestGrid: "2nd", blurb: "A tenacious wheel-to-wheel racer and a Grand Prix winner now leading Haas." },
-    BEA: { nat: "United Kingdom", flag: "🇬🇧", dob: "08 May 2005", pob: "Chelmsford, England", since: 2024, gp: 35, careerWins: 0, podiums: 0, poles: 0, fl: 0, titles: 0, careerPts: 42, bestFinish: "7th", bestGrid: "5th", blurb: "Composed beyond his years, Bearman impressed on debut and now races full-time for Haas." },
-    PER: { nat: "Mexico", flag: "🇲🇽", dob: "26 Jan 1990", pob: "Guadalajara, Mexico", since: 2011, gp: 295, careerWins: 6, podiums: 39, poles: 3, fl: 11, titles: 0, careerPts: 1654, bestFinish: "1st", bestGrid: "1st", blurb: "The tyre-whisperer — Pérez brings race-winning experience to Cadillac's all-new works effort." },
-    BOT: { nat: "Finland", flag: "🇫🇮", dob: "28 Aug 1989", pob: "Nastola, Finland", since: 2013, gp: 250, careerWins: 10, podiums: 67, poles: 20, fl: 19, titles: 0, careerPts: 1797, bestFinish: "1st", bestGrid: "1st", blurb: "Ten-time race winner and a relentless qualifier, lending Cadillac hard-earned big-team know-how." },
+    VER: { nat: "Netherlands", flag: "🇳🇱", dob: "30 Sep 1997", pob: "Hasselt, Belgium", since: 2015, gp: 220, careerWins: 65, podiums: 116, poles: 45, fl: 35, titles: 4, bestFinish: "1st", bestGrid: "1st", blurb: "Four-time world champion and the benchmark of his generation — ruthless in wheel-to-wheel combat and devastating in qualifying." },
+    HAD: { nat: "France", flag: "🇫🇷", dob: "28 Sep 2004", pob: "Paris, France", since: 2025, gp: 33, careerWins: 0, podiums: 1, poles: 0, fl: 1, titles: 0, bestFinish: "3rd", bestGrid: "4th", blurb: "Promoted to the senior Red Bull seat for 2026 after a standout rookie campaign; fast, feisty and still sharpening his racecraft." },
+    RUS: { nat: "United Kingdom", flag: "🇬🇧", dob: "15 Feb 1998", pob: "King's Lynn, England", since: 2019, gp: 145, careerWins: 4, podiums: 25, poles: 6, fl: 8, titles: 0, bestFinish: "1st", bestGrid: "1st", blurb: "Mercedes' team leader — metronomic over a lap and one of the cleanest racers on the grid." },
+    ANT: { nat: "Italy", flag: "🇮🇹", dob: "25 Aug 2006", pob: "Bologna, Italy", since: 2025, gp: 33, careerWins: 0, podiums: 3, poles: 1, fl: 1, titles: 1, bestFinish: "2nd", bestGrid: "1st", blurb: "The 2026 world champion, crowned in only his second season with ten wins for Mercedes." },
+    LEC: { nat: "Monaco", flag: "🇲🇨", dob: "16 Oct 1997", pob: "Monte Carlo, Monaco", since: 2018, gp: 165, careerWins: 8, podiums: 46, poles: 27, fl: 9, titles: 0, bestFinish: "1st", bestGrid: "1st", blurb: "Ferrari's qualifying specialist — a single lap from Leclerc remains one of the sport's great spectacles." },
+    HAM: { nat: "United Kingdom", flag: "🇬🇧", dob: "07 Jan 1985", pob: "Stevenage, England", since: 2007, gp: 370, careerWins: 105, podiums: 202, poles: 104, fl: 67, titles: 7, bestFinish: "1st", bestGrid: "1st", blurb: "Seven-time world champion and the sport's record-breaker, now chasing one more title in red." },
+    NOR: { nat: "United Kingdom", flag: "🇬🇧", dob: "13 Nov 1999", pob: "Bristol, England", since: 2019, gp: 150, careerWins: 14, podiums: 51, poles: 16, fl: 12, titles: 1, bestFinish: "1st", bestGrid: "1st", blurb: "The 2025 world champion, back on his own number 4 after a season carrying the 1." },
+    PIA: { nat: "Australia", flag: "🇦🇺", dob: "06 Apr 2001", pob: "Melbourne, Australia", since: 2023, gp: 70, careerWins: 8, podiums: 29, poles: 7, fl: 5, titles: 0, bestFinish: "1st", bestGrid: "1st", blurb: "Ice-cool and methodical, Piastri has turned title contender in only his third season." },
+    STR: { nat: "Canada", flag: "🇨🇦", dob: "29 Oct 1998", pob: "Montreal, Canada", since: 2017, gp: 185, careerWins: 0, podiums: 3, poles: 1, fl: 0, titles: 0, bestFinish: "3rd", bestGrid: "1st", blurb: "A wet-weather specialist whose best days flash genuine front-running pace." },
+    ALO: { nat: "Spain", flag: "🇪🇸", dob: "29 Jul 1981", pob: "Oviedo, Spain", since: 2001, gp: 415, careerWins: 32, podiums: 106, poles: 22, fl: 26, titles: 2, bestFinish: "1st", bestGrid: "1st", blurb: "Two-time champion and the grid's elder statesman — still as cunning and quick as drivers half his age." },
+    GAS: { nat: "France", flag: "🇫🇷", dob: "07 Feb 1996", pob: "Rouen, France", since: 2017, gp: 170, careerWins: 1, podiums: 5, poles: 0, fl: 3, titles: 0, bestFinish: "1st", bestGrid: "2nd", blurb: "Alpine's leader and a proven race-winner who thrives when the strategy gets chaotic." },
+    COL: { nat: "Argentina", flag: "🇦🇷", dob: "27 May 2003", pob: "Pilar, Argentina", since: 2024, gp: 42, careerWins: 0, podiums: 0, poles: 0, fl: 0, titles: 0, bestFinish: "8th", bestGrid: "6th", blurb: "Argentina's first full-time driver in two decades; aggressive and improving by the round." },
+    ALB: { nat: "Thailand", flag: "🇹🇭", dob: "23 Mar 1996", pob: "London, England", since: 2019, gp: 130, careerWins: 0, podiums: 2, poles: 0, fl: 1, titles: 0, bestFinish: "3rd", bestGrid: "4th", blurb: "Williams' cornerstone — extracting results the car has no business delivering." },
+    SAI: { nat: "Spain", flag: "🇪🇸", dob: "01 Sep 1994", pob: "Madrid, Spain", since: 2015, gp: 220, careerWins: 4, podiums: 27, poles: 6, fl: 3, titles: 0, bestFinish: "1st", bestGrid: "1st", blurb: "A relentless racer and shrewd tactician who brings race-winning pedigree to Grove." },
+    LAW: { nat: "New Zealand", flag: "🇳🇿", dob: "11 Feb 2002", pob: "Hastings, New Zealand", since: 2023, gp: 45, careerWins: 0, podiums: 0, poles: 0, fl: 1, titles: 0, bestFinish: "6th", bestGrid: "5th", blurb: "Combative and confident, Lawson has fought his way to a full-time Racing Bulls seat." },
+    LIN: { nat: "United Kingdom", flag: "🇬🇧", dob: "08 Aug 2007", pob: "London, England", since: 2026, gp: 10, careerWins: 0, podiums: 0, poles: 0, fl: 0, titles: 0, bestFinish: "9th", bestGrid: "8th", blurb: "The grid's youngest driver, fast-tracked from the Red Bull junior programme as a teenage rookie." },
+    HUL: { nat: "Germany", flag: "🇩🇪", dob: "19 Aug 1987", pob: "Emmerich, Germany", since: 2010, gp: 230, careerWins: 0, podiums: 1, poles: 1, fl: 2, titles: 0, bestFinish: "3rd", bestGrid: "1st", blurb: "The midfield's master craftsman, anchoring the works Audi project in its debut season." },
+    BOR: { nat: "Brazil", flag: "🇧🇷", dob: "14 Oct 2004", pob: "São Paulo, Brazil", since: 2025, gp: 33, careerWins: 0, podiums: 0, poles: 0, fl: 0, titles: 0, bestFinish: "7th", bestGrid: "6th", blurb: "A reigning junior champion bringing real pedigree to Audi's young line-up." },
+    OCO: { nat: "France", flag: "🇫🇷", dob: "17 Sep 1996", pob: "Évreux, France", since: 2016, gp: 175, careerWins: 1, podiums: 4, poles: 0, fl: 1, titles: 0, bestFinish: "1st", bestGrid: "2nd", blurb: "A tenacious wheel-to-wheel racer and a Grand Prix winner who raced for Haas until late 2026." },
+    BEA: { nat: "United Kingdom", flag: "🇬🇧", dob: "08 May 2005", pob: "Chelmsford, England", since: 2024, gp: 35, careerWins: 0, podiums: 0, poles: 0, fl: 0, titles: 0, bestFinish: "7th", bestGrid: "5th", blurb: "Composed beyond his years, Bearman impressed on debut and now races full-time for Haas." },
+    CAM: { nat: "Brazil", flag: "🇧🇷", dob: "05 May 2005", pob: "Recife, Brazil", since: 2026, gp: 4, careerWins: 0, podiums: 0, poles: 0, fl: 0, titles: 0, bestFinish: "", bestGrid: "", blurb: "A Formula 2 graduate who took over Ocon's Haas seat late in 2026 and starts his first full season in 2027." },
+    TSU: { nat: "Japan", flag: "🇯🇵", dob: "11 May 2000", pob: "Sagamihara, Japan", since: 2021, gp: 114, careerWins: 0, podiums: 0, poles: 0, fl: 1, titles: 0, bestFinish: "4th", bestGrid: "3rd", blurb: "Red Bull's reserve, called back to Racing Bulls for part of 2026." },
+    PER: { nat: "Mexico", flag: "🇲🇽", dob: "26 Jan 1990", pob: "Guadalajara, Mexico", since: 2011, gp: 295, careerWins: 6, podiums: 39, poles: 3, fl: 11, titles: 0, bestFinish: "1st", bestGrid: "1st", blurb: "The tyre-whisperer — Pérez brings race-winning experience to Cadillac's all-new works effort." },
+    BOT: { nat: "Finland", flag: "🇫🇮", dob: "28 Aug 1989", pob: "Nastola, Finland", since: 2013, gp: 250, careerWins: 10, podiums: 67, poles: 20, fl: 19, titles: 0, bestFinish: "1st", bestGrid: "1st", blurb: "Ten-time race winner and a relentless qualifier, lending Cadillac hard-earned big-team know-how." },
   };
   const TEAM_INFO = {
-    RBR: { full: "Oracle Red Bull Racing", base: "Milton Keynes, United Kingdom", chief: "Laurent Mekies", techChief: "Pierre Waché", chassis: "RB22", power: "Red Bull Ford", firstEntry: 1997, titles: 6, careerWins: 124, poles: 103, fl: 96, bestFinish: "1st", blurb: "The benchmark constructor of the ground-effect era, built around aerodynamic excellence and a ruthless race operation." },
-    FER: { full: "Scuderia Ferrari HP", base: "Maranello, Italy", chief: "Frédéric Vasseur", techChief: "Loïc Serra", chassis: "SF-26", power: "Ferrari", firstEntry: 1950, titles: 16, careerWins: 248, poles: 254, fl: 263, bestFinish: "1st", blurb: "The only team to have contested every season of the world championship — F1's most storied and scrutinised name." },
-    MER: { full: "Mercedes-AMG Petronas F1 Team", base: "Brackley, United Kingdom", chief: "Toto Wolff", techChief: "James Allison", chassis: "W17", power: "Mercedes", firstEntry: 1970, titles: 8, careerWins: 129, poles: 142, fl: 105, bestFinish: "1st", blurb: "The dominant force of the hybrid era, now rebuilding around a youthful line-up and a new technical cycle." },
-    MCL: { full: "McLaren Formula 1 Team", base: "Woking, United Kingdom", chief: "Andrea Stella", techChief: "Rob Marshall", chassis: "MCL40", power: "Mercedes", firstEntry: 1966, titles: 9, careerWins: 196, poles: 165, fl: 175, bestFinish: "1st", blurb: "Reborn as the team to beat — a relentless development curve has turned McLaren back into champions." },
-    AST: { full: "Aston Martin Aramco F1 Team", base: "Silverstone, United Kingdom", chief: "Andy Cowell", techChief: "Adrian Newey", chassis: "AMR26", power: "Honda", firstEntry: 2021, titles: 0, careerWins: 0, poles: 1, fl: 3, bestFinish: "2nd", blurb: "A heavily-invested project pairing a new Honda works deal with the most decorated designer in the sport." },
-    ALP: { full: "BWT Alpine F1 Team", base: "Enstone, United Kingdom", chief: "Steve Nielsen", techChief: "David Sanchez", chassis: "A526", power: "Mercedes", firstEntry: 1986, titles: 2, careerWins: 35, poles: 20, fl: 16, bestFinish: "1st", blurb: "The Enstone squad — title-winners in a former life — now a Mercedes customer chasing a midfield revival." },
-    WIL: { full: "Atlassian Williams Racing", base: "Grove, United Kingdom", chief: "James Vowles", techChief: "Pat Fry", chassis: "FW48", power: "Mercedes", firstEntry: 1978, titles: 9, careerWins: 114, poles: 128, fl: 133, bestFinish: "1st", blurb: "A nine-time champions' name on a determined climb back toward the front under James Vowles." },
-    RB: { full: "Visa Cash App Racing Bulls", base: "Faenza, Italy", chief: "Alan Permane", techChief: "Tim Goss", chassis: "VCARB 03", power: "Red Bull Ford", firstEntry: 2006, titles: 0, careerWins: 1, poles: 1, fl: 2, bestFinish: "1st", blurb: "Red Bull's sister team and proving ground, sharpening the next generation of talent in the midfield." },
-    AUD: { full: "Audi F1 Team", base: "Hinwil, Switzerland", chief: "Jonathan Wheatley", techChief: "James Key", chassis: "A26", power: "Audi", firstEntry: 1993, titles: 0, careerWins: 1, poles: 1, fl: 5, bestFinish: "1st", blurb: "The Sauber operation transformed into a full Audi works entry — a long-game project arriving in force for 2026." },
-    HAS: { full: "MoneyGram Haas F1 Team", base: "Kannapolis, United States", chief: "Ayao Komatsu", techChief: "Andrea De Zordo", chassis: "VF-26", power: "Ferrari", firstEntry: 2016, titles: 0, careerWins: 0, poles: 1, fl: 2, bestFinish: "4th", blurb: "The grid's leanest operation, punching above its budget with Ferrari power and a young driver pairing." },
-    CAD: { full: "Cadillac F1 Team", base: "Fishers, Indiana, United States", chief: "Graeme Lowdon", techChief: "Nick Chester", chassis: "C26", power: "Ferrari", firstEntry: 2026, titles: 0, careerWins: 0, poles: 0, fl: 0, bestFinish: "12th", blurb: "Formula 1's newest works team — General Motors' American entry, debuting with a veteran driver line-up." },
+    RBR: { full: "Oracle Red Bull Racing", base: "Milton Keynes, United Kingdom", chief: "Laurent Mekies", techChief: "Pierre Waché", chassis: "RB23", power: "Red Bull Ford", firstEntry: 1997, titles: 6, careerWins: 135, poles: 115, podiums: 248, bestFinish: "1st", blurb: "The benchmark constructor of the ground-effect era, built around aerodynamic excellence and a ruthless race operation." },
+    FER: { full: "Scuderia Ferrari HP", base: "Maranello, Italy", chief: "Benedetto Vigna (interim)", techChief: "Loïc Serra, Enrico Gualtieri", chassis: "SF-27", power: "Ferrari", firstEntry: 1950, titles: 16, careerWins: 251, poles: 255, podiums: 651, bestFinish: "1st", blurb: "The only team to have contested every season of the world championship — F1's most storied and scrutinised name." },
+    MER: { full: "Mercedes-AMG Petronas F1 Team", base: "Brackley, United Kingdom", chief: "Toto Wolff", techChief: "James Allison", chassis: "", power: "Mercedes", firstEntry: 1970, titles: 9, careerWins: 135, poles: 149, podiums: 222, bestFinish: "1st", blurb: "The 2026 constructors’ champions, with thirteen wins and a youthful line-up led by title winner Kimi Antonelli." },
+    MCL: { full: "McLaren Mastercard F1 Team", base: "Woking, United Kingdom", chief: "Andrea Stella", techChief: "Peter Prodromou, Neil Houldey", chassis: "MCL41", power: "Mercedes", firstEntry: 1966, titles: 10, careerWins: 206, poles: 181, podiums: 455, bestFinish: "1st", blurb: "Ten constructors’ titles and a settled line-up of Lando Norris and Oscar Piastri." },
+    AST: { full: "Aston Martin Aramco F1 Team", base: "Silverstone, United Kingdom", chief: "Jonathan Wheatley", techChief: "Enrico Cardile", chassis: "AMR27", power: "Honda", firstEntry: 2018, titles: 0, careerWins: 1, poles: 1, podiums: 12, bestFinish: "1st", blurb: "A works Honda team with Adrian Newey as managing technical partner and Jonathan Wheatley now in charge." },
+    ALP: { full: "Gucci Racing Alpine F1 Team", base: "Enstone, United Kingdom", chief: "Steve Nielsen (managing director)", techChief: "David Sanchez", chassis: "A527", power: "Mercedes", firstEntry: 1986, titles: 2, careerWins: 21, poles: 21, podiums: 60, bestFinish: "1st", blurb: "The Enstone squad, title winners as Renault, now running Mercedes power and coming off sixth in 2026." },
+    WIL: { full: "Atlassian Williams F1 Team", base: "Grove, United Kingdom", chief: "James Vowles", techChief: "Pat Fry", chassis: "FW50", power: "Mercedes", firstEntry: 1978, titles: 9, careerWins: 114, poles: 128, podiums: 245, bestFinish: "1st", blurb: "A nine-time champions' name on a determined climb back toward the front under James Vowles." },
+    RB: { full: "Visa Cash App Racing Bulls F1 Team", base: "Faenza, Italy", chief: "Alan Permane", techChief: "Tim Goss", chassis: "VCARB 04", power: "Red Bull Ford", firstEntry: 1985, titles: 0, careerWins: 2, poles: 1, podiums: 6, bestFinish: "1st", blurb: "Red Bull's sister team and proving ground, sharpening the next generation of talent in the midfield." },
+    AUD: { full: "Audi Revolut F1 Team", base: "Hinwil, Switzerland", chief: "Mattia Binotto", techChief: "James Key", chassis: "", power: "Audi", firstEntry: 2026, titles: 0, careerWins: 0, poles: 0, podiums: 0, bestFinish: "8th", blurb: "The former Sauber team, racing as Audi since 2026 with its own power unit." },
+    HAS: { full: "TGR Haas F1 Team", base: "Kannapolis, United States", chief: "Ayao Komatsu", techChief: "Andrea De Zordo", chassis: "", power: "Ferrari", firstEntry: 2016, titles: 0, careerWins: 0, poles: 1, podiums: 0, bestFinish: "4th", blurb: "The grid’s leanest operation, pairing Oliver Bearman with Formula 2 graduate Rafael Câmara on Ferrari power." },
+    CAD: { full: "Cadillac Formula 1 Team", base: "Silverstone, United Kingdom", chief: "Marcin Budkowski", techChief: "Nick Chester", chassis: "", power: "Ferrari", firstEntry: 2026, titles: 0, careerWins: 0, poles: 0, podiums: 0, bestFinish: "13th", blurb: "General Motors’ American entry, into its second season with Sergio Pérez and Valtteri Bottas." },
   };
 
   // Merge live season numbers (data.standings / data.constructors) over the
@@ -185,7 +198,10 @@
     const standMap = new Map(standingList.map((s) => [s.code, s]));
     const driverForm = data.driverForm || {};
     const formRounds = Array.isArray(data.formRounds) ? data.formRounds : [];
-    const driverProfiles = Object.fromEntries(driverList.map((d) => {
+    // Drivers who scored but have left the grid keep a profile without joining a team's line-up.
+    const listed = new Set(driverList.map((d) => d.code));
+    const departed = Object.values(data.byCode || {}).filter((d) => d?.code && !listed.has(d.code) && standMap.has(d.code));
+    const driverProfiles = Object.fromEntries([...driverList, ...departed].map((d) => {
       const s = standMap.get(d.code) || {};
       return [d.code, {
         ...d,
@@ -220,6 +236,9 @@
     errors: [],
     drivers,
     byCode,
+    gridSeason,
+    formerDrivers,
+    seasonNumbers,
     timing: [],
     standings: [],
     constructors,

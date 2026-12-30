@@ -1,11 +1,11 @@
 /* ==========================================================================
    Apexline — Base layer
-   Element defaults + a few brand utility classes built on the tokens.
+   Element defaults built on the tokens. Shared components live in ui.css.
    ========================================================================== */
 
 *, *::before, *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; background: var(--bg-app); }
 
 body {
   margin: 0;
@@ -14,60 +14,29 @@ body {
   font-family: var(--font-sans);
   font-size: var(--text-md);
   line-height: var(--lh-normal);
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
+
+button, input, select, textarea { font-family: inherit; font-variant-numeric: inherit; }
 
 ::selection { background: var(--accent-quiet); color: var(--text-strong); }
 
 a { color: var(--text-link); text-decoration: none; }
 a:hover { text-decoration: underline; }
 
-/* Tabular numerals wherever numbers matter */
+:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
 .tnum { font-variant-numeric: tabular-nums; }
 
-/* Custom scrollbars (cockpit) */
-* { scrollbar-width: thin; scrollbar-color: var(--ink-600) transparent; }
-::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb {
-  background: var(--ink-600);
-  border-radius: var(--radius-pill);
-  border: 2px solid transparent;
-  background-clip: content-box;
-}
-::-webkit-scrollbar-thumb:hover { background: var(--ink-500); background-clip: content-box; }
+* { scrollbar-width: thin; scrollbar-color: var(--bg-5) transparent; }
 
-/* ---- Type utilities ---- */
-.pw-display { font-family: var(--font-display); font-weight: var(--fw-bold); letter-spacing: var(--tracking-tight); }
-.pw-mono    { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-.pw-eyebrow {
-  font-family: var(--font-sans);
-  font-size: var(--text-2xs);
-  font-weight: var(--fw-semibold);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-caps);
-  color: var(--text-tertiary);
-}
+.pw-mono { font-variant-numeric: tabular-nums; }
 
-/* ---- Pit-lane grid texture (behind hero / empty areas) ---- */
-.pw-grid-texture {
-  background-image:
-    linear-gradient(var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size: 32px 32px;
-  background-position: center;
-}
-
-/* ---- Live pulse dot ---- */
 .pw-live-dot {
   display: inline-block;
-  width: 7px; height: 7px;
+  width: 8px; height: 8px;
   border-radius: var(--radius-pill);
   background: var(--live);
-  box-shadow: 0 0 8px var(--live-glow);
-  animation: pw-pulse-live 1.4s var(--ease-in-out) infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .pw-live-dot { animation: none; }
 }

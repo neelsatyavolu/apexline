@@ -1,40 +1,32 @@
-/* Apexline Schedule & Calendar. window.PW.Schedule */
+/* Apexline Schedule. window.PW.Schedule
+   Opening a weekend goes to its recap in Weekend. */
 (function () {
-  const NS = window.PitWallDesignSystem_698fe6;
-  const { Card, Badge, Icon, Countdown, Button, DriverTag, FlagStatus } = NS;
-  const D = window.PW_DATA;
-
-  const STYLE_ID = "pw-sched-styles";
+  const { Card, Btn, Clock, Circuit, Facts, Dot, Live, Empty, surname } = window.PW.ui;
   const SETTINGS_STORAGE_KEY = "pw-settings";
   const REMINDER_LEAD_MS = 5 * 60 * 1000;
-  if (!document.getElementById(STYLE_ID)) {
-    const el = document.createElement("style");
-    el.id = STYLE_ID;
+
+  const STYLE_ID = "pw-sched-styles";
+  {
+    let el = document.getElementById(STYLE_ID);
+    if (!el) { el = document.createElement("style"); el.id = STYLE_ID; document.head.appendChild(el); }
     el.textContent = `
-    .sched { display: grid; grid-template-columns: 1fr 340px; gap: var(--space-9); align-items: start; }
-    .sched__list { display: flex; flex-direction: column; gap: var(--space-6); }
-    .race { display: grid; grid-template-columns: 64px 1fr auto; gap: var(--space-8); align-items: center; padding: var(--space-8); border-radius: var(--radius-md); background: var(--surface-card); border: 1px solid var(--border-subtle); transition: var(--tr-surface); cursor: pointer; }
-    .race:hover { background: var(--surface-hover); border-color: var(--border-default); }
-    .race[data-selected="true"] { border-color: var(--accent-border); box-shadow: var(--glow-accent); }
-    .race[data-live="true"] { border-color: var(--accent-border); }
-    .race[data-done="true"] { opacity: 0.66; }
-    .race__rnd { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: var(--radius-sm); background: var(--bg-sunken); border: 1px solid var(--border-subtle); }
-    .race__rndn { font-family: var(--font-display); font-weight: 600; font-size: var(--text-2xl); color: var(--text-strong); line-height: 1; }
-    .race__rndl { font-size: 9px; color: var(--text-tertiary); letter-spacing: 0.01em; }
-    .race__name { font-family: var(--font-display); font-weight: 600; font-size: var(--text-xl); color: var(--text-primary); letter-spacing: -0.01em; }
-    .race__meta { display: flex; align-items: center; gap: var(--space-5); margin-top: 3px; color: var(--text-tertiary); font-size: var(--text-sm); }
-    .race__right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-    .race__date { font-family: var(--font-mono); font-weight: 600; font-size: var(--text-lg); color: var(--text-primary); }
-    .sessrow { display: flex; align-items: center; justify-content: space-between; padding: var(--space-6) var(--space-7); border-radius: var(--radius-sm); }
-    .sessrow:hover { background: var(--surface-hover); }
-    .sessrow[data-live="true"] { background: var(--accent-quiet); }
-    .sessrow__k { display: flex; align-items: center; gap: var(--space-6); }
-    .sessrow__day { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-tertiary); width: 28px; }
-    .sessrow__name { font-weight: 500; color: var(--text-primary); font-size: var(--text-md); }
-    .sessrow__t { font-family: var(--font-mono); font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
-    .tz { display: flex; align-items: center; gap: var(--space-5); font-size: var(--text-xs); color: var(--text-tertiary); }
+    .sched__hero { padding: 28px; }
+    .sched__top { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(240px, 0.8fr); align-items: center; gap: 36px; }
+    .sched__season { position: relative; margin-top: 30px; }
+    .sched__season .ax-rail { margin: 0 0 12px; }
+    .sched__season em { position: absolute; top: -3px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--surface-card); box-shadow: inset 0 0 0 2px var(--text-3); }
+    .sched__season em[data-done="true"] { background: var(--text-1); box-shadow: none; }
+    .sched__ends { display: flex; justify-content: space-between; }
+    .sched__group h2 { margin-bottom: 12px; font-size: 16px; }
+    .sched__tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); gap: 12px; }
+    .sched__tiles.is-done { grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); }
+    .race { appearance: none; -webkit-appearance: none; display: block; min-width: 0; padding: 14px 16px; border: 0; border-radius: 14px; background: var(--surface-card); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: var(--tr-control); }
+    .race:hover { background: var(--surface-raised); }
+    :root[data-mode="light"] .race:hover { background: var(--surface-hover); }
+    .race__map { display: grid; place-items: center; height: 112px; }
+    .is-done .race__map { height: 84px; }
+    @media (max-width: 1240px) { .sched__top { gap: 24px; grid-template-columns: auto minmax(0, 1fr) 216px; } }
     `;
-    document.head.appendChild(el);
   }
 
   function readNotificationPrefs() {
@@ -62,16 +54,66 @@
       || null;
   }
 
+  function shortName(race) {
+    return String(race.name || "").replace(/\s*Grand Prix$/i, "") || "Race";
+  }
+
+  function RaceTile({ race, D, hasReminder, onOpen }) {
+    const isDone = race.status === "done";
+    const winner = D.byCode[race.winner];
+    return (
+      <button type="button" className="race" data-status={race.status} onClick={() => onOpen(race)}>
+        <span className="ax-row ax-cap" style={{ justifyContent: "space-between" }}><span>{race.rnd}</span>{race.status === "live" ? <Live /> : <span>{race.date}</span>}</span>
+        <span className="race__map">
+          <Circuit race={race} width={isDone ? 110 : 150} height={isDone ? 64 : 88} pad={4} strokeWidth={isDone ? 1.6 : 2} stroke={isDone ? "var(--text-3)" : "var(--text-1)"} />
+        </span>
+        <span className="ax-ell">
+          <b>{shortName(race)}</b>
+          {isDone && race.winner
+            ? <small>{winner && <span style={{ marginRight: 6 }}><Dot color={winner.color} /></span>}{surname(winner?.name) || race.winner} won</small>
+            : <small>{hasReminder ? "Reminder on" : race.loc || race.circuit}</small>}
+        </span>
+      </button>
+    );
+  }
+
+  function SeasonLine({ races, done }) {
+    const at = (index) => races.length > 1 ? (index / (races.length - 1)) * 100 : 0;
+    const next = races.findIndex((race) => race.status !== "done");
+    const now = next < 0 ? 100 : at(next);
+    const month = (race) => race?.startsAt ? new Date(race.startsAt).toLocaleDateString(undefined, { month: "long" }) : "";
+    return (
+      <div className="sched__season">
+        <div className="ax-rail">
+          <span style={{ width: now + "%" }} />
+          {races.map((race, index) => index === next ? null : <em key={race.rnd || index} data-done={race.status === "done"} title={race.name} style={{ left: at(index) + "%" }} />)}
+          <i style={{ left: now + "%" }} />
+        </div>
+        <div className="sched__ends ax-cap"><span>{month(races[0])}</span><span>{done} of {races.length} rounds done</span><span>{month(races[races.length - 1])}</span></div>
+      </div>
+    );
+  }
+
+  // Once every round is done, whoever leads each table has won it.
+  function seasonFacts(D, lastRace) {
+    return [
+      ["Drivers’ champion", D.byCode[D.standings[0]?.code]?.name],
+      ["Constructors’ champion", D.constructors[0]?.name],
+      ["Last race won by", lastRace.winner && (D.byCode[lastRace.winner]?.name || lastRace.winner)],
+    ].filter(([, value]) => value);
+  }
+
   function Schedule({ onNavigate } = {}) {
-    const { data: D, dataSource } = window.PW.usePitWall();
-    const liveRound = D.schedule.find((r) => r.status === "live") || D.schedule.find((r) => r.status === "upcoming") || D.schedule[0] || {};
-    const [selectedRound, setSelectedRound] = React.useState(liveRound.rnd);
+    const { data: D, refreshData } = window.PW.usePitWall();
+    const selectedRace = D.schedule.find((r) => r.status === "live") || D.schedule.find((r) => r.status === "upcoming") || D.schedule[D.schedule.length - 1] || {};
     const [reminders, setReminders] = React.useState([]);
-    const selectedRace = D.schedule.find((r) => r.rnd === selectedRound) || liveRound;
+    const [reminderNote, setReminderNote] = React.useState("");
     const selectedSessions = selectedRace.sessions || [];
-    const nextSession = selectedSessions.find((s) => s.status === "live") || selectedSessions.find((s) => s.status === "upcoming") || selectedSessions[0];
+    const nextSession = selectedSessions.find((s) => s.status === "live") || selectedSessions.find((s) => s.status === "upcoming") || null;
     const countdownTo = nextSession?.startsAt || selectedRace.startsAt;
-    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Local";
+    const isSeasonOver = D.schedule.length > 0 && D.schedule.every((race) => race.status === "done");
+    const upcoming = D.schedule.filter((race) => race.status !== "done" && race !== selectedRace);
+    const done = D.schedule.filter((race) => race.status === "done");
 
     function toggleReminder(round) {
       const race = D.schedule.find((item) => item.rnd === round) || selectedRace;
@@ -80,7 +122,11 @@
         setReminders((current) => current.filter((r) => r !== round));
         return;
       }
-      if (!readNotificationPrefs().lightsOut) return;
+      if (!readNotificationPrefs().lightsOut) {
+        setReminderNote("Turn on lights out reminders in Settings first.");
+        return;
+      }
+      setReminderNote("");
       const notifications = window.pitwall?.notifications;
       if (!notifications?.schedule) return;
       const targetSession = reminderSessionForRace(race);
@@ -106,63 +152,39 @@
       if (onNavigate) onNavigate("weekend");
     }
 
+    if (!D.schedule.length) {
+      return <Card><Empty center title="The calendar hasn’t loaded" actions={<Btn icon="refresh" onClick={() => refreshData({ forceRefresh: true })}>Try again</Btn>}>Check your connection, then try again.</Empty></Card>;
+    }
+
+    const tile = (race) => <RaceTile key={race.rnd || race.name} race={race} D={D} hasReminder={reminders.includes(race.rnd)} onOpen={openWeekendRecap} />;
     return (
-      <div className="sched">
-        <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
-            <h2 style={{ fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 22, margin: 0, color: "var(--text-strong)" }}>{D.seasonSummary.season} Calendar</h2>
-            <span style={{ color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", fontSize: 12 }}>Round {D.seasonSummary.round || "—"} of {D.seasonSummary.totalRounds || D.schedule.length || "—"}</span>
-            <div style={{ marginLeft: "auto" }}>
-              <Button variant={reminders.includes(selectedRound) ? "quiet" : "secondary"} size="sm" onClick={() => toggleReminder(selectedRound)} iconLeft={<Icon name="bell" size={14} />}>
-                {reminders.includes(selectedRound) ? "Reminder on" : "Remind me"}
-              </Button>
-            </div>
-          </div>
-          <div className="sched__list">
-            {D.schedule.length ? D.schedule.map((r) => (
-              <div className="race" key={r.rnd} data-live={r.status === "live"} data-done={r.status === "done"} data-selected={selectedRound === r.rnd} onClick={() => openWeekendRecap(r)}>
-                <div className="race__rnd"><span className="race__rndn">{r.rnd}</span><span className="race__rndl">Round</span></div>
-                <div>
-                  <div className="race__name">{r.name}</div>
-                  <div className="race__meta"><Icon name="pin" size={13} /> {r.circuit} · {r.loc}</div>
-                </div>
-                <div className="race__right">
-                  {reminders.includes(r.rnd) && <Badge tone="accent">REMINDER</Badge>}
-                  {r.status === "live" ? <Badge tone="live">RACE LIVE</Badge>
-                    : r.status === "done" ? <Badge tone="neutral">Won · {r.winner}</Badge>
-                    : <span className="race__date">{r.date}</span>}
-                  {r.status !== "done" && <span style={{ fontSize: 11, color: "var(--text-tertiary)", fontFamily: "var(--font-mono)" }}>{r.date} · local time</span>}
-                </div>
+      <div className="ax-col" style={{ gap: 28 }}>
+        <section className="ax-card sched__hero">
+          <div className="sched__top">
+            <Circuit race={selectedRace} width={270} height={200} pad={10} strokeWidth={3} dot={7} />
+            <div style={{ gridColumn: 2 }}>
+              <h2 className="ax-title">{isSeasonOver ? `The ${D.seasonSummary.season} season is over` : selectedRace.name}</h2>
+              <p className="ax-dim" style={{ margin: "8px 0 24px" }}>{isSeasonOver ? `It ended with the ${selectedRace.name}.` : `Round ${selectedRace.rnd || "–"}. ${selectedRace.circuit || selectedRace.loc || ""}`}</p>
+              {!isSeasonOver && (nextSession?.status === "live" ? <Live>{nextSession.kind} live now</Live> : countdownTo && (
+                <React.Fragment>
+                  <p className="ax-cap" style={{ marginBottom: 6 }}>{nextSession?.kind || "Race"} starts in</p>
+                  <Clock small to={countdownTo} />
+                </React.Fragment>
+              ))}
+              <div className="ax-row" style={{ gap: 8, marginTop: 22 }}>
+                {!isSeasonOver && nextSession?.status !== "live" && <Btn icon={reminders.includes(selectedRace.rnd) ? "check" : "bell"} aria-pressed={reminders.includes(selectedRace.rnd)} onClick={() => toggleReminder(selectedRace.rnd)}>{reminders.includes(selectedRace.rnd) ? "Reminder on" : "Remind me"}</Btn>}
+                <Btn kind="ghost" iconRight="chevronRight" onClick={() => openWeekendRecap(selectedRace)}>Open weekend</Btn>
               </div>
-            )) : <div className="race"><div /><div><div className="race__name">Live calendar unavailable</div><div className="race__meta">{dataSource}</div></div></div>}
+              {reminderNote && <p className="ax-cap" role="status" style={{ marginTop: 8 }}>{reminderNote}</p>}
+            </div>
+            {isSeasonOver && seasonFacts(D, selectedRace).length ? <Facts rows={seasonFacts(D, selectedRace)} /> : selectedRace.sessions?.length
+              ? <Facts rows={selectedRace.sessions.map((s) => [s.kind, s.status === "live" ? <Live key="live" /> : s.status === "done" ? <span className="ax-cap" key="done">Done</span> : [s.day && s.day.charAt(0) + s.day.slice(1).toLowerCase(), s.time].filter(Boolean).join(" ")])} />
+              : <p className="ax-cap">Session times aren’t out yet.</p>}
           </div>
-        </div>
-
-        {/* Right rail: next session + weekend schedule */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-9)" }}>
-          <Card title={selectedRace.status === "done" ? "Completed round" : "Next session"} subtitle={[selectedRace.name, nextSession?.kind].filter(Boolean).join(" · ")} aside={selectedRace.status === "live" ? <FlagStatus status="green" label="Live" /> : <Badge tone="outline">R{selectedRace.rnd || "—"}</Badge>}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 14, alignItems: "flex-start" }}>
-              {selectedRace.status === "done" ? <Badge tone="neutral">Completed</Badge> : countdownTo ? <Countdown to={countdownTo} size="sm" /> : <Badge tone="outline">{dataSource}</Badge>}
-              <div className="tz"><Icon name="timer" size={13} /> {selectedRace.date || "Date pending"} · {timeZone}</div>
-            </div>
-          </Card>
-
-          <Card title="Race weekend" subtitle={(selectedRace.loc || "Selected round") + " · your timezone"} padding="tight">
-            <div style={{ display: "flex", flexDirection: "column" }}>
-              {selectedRace.sessions?.length ? selectedRace.sessions.map((s) => (
-                <div className="sessrow" key={s.kind} data-live={s.status === "live"}>
-                  <div className="sessrow__k">
-                    <span className="sessrow__day">{s.day}</span>
-                    <span className="sessrow__name">{s.kind}</span>
-                    {s.status === "live" && <Badge tone="live">LIVE</Badge>}
-                    {s.status === "done" && <Icon name="check" size={14} />}
-                  </div>
-                  <span className="sessrow__t">{s.time}</span>
-                </div>
-              )) : <div className="sessrow"><span className="sessrow__name">Session times unavailable</span><span className="sessrow__t">—</span></div>}
-            </div>
-          </Card>
-        </div>
+          <SeasonLine races={D.schedule} done={done.length} />
+        </section>
+        {upcoming.length > 0 && <div className="sched__group"><h2>Coming up</h2><div className="sched__tiles">{upcoming.map(tile)}</div></div>}
+        {done.length > 0 && <div className="sched__group"><h2>Done</h2><div className="sched__tiles is-done">{done.map(tile)}</div></div>}
       </div>
     );
   }

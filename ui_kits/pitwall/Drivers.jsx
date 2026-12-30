@@ -1,96 +1,152 @@
-/* Apexline Drivers — selectable driver profiles, F1-site style. window.PW.Drivers */
+/* Apexline Drivers. window.PW.Drivers */
 (function () {
-  const NS = window.PitWallDesignSystem_698fe6;
-  const { Card, Badge, Icon, SegmentedControl, Avatar, Button, StatTile } = NS;
+  const { Card, Seg, TopControls, Btn, Dot, Portrait, Figure, TeamLogo, Stats, Facts, Empty, Skeleton, lastSeasonOf, surname } = window.PW.ui;
 
-  const STYLE_ID = "pw-drivers-styles";
-  if (!document.getElementById(STYLE_ID)) {
-    const el = document.createElement("style");
-    el.id = STYLE_ID;
+  const STYLE_ID = "pw-dv-styles";
+  {
+    let el = document.getElementById(STYLE_ID);
+    if (!el) { el = document.createElement("style"); el.id = STYLE_ID; document.head.appendChild(el); }
     el.textContent = `
-    .dv { display: grid; grid-template-columns: 320px 1fr; gap: var(--space-9); align-items: start; }
-
-    /* Roster rail */
-    .dv-rail { display: flex; flex-direction: column; gap: var(--space-6); position: sticky; top: 0; }
-    .dv-rail__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-5); }
-    .dv-rail__list { display: flex; flex-direction: column; gap: 2px; max-height: calc(100vh - 230px); overflow-y: auto; margin: 0 calc(var(--space-6) * -1); padding: 0 var(--space-6); }
-    .dv-row { display: grid; grid-template-columns: 26px 34px 1fr auto; align-items: center; gap: var(--space-6); padding: var(--space-5) var(--space-6); border-radius: var(--radius-sm); cursor: pointer; border: 1px solid transparent; position: relative; transition: background var(--dur-fast) var(--ease-standard); }
-    .dv-row:hover { background: var(--surface-hover); }
-    .dv-row[data-active="true"] { background: var(--surface-raised); border-color: var(--border-default); }
-    .dv-row[data-active="true"]::before { content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px; border-radius: var(--radius-pill); background: var(--_c); }
-    .dv-row__pos { font-family: var(--font-display); font-weight: 600; font-size: var(--text-md); color: var(--text-tertiary); text-align: center; }
-    .dv-row__name { font-weight: 600; color: var(--text-primary); font-size: var(--text-sm); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .dv-row__team { font-size: var(--text-2xs); color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .dv-row__pts { font-family: var(--font-mono); font-weight: 600; font-size: var(--text-sm); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-
-    /* Detail */
-    .dv-detail { display: flex; flex-direction: column; gap: var(--space-9); min-width: 0; }
-    .dv-hero { position: relative; overflow: hidden; border-radius: var(--radius-lg); border: 1px solid var(--border-default); background: var(--bg-sunken); min-height: 256px; display: flex; }
-    .dv-hero__wash { position: absolute; inset: 0; background: linear-gradient(105deg, color-mix(in srgb, var(--_c) 42%, transparent), transparent 62%); }
-    .dv-hero__num { position: absolute; right: 230px; top: 50%; transform: translateY(-50%); font-family: var(--font-display); font-weight: 600; font-size: 230px; line-height: 0.8; color: color-mix(in srgb, var(--_c) 26%, transparent); letter-spacing: -0.04em; pointer-events: none; user-select: none; }
-    .dv-hero__body { position: relative; z-index: 2; padding: var(--space-9) var(--space-10); display: flex; flex-direction: column; justify-content: center; gap: var(--space-6); flex: 1; max-width: 60%; }
-    .dv-hero__crumb { display: flex; align-items: center; gap: var(--space-5); }
-    .dv-hero__code { font-family: var(--font-mono); font-weight: 600; font-size: var(--text-sm); letter-spacing: 0.12em; color: var(--_c); }
-    .dv-hero__name { font-family: var(--font-display); font-weight: 600; font-size: clamp(34px, 4vw, 52px); line-height: 0.98; color: var(--text-strong); letter-spacing: -0.01em; }
-    .dv-hero__name small { display: block; font-size: 0.42em; font-weight: 600; letter-spacing: 0.02em; color: var(--text-tertiary); margin-top: 6px; }
-    .dv-hero__team { display: inline-flex; align-items: center; gap: var(--space-5); }
-    .dv-hero__teamlogo { height: 22px; width: auto; }
-    .dv-hero__teamname { font-weight: 600; color: var(--text-secondary); font-size: var(--text-md); }
-    .dv-hero__img { position: absolute; right: 0; bottom: 0; height: 100%; width: 280px; z-index: 1; object-fit: cover; object-position: top center; -webkit-mask-image: linear-gradient(90deg, transparent, #000 24%); mask-image: linear-gradient(90deg, transparent, #000 24%); filter: saturate(1.05); }
-    .dv-hero__fav { position: absolute; top: var(--space-7); right: var(--space-7); z-index: 3; }
-
-    .dv-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-6); }
-    .dv-cols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-9); align-items: start; }
-
-    .dv-form { display: flex; flex-direction: column; gap: 2px; }
-    .dv-form__row { display: grid; grid-template-columns: 54px 1fr 44px; align-items: center; gap: var(--space-6); padding: var(--space-5) var(--space-4); border-radius: var(--radius-xs); }
-    .dv-form__row:hover { background: var(--surface-hover); }
-    .dv-form__rnd { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--text-tertiary); }
-    .dv-form__gp { font-size: var(--text-sm); color: var(--text-secondary); }
-    .dv-form__pos { justify-self: end; min-width: 32px; height: 32px; padding: 0 8px; border-radius: var(--radius-sm); display: inline-grid; place-items: center; font-family: var(--font-mono); font-weight: 600; font-size: var(--text-sm); }
-    .dv-form__empty { padding: var(--space-8); color: var(--text-tertiary); font-size: var(--text-sm); text-align: center; }
-
-    .dv-info { display: flex; flex-direction: column; }
-    .dv-info__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); padding: var(--space-6) 0; border-top: 1px solid var(--border-subtle); }
-    .dv-info__row:first-child { border-top: 0; }
-    .dv-info__k { font-size: var(--text-sm); color: var(--text-tertiary); }
-    .dv-info__v { font-size: var(--text-sm); font-weight: 600; color: var(--text-primary); }
-    .dv-blurb { font-size: var(--text-md); line-height: 1.55; color: var(--text-secondary); max-width: 62ch; text-wrap: pretty; }
-    .dv-empty { padding: var(--space-10); color: var(--text-tertiary); font-size: var(--text-sm); text-align: center; }
+    .dv-rail .ax-item { min-height: 46px; padding: 4px 10px; }
+    .dv-rail .ax-med { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dv-rail__n { width: 18px; flex: none; }
+    .dv-top { display: grid; grid-template-columns: minmax(0, 1fr) 270px; }
+    .dv-hero { display: flex; flex-direction: column; flex: 1; padding: 32px; }
+    .dv-hero h2 { font-size: 46px; letter-spacing: -0.035em; line-height: 1.02; }
+    .dv-photo { display: flex; align-items: flex-end; justify-content: center; min-height: 660px; padding: 0; overflow: hidden; }
+    .dv-photo__none { align-self: center; font-size: 120px; font-weight: 600; letter-spacing: -0.05em; color: var(--text-3); }
+    .ax-split > .ax-col > .dv-top { flex: 1; } .ax-split > .ax-col > .dv-cols { flex: none; }
+    .dv-cols { display: grid; grid-template-columns: 1fr 1.3fr; }
+    .dv-teams { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .dv-team { padding: 18px 18px 0; overflow: hidden; }
+    .dv-team h2 { font-size: 16px; }
+    .dv-team__pair { display: grid; grid-template-columns: 1fr 1fr; margin-top: 16px; }
+    .dv-team__pair button { appearance: none; -webkit-appearance: none; display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 0; padding: 0; border: 0; border-radius: 10px 10px 0 0; background: none; color: inherit; font: inherit; line-height: 1.35; cursor: pointer; }
+    .dv-team__pair button:hover { background: var(--surface-raised); }
+    .dv-compare { display: flex; flex-direction: column; justify-content: center; align-self: stretch; min-height: 352px; padding: 28px; }
+    .dv-compare h2 { font-size: 22px; letter-spacing: -0.02em; line-height: 1.2; }
+    @media (max-width: 1240px) { .dv-teams { grid-template-columns: repeat(3, minmax(0, 1fr)); } .dv-top { grid-template-columns: minmax(0, 1fr) 240px; } .dv-hero h2 { font-size: 40px; } .dv-rail .ax-item { gap: 8px; padding: 4px 8px; } .dv-rail__n { width: 16px; } }
     `;
-    document.head.appendChild(el);
   }
 
-  // medal / points / out-of-points coloring for a finishing position
-  function posStyle(p) {
-    if (p === "NC" || p == null) return { background: "var(--surface-sunken, var(--bg-sunken))", color: "var(--text-tertiary)" };
-    const n = Number(p);
-    if (n === 1) return { background: "color-mix(in srgb, #e7c66b 22%, transparent)", color: "#f0d98a" };
-    if (n <= 3) return { background: "color-mix(in srgb, #c8d2dc 18%, transparent)", color: "#d9e2ea" };
-    if (n <= 10) return { background: "var(--accent-quiet)", color: "var(--text-accent)" };
-    return { background: "var(--bg-sunken)", color: "var(--text-tertiary)" };
+  function shown(value) {
+    return value == null || value === "" ? "–" : value;
   }
 
-  function Drivers() {
+  // Finishing positions along a line; the latest is filled.
+  function FormLine({ places, labels }) {
+    const values = places.map((place) => Number(place)).map((place) => Number.isFinite(place) && place > 0 ? place : null);
+    const worst = Math.max(11, ...values.filter(Boolean));
+    const last = places.length - 1;
+    const x = (index) => last ? 6 + (index * 88) / last : 50;
+    const y = (place) => 12 + ((place - 1) * 76) / (worst - 1);
+    const line = values.map((place, index) => (place ? [x(index), y(place)] : null)).filter(Boolean);
+    return (
+      <div className="ax-form" role="img" aria-label={"Finishing positions: " + places.map(shown).join(", ")}>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d={line.length > 1 ? "M" + line.map((point) => point.join(" ")).join("L") : ""} fill="none" stroke="var(--line-3)" strokeWidth="2" vectorEffect="non-scaling-stroke" /></svg>
+        {places.map((place, index) => (
+          <React.Fragment key={labels[index] + index}>
+            <span data-last={index === last ? "true" : undefined} style={{ left: x(index) + "%", top: y(values[index] || worst) * 1.36 }}>{shown(place)}</span>
+            <small style={{ left: x(index) + "%" }}>{labels[index]}</small>
+          </React.Fragment>
+        ))}
+      </div>
+    );
+  }
+
+  function DriverRail({ rows, selected, onSelect }) {
+    return (
+      <section className="ax-card ax-rail-list dv-rail" aria-label="Drivers">
+        {rows.map((row) => (
+          <button type="button" className="ax-item" key={row.code} data-on={row.code === selected} aria-current={row.code === selected ? "true" : undefined} onClick={() => onSelect(row.code)}>
+            <span className="ax-cap dv-rail__n">{row.lead}</span>
+            <Portrait code={row.code} driver={row} size={28} />
+            <span className="ax-med">{row.name}</span>
+            <span className="ax-cap">{row.seasonPts}</span>
+          </button>
+        ))}
+      </section>
+    );
+  }
+
+  function TeamsGrid({ D, profiles, onSelect, onCompare }) {
+    return (
+      <div className="ax-grid dv-teams">
+        {D.constructors.map((team) => (
+          <section className="ax-card dv-team" key={team.abbr}>
+            <header className="ax-row" style={{ gap: 10 }}><TeamLogo team={team} size={30} /><h2>{team.name}</h2><span className="ax-cap ax-end">{team.pts}</span></header>
+            <div className="dv-team__pair">
+              {Object.values(profiles).filter((driver) => driver.abbr === team.abbr).slice(0, 2).map((driver) => (
+                <button type="button" key={driver.code} onClick={() => onSelect(driver.code)}>
+                  <span><span className="ax-med">{surname(driver.name)}</span><br /><span className="ax-cap">{driver.num}, {driver.seasonPts || 0} pts</span></span>
+                  <Figure code={driver.code} height={250} />
+                </button>
+              ))}
+            </div>
+          </section>
+        ))}
+        <section className="ax-card dv-compare">
+          <h2>Put two side by side</h2>
+          <p className="ax-dim" style={{ margin: "8px 0 20px" }}>Pace, tyres and racecraft from any session.</p>
+          <div><Btn kind="primary" onClick={onCompare}>Compare drivers</Btn></div>
+        </section>
+      </div>
+    );
+  }
+
+  function DriverDetail({ driver: d, rounds, isFormLoading, lastSeason, isFollowed, onFollow }) {
+    const names = (d.name || d.code).split(" ");
+    const recent = rounds.slice(-6);
+    const places = (d.form || []).slice(-recent.length);
+    const hasForm = recent.length > 0 && places.some((place) => place != null && place !== "");
+    return (
+      <div className="ax-col">
+        <div className="ax-grid is-even dv-top">
+          <div className="ax-col">
+            <section className="ax-card dv-hero">
+              <h2>{names[0]}<br />{names.slice(1).join(" ")}</h2>
+              <p className="ax-row ax-dim" style={{ gap: 9, marginTop: 14 }}><Dot color={d.color} />{d.team}{d.num ? `, number ${d.num}` : ""}</p>
+              {d.blurb && <p className="ax-dim" style={{ maxWidth: "44ch", marginTop: 14 }}>{d.blurb}</p>}
+              <div style={{ marginTop: "auto", paddingTop: 22 }}>
+                <Btn icon="star" className={isFollowed ? "ax-followed" : ""} aria-pressed={isFollowed} onClick={onFollow}>{isFollowed ? "Following" : "Follow"}</Btn>
+              </div>
+            </section>
+            <Card><Stats items={[
+              { label: lastSeason ? `${lastSeason} finish` : "Championship", value: d.seasonPos ? "P" + d.seasonPos : "" },
+              { label: "Points", value: d.seasonPts },
+              { label: "Wins", value: d.seasonWins },
+              { label: "In F1 since", value: d.since },
+            ]} /></Card>
+            <Card title="Recent form" sub="Finishing position">
+              {hasForm
+                ? <FormLine places={places} labels={recent.map((round) => String(round.gp || "").replace(/\s*(GP|Grand Prix)$/i, "") || "R" + round.rnd)} />
+                : isFormLoading ? <Skeleton height={120} /> : <Empty>Results show here after the first race.</Empty>}
+            </Card>
+          </div>
+          <section className="ax-card dv-photo">{d.remoteImage ? <Figure code={d.code} height={640} /> : <span className="dv-photo__none">{d.num}</span>}</section>
+        </div>
+        <div className="ax-grid is-even dv-cols">
+          <Card title="Personal"><Facts rows={[["Nationality", d.nat], ["Born", d.dob], ["Birthplace", d.pob], ["Car number", d.num]]} /></Card>
+          <Card title="Career" sub="Every season"><Stats items={[
+            { label: "Grands prix", value: d.gp }, { label: "Wins", value: d.careerWins }, { label: "Podiums", value: d.podiums }, { label: "Poles", value: d.poles },
+            { label: "Fastest laps", value: d.fl }, { label: "World titles", value: d.titles }, { label: "Best finish", value: d.bestFinish }, { label: "Best grid", value: d.bestGrid },
+          ]} /></Card>
+        </div>
+      </div>
+    );
+  }
+
+  function Drivers({ onNavigate = () => {} }) {
     const { data: D, profile, updateProfile } = window.PW.usePitWall();
     const profiles = D.driverProfiles || {};
-    const order = D.standings && D.standings.length
-      ? D.standings.map((s) => s.code).filter((c) => profiles[c])
-      : Object.keys(profiles);
+    const ranked = (D.standings || []).map((row) => row.code).filter((code) => profiles[code]);
+    const order = ranked.concat(Object.keys(profiles).filter((code) => !ranked.includes(code)));
     const [sort, setSort] = React.useState("champ");
     const [sel, setSel] = React.useState(() => {
       const focus = localStorage.getItem("pw-search-focus");
       if (focus) localStorage.removeItem("pw-search-focus");
       return focus && profiles[focus] ? focus : order[0];
     });
-
-    const list = React.useMemo(() => {
-      const rows = order.map((code, i) => ({ ...profiles[code], champPos: i + 1 }));
-      if (sort === "number") return [...rows].sort((a, b) => a.num - b.num);
-      if (sort === "team") return [...rows].sort((a, b) => (a.team || "").localeCompare(b.team || "") || a.champPos - b.champPos);
-      return rows;
-    }, [sort, order, profiles]);
-
     const base = profiles[sel] || profiles[order[0]] || {};
     const [careers, setCareers] = React.useState({});
     React.useEffect(() => {
@@ -104,133 +160,31 @@
     }, []);
     // Live all-time stats from Jolpica replace the bundled reference once loaded.
     const d = careers[base.code] ? { ...base, ...careers[base.code] } : base;
+    if (!d.code) return <Card><Empty center title="No drivers yet">The grid loads with the live data.</Empty></Card>;
 
-    if (!d.code) {
-      return <div className="dv-empty">Driver roster is waiting for live data.</div>;
-    }
+    const rows = order.map((code, index) => ({ ...profiles[code], champPos: profiles[code].seasonPos || index + 1 }));
+    const railRows = sort === "number"
+      ? [...rows].sort((a, b) => a.num - b.num).map((row) => ({ ...row, lead: row.num }))
+      : rows.map((row) => ({ ...row, lead: row.champPos }));
+    const followed = profile.favoriteDrivers || [];
+    const isFollowed = followed.includes(d.code);
 
-    const favSet = new Set(profile.favoriteDrivers || []);
-    const isFav = favSet.has(d.code);
-    const rounds = D.formRounds || [];
-    const form = d.form || [];
-    const hasRecentForm = rounds.length > 0 && form.some((value) => value != null && value !== "");
-    const nameParts = (d.name || "").split(" ");
-    const career = [
-      { label: "Grands prix", value: d.gp },
-      { label: "Career wins", value: d.careerWins },
-      { label: "Podiums", value: d.podiums },
-      { label: "Pole positions", value: d.poles },
-      { label: "Fastest laps", value: d.fl },
-      { label: "World titles", value: d.titles },
-      { label: "Highest finish", value: d.bestFinish, display: true },
-      { label: "Highest grid", value: d.bestGrid, display: true },
-    ];
-
-    function toggleFav() {
-      const next = isFav ? (profile.favoriteDrivers || []).filter((c) => c !== d.code) : [...(profile.favoriteDrivers || []), d.code];
-      updateProfile({ favoriteDrivers: next });
+    function select(code) {
+      setSel(code);
+      if (sort === "team") setSort("champ");
+      document.querySelector(".pw-body")?.scrollTo(0, 0);
     }
 
     return (
       <div className="dv">
-        {/* Roster rail */}
-        <div className="dv-rail">
-          <div className="dv-rail__head">
-            <Badge tone="outline">{order.length} drivers</Badge>
-            <SegmentedControl value={sort} onChange={setSort} size="sm" options={[
-              { value: "champ", label: "Points" },
-              { value: "number", label: "No." },
-              { value: "team", label: "Team" },
-            ]} />
+        <TopControls><Seg label="Sort by" value={sort} onChange={setSort} options={[{ value: "champ", label: "Points" }, { value: "number", label: "Number" }, { value: "team", label: "Team" }]} /></TopControls>
+        {sort === "team" ? <TeamsGrid D={D} profiles={profiles} onSelect={select} onCompare={() => onNavigate("analytics")} /> : (
+          <div className="ax-grid ax-split">
+            <DriverRail rows={railRows} selected={d.code} onSelect={select} />
+            <DriverDetail driver={d} rounds={D.formRounds || []} lastSeason={lastSeasonOf(D)} isFormLoading={Boolean(D.enrichmentPending)} isFollowed={isFollowed}
+              onFollow={() => updateProfile({ favoriteDrivers: isFollowed ? followed.filter((code) => code !== d.code) : [...followed, d.code] })} />
           </div>
-          <Card padding="tight">
-            <div className="dv-rail__list">
-              {list.map((row) => (
-                <div className="dv-row" key={row.code} data-active={row.code === sel} style={{ "--_c": row.color }} onClick={() => setSel(row.code)}>
-                  <span className="dv-row__pos">{row.champPos}</span>
-                  <Avatar initials={row.code} src={row.remoteImage || row.image} ring={row.color} size="sm" />
-                  <span style={{ minWidth: 0 }}>
-                    <div className="dv-row__name">{row.name}</div>
-                    <div className="dv-row__team">{row.team}</div>
-                  </span>
-                  <span className="dv-row__pts">{row.seasonPts}</span>
-                </div>
-              ))}
-            </div>
-          </Card>
-        </div>
-
-        {/* Detail */}
-        <div className="dv-detail">
-          <div className="dv-hero" style={{ "--_c": d.color }}>
-            <div className="dv-hero__wash" />
-            <div className="dv-hero__num">{d.num}</div>
-            <div className="dv-hero__body">
-              <div className="dv-hero__crumb">
-                <span className="dv-hero__code">{d.code}</span>
-                <Badge tone="outline">{d.nat}</Badge>
-                {d.seasonPos && <Badge tone="accent">P{d.seasonPos}</Badge>}
-              </div>
-              <div className="dv-hero__name">{nameParts[0]}<small style={{ fontSize: "0.62em", color: "var(--text-strong)" }}>{nameParts.slice(1).join(" ")}</small></div>
-              <div className="dv-hero__team">
-                {d.teamLogo && <img className="dv-hero__teamlogo" src={d.teamLogo} alt="" />}
-                <span className="dv-hero__teamname">{d.team}</span>
-              </div>
-            </div>
-            {d.remoteImage && <img className="dv-hero__img" src={d.remoteImage} alt={d.name} />}
-            <div className="dv-hero__fav">
-              <Button variant={isFav ? "primary" : "secondary"} size="sm" onClick={toggleFav} iconLeft={<Icon name="star" size={14} />}>{isFav ? "Following" : "Follow"}</Button>
-            </div>
-          </div>
-
-          <p className="dv-blurb">{d.blurb}</p>
-
-          {/* Season strip */}
-          <div className="dv-grid">
-            <StatTile label="Championship" value={d.seasonPos ? "P" + d.seasonPos : "—"} display accent />
-            <StatTile label="Points 2026" value={d.seasonPts} />
-            <StatTile label="Wins 2026" value={d.seasonWins} />
-            <StatTile label="In F1 since" value={d.since} display />
-          </div>
-
-          {/* Career */}
-          <Card title="Career statistics" subtitle="All-time across every championship season">
-            <div className="dv-grid">
-              {career.map((c) => (
-                <StatTile key={c.label} label={c.label} value={c.value} display={c.display} />
-              ))}
-            </div>
-          </Card>
-
-          <div className="dv-cols">
-            {/* Recent form */}
-            <Card title="Recent form" subtitle="Last five rounds · finishing position">
-              <div className="dv-form">
-                {hasRecentForm ? rounds.map((r, i) => {
-                  const p = form[i];
-                  return (
-                    <div className="dv-form__row" key={r.rnd}>
-                      <span className="dv-form__rnd">R{r.rnd}</span>
-                      <span className="dv-form__gp">{r.gp} <span style={{ color: "var(--text-tertiary)" }}>· {r.loc}</span></span>
-                      <span className="dv-form__pos" style={posStyle(p)}>{p == null ? "—" : p}</span>
-                    </div>
-                  );
-                }) : <div className="dv-form__empty">Waiting for completed race results.</div>}
-              </div>
-            </Card>
-
-            {/* Personal */}
-            <Card title="Personal" subtitle="Driver details">
-              <div className="dv-info">
-                <div className="dv-info__row"><span className="dv-info__k">Nationality</span><span className="dv-info__v">{d.nat}</span></div>
-                <div className="dv-info__row"><span className="dv-info__k">Date of birth</span><span className="dv-info__v">{d.dob}</span></div>
-                <div className="dv-info__row"><span className="dv-info__k">Place of birth</span><span className="dv-info__v">{d.pob}</span></div>
-                <div className="dv-info__row"><span className="dv-info__k">Car number</span><span className="dv-info__v" style={{ fontFamily: "var(--font-mono)" }}>{d.num}</span></div>
-                <div className="dv-info__row"><span className="dv-info__k">Team</span><span className="dv-info__v">{d.team}</span></div>
-              </div>
-            </Card>
-          </div>
-        </div>
+        )}
       </div>
     );
   }

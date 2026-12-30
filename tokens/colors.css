@@ -1,142 +1,179 @@
 /* ==========================================================================
    Apexline — Color tokens  (canonical)
-   Dark-first "race-engineer cockpit". A raw blue-black ladder + semantic
-   aliases. Components consume the SEMANTIC names; the raw ladders
-   (--bg-N, --text-N, --ink-N) exist for specimens and fine control.
+   Near-neutral graphite planes in two modes. theme.js sets data-mode
+   ("dark" | "light") and data-highlight on <html>. Components consume the
+   SEMANTIC names. The highlight (--accent) is rare by design: live now, the dot
+   on the line, keyboard focus and the driver you follow. See DESIGN.md.
    ========================================================================== */
 
 :root {
-  /* ====== RAW: cool blue-black surface ladder ====== */
-  --bg-0: #08090c;   /* app void / deepest */
-  --bg-1: #0b0d12;   /* base content bg */
-  --bg-2: #13161d;   /* default card */
-  --bg-3: #1d222d;   /* raised card / header */
-  --bg-4: #242a36;   /* hover surface */
-  --bg-5: #2e3441;   /* active / pressed */
+  color-scheme: dark;
 
-  /* ====== RAW: neutral ink ramp (charcoal -> white) ====== */
-  --ink-950: #08090c;
-  --ink-900: #0b0d12;
-  --ink-850: #0e1117;
-  --ink-800: #13161d;
-  --ink-700: #1d222d;
-  --ink-600: #2c3340;
-  --ink-500: #3a4252;
-  --ink-400: #596173;
-  --ink-300: #6f7889;
-  --ink-200: #9aa2b3;
-  --ink-100: #c4cad6;
-  --ink-050: #e7eaf1;
-  --white:   #f6f8fc;
+  /* ====== Planes ====== */
+  --bg-0: #0f0f11;   /* window */
+  --bg-1: #0f0f11;
+  --bg-2: #18181b;   /* card */
+  --bg-3: #222226;   /* well, control */
+  --bg-4: #2a2a2f;   /* hover */
+  --bg-5: #313137;   /* pressed */
+  --tile: #2e2e34;   /* behind driver portraits */
 
-  /* ====== RAW: text ladder ====== */
-  --text-1: #f4f6fb;
-  --text-2: #aeb6c6;
-  --text-3: #7c8597;
-  --text-4: #565e6f;
+  /* ====== Ink ====== */
+  --text-1: #f4f4f5;
+  --text-2: #b9b9c1;
+  --text-3: #93939d;
+  --text-4: #6d6d77;
 
-  /* ====== RAW: blue ramp ====== */
-  --blue-50:  #e9f1ff;
-  --blue-100: #cfe1ff;
-  --blue-200: #a6c6ff;
-  --blue-300: #74a4ff;
-  --blue-400: #4d92ff;
-  --blue-500: #2d7bff;   /* primary */
-  --blue-600: #1f63db;
-  --blue-700: #194fb0;
-  --blue-900: #0e2a63;
+  /* ====== Hairlines ====== */
+  --line-1: rgba(255, 255, 255, 0.075);
+  --line-2: rgba(255, 255, 255, 0.12);
+  --line-3: rgba(255, 255, 255, 0.2);
 
+  /* ====== Highlight ====== */
+  --accent: #ff5cad;
+
+  /* ====== State: only beside words or on timing data ====== */
+  --success: #45cf8d;
+  --warning: #f0b94a;
+  --danger:  #ff7272;
+  --info:    #7fb2ff;
+  --t-fastest:  #bd93ff;   /* session best  */
+  --t-personal: #45cf8d;   /* personal best */
+  --t-slower:   #f5cb3d;   /* off the pace  */
+  --t-pit:      #7fd3f7;   /* in pit / out lap */
+
+  /* ====== Tyre compounds ====== */
+  --tyre-soft:   #ff5252;
+  --tyre-medium: #f5cb3d;
+  --tyre-hard:   #e9e9ee;
+  --tyre-inter:  #4cc76c;
+  --tyre-wet:    #5b9bff;
+
+  --surface-overlay: #232327;
+  --surface-overlay-control: #313137;
+  --scrim: rgba(8, 8, 10, 0.66);
+  --logo-filter: none;      /* team logos ship in white */
+}
+
+:root[data-mode="light"] {
+  color-scheme: light;
+
+  --bg-0: #f2f2f4;
+  --bg-1: #f2f2f4;
+  --bg-2: #ffffff;
+  --bg-3: #efeff2;
+  --bg-4: #e6e6ea;
+  --bg-5: #dcdce2;
+  --tile: #e3e3e8;
+
+  --text-1: #151518;
+  --text-2: #46464f;
+  --text-3: #65656f;
+  --text-4: #8b8b95;
+
+  --line-1: rgba(15, 15, 20, 0.09);
+  --line-2: rgba(15, 15, 20, 0.14);
+  --line-3: rgba(15, 15, 20, 0.22);
+
+  --accent: #c4176f;
+
+  --success: #127a48;
+  --warning: #8a5a00;
+  --danger:  #c42f35;
+  --info:    #1f63db;
+  --t-fastest:  #7440d6;
+  --t-personal: #127a48;
+  --t-slower:   #8a5a00;
+  --t-pit:      #0b6f95;
+
+  --tyre-soft:   #d92d2d;
+  --tyre-medium: #c99700;
+  --tyre-hard:   #8b8b95;
+  --tyre-inter:  #1d8a3d;
+  --tyre-wet:    #1f63db;
+
+  --surface-overlay: #ffffff;
+  --surface-overlay-control: #efeff2;
+  --scrim: rgba(20, 20, 26, 0.4);
+  --logo-filter: invert(1);
+}
+
+/* ====== Highlight choices (Settings, Appearance) ====== */
+:root { --highlight-magenta: #ff5cad; --highlight-blue: #4d92ff; --highlight-purple: #b98aff; --highlight-orange: #ff8f3d; }
+:root[data-mode="light"] { --highlight-magenta: #c4176f; --highlight-blue: #1f63db; --highlight-purple: #7440d6; --highlight-orange: #b4490c; }
+:root[data-highlight="blue"]   { --accent: var(--highlight-blue); }
+:root[data-highlight="purple"] { --accent: var(--highlight-purple); }
+:root[data-highlight="orange"] { --accent: var(--highlight-orange); }
+
+:root {
   /* ====== SEMANTIC: surfaces ====== */
   --bg-app:         var(--bg-0);
   --bg-base:        var(--bg-1);
-  --bg-sunken:      #0a0c11;          /* inputs, wells, recessed panels */
+  --bg-sunken:      var(--bg-3);
   --surface-card:   var(--bg-2);
   --surface-raised: var(--bg-3);
   --surface-hover:  var(--bg-4);
-  --surface-active: #2a3140;
-  --surface-overlay:#1b202a;          /* popovers/menus over blur */
-  --scrim:          rgba(5, 6, 9, 0.66);
+  --surface-active: var(--bg-5);
 
-  /* ====== SEMANTIC: borders / hairlines ====== */
-  --line-1: rgba(255, 255, 255, 0.06);
-  --line-2: rgba(255, 255, 255, 0.10);
-  --line-3: rgba(255, 255, 255, 0.16);
+  /* ====== SEMANTIC: borders ====== */
   --border-subtle:  var(--line-1);
   --border-default: var(--line-2);
   --border-strong:  var(--line-3);
-  --line-glow:      var(--accent-border);
 
   /* ====== SEMANTIC: text ====== */
   --text-primary:   var(--text-1);
   --text-secondary: var(--text-2);
   --text-tertiary:  var(--text-3);
-  --text-strong:    #ffffff;
-  --text-inverse:   #ffffff;          /* on accent / on light */
-  --text-disabled:  #444b59;
+  --text-strong:    var(--text-1);
+  --text-inverse:   var(--bg-0);
+  --text-disabled:  var(--text-4);
   --text-accent:    var(--accent);
-  --text-link:      var(--accent);
+  --text-link:      var(--text-1);
 
-  /* ====== SEMANTIC: signature accent (electric blue) ====== */
-  --primary:            var(--blue-500);
-  --primary-hover:      var(--blue-400);
-  --primary-press:      var(--blue-600);
-  --accent:             var(--blue-500);
-  --accent-hover:       var(--blue-400);
-  --accent-press:       var(--blue-600);
-  --accent-quiet:       rgba(45, 123, 255, 0.14);   /* soft tint / focus halo */
-  --accent-quiet-hover: rgba(45, 123, 255, 0.22);
-  --accent-soft:        rgba(45, 123, 255, 0.09);
-  --accent-border:      rgba(45, 123, 255, 0.40);
-  --blue-glow:          transparent; /* glows retired: depth comes from surface steps */
+  /* ====== SEMANTIC: primary action is ink, not the highlight ====== */
+  --primary:       var(--text-1);
+  --primary-hover: var(--text-1);
+  --primary-press: var(--text-2);
+
+  --accent-hover:       var(--accent);
+  --accent-press:       var(--accent);
+  --accent-quiet:       color-mix(in srgb, var(--accent) 14%, transparent);
+  --accent-quiet-hover: color-mix(in srgb, var(--accent) 22%, transparent);
+  --accent-soft:        color-mix(in srgb, var(--accent) 9%, transparent);
+  --accent-border:      color-mix(in srgb, var(--accent) 45%, transparent);
   --focus-ring:         var(--accent);
 
-  /* ====== Live / broadcast red ====== */
-  --live:      #ff3b3b;
-  --live-weak: rgba(255, 59, 59, 0.16);
-  --live-glow: transparent;
+  --live:      var(--accent);
+  --live-weak: var(--accent-quiet);
 
-  /* ====== Semantic status ====== */
-  --success:       #2bd07a;
-  --success-quiet: rgba(43, 208, 122, 0.15);
-  --warning:       #ffb020;
-  --warning-quiet: rgba(255, 176, 32, 0.15);
-  --danger:        #ff4d4d;
-  --danger-quiet:  rgba(255, 77, 77, 0.15);
-  --info:          #59b0ff;
-  --info-quiet:    rgba(89, 176, 255, 0.15);
-
-  /* ====== F1 timing convention ====== */
-  --t-fastest:  #b15cff;   /* session best (purple)  */
-  --t-personal: #2bd07a;   /* personal best (green)  */
-  --t-slower:   #ffd23d;   /* off the pace (yellow)  */
-  --t-pit:      #59d0ff;   /* in pit / out lap (cyan)*/
-  --t-fastest-quiet:  rgba(177, 92, 255, 0.16);
-  --t-personal-quiet: rgba(43, 208, 122, 0.16);
+  --success-quiet:    color-mix(in srgb, var(--success) 15%, transparent);
+  --warning-quiet:    color-mix(in srgb, var(--warning) 15%, transparent);
+  --danger-quiet:     color-mix(in srgb, var(--danger) 15%, transparent);
+  --info-quiet:       color-mix(in srgb, var(--info) 15%, transparent);
+  --t-fastest-quiet:  color-mix(in srgb, var(--t-fastest) 16%, transparent);
+  --t-personal-quiet: color-mix(in srgb, var(--t-personal) 16%, transparent);
 
   /* ====== Race-control flags ====== */
-  --flag-green:         #2bd07a;
-  --flag-yellow:        #ffd23d;
-  --flag-double-yellow: #ffb020;
-  --flag-red:           #ff3b3b;
-  --flag-sc:            #ffb020;
-  --flag-vsc:           #ffd23d;
-  --flag-blue:          #2d7bff;
-  --flag-chequered:     #f6f8fc;
+  --flag-green:         var(--success);
+  --flag-yellow:        var(--t-slower);
+  --flag-double-yellow: var(--warning);
+  --flag-red:           var(--danger);
+  --flag-sc:            var(--warning);
+  --flag-vsc:           var(--t-slower);
+  --flag-blue:          var(--info);
+  --flag-chequered:     var(--text-1);
 
-  /* ====== Tyre compounds ====== */
-  --tyre-soft:   #ff3a3a;
-  --tyre-medium: #ffd23d;
-  --tyre-hard:   #eef1f6;
-  --tyre-inter:  #43c463;
-  --tyre-wet:    #2d7bff;
+  /* ====== DRS / telemetry ====== */
+  --drs-open:   var(--success);
+  --drs-detect: var(--t-pit);
+  --throttle:   var(--success);
+  --brake:      var(--danger);
 
-  /* ====== DRS / telemetry overlay ====== */
-  --drs-open:   #2bd07a;
-  --drs-detect: #59d0ff;
-  --throttle:   #2bd07a;
-  --brake:      #ff3b3b;
-
-  /* ====== Decorative gradients (sparingly) ====== */
-  --grad-hero:   none; /* @kind other */
-  --grad-carbon: repeating-linear-gradient(45deg, rgba(255,255,255,0.016) 0 2px, transparent 2px 7px); /* @kind other */
+  /* ====== Raw neutrals still used by Live racing ====== */
+  --ink-600: var(--bg-5);
+  --ink-500: var(--text-4);
+  --ink-400: var(--text-4);
+  --ink-300: var(--text-3);
+  --ink-200: var(--text-2);
+  --ink-100: var(--text-2);
 }

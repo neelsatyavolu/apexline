@@ -4,19 +4,19 @@ const { pathToFileURL } = require("node:url");
 const { app, BrowserWindow } = require("electron");
 
 const root = path.resolve(__dirname, "..");
-const assetDir = path.join(root, "updates-site/public/assets");
+const assetDir = process.env.APEXLINE_SCREENSHOT_DIR || path.join(root, "updates-site/public/assets");
 app.on("window-all-closed", (event) => event.preventDefault());
 
 const screens = [
-  { id: "trackmap", title: "Track Map", crumb: "Circuit & live positions", file: "apexline-screen-track-map.png", wait: ".tm-screen" },
-  { id: "copilot", title: "AI Copilot", crumb: "Race intelligence", file: "apexline-screen-ai-copilot-next-weekend.png", wait: ".cop", after: "nextWeekend" },
-  { id: "analytics", title: "Analytics", crumb: "Monaco Race comparison", file: "apexline-screen-analytics-ant-ham-monaco.png", wait: ".an", after: "analytics" },
-  { id: "news", title: "News", crumb: "Live feed", file: "apexline-screen-news.png", wait: ".news2" },
-  { id: "drivers", title: "Drivers", crumb: "2026 grid", file: "apexline-screen-drivers.png", wait: ".dv" },
-  { id: "teams", title: "Teams", crumb: "Constructors", file: "apexline-screen-teams.png", wait: ".tm" },
-  { id: "schedule", title: "Schedule", crumb: "2026 Season", file: "apexline-screen-schedule.png", wait: ".sched" },
-  { id: "leaderboards", title: "Leaderboards", crumb: "2026 Championship", file: "apexline-screen-leaderboards.png", wait: ".lb" },
-  { id: "weekend", title: "Weekend", crumb: "Race weekend", file: "apexline-screen-weekend.png", wait: ".wk" },
+  { id: "trackmap", title: "Track map", file: "apexline-screen-track-map.png", wait: ".tm-screen" },
+  { id: "copilot", title: "Copilot", file: "apexline-screen-ai-copilot-next-weekend.png", wait: ".cop", after: "nextWeekend" },
+  { id: "analytics", title: "Analytics", file: "apexline-screen-analytics-ant-ham-monaco.png", wait: ".an", after: "analytics" },
+  { id: "news", title: "News", file: "apexline-screen-news.png", wait: ".news2" },
+  { id: "drivers", title: "Drivers", file: "apexline-screen-drivers.png", wait: ".pw-body__inner .ax-card, .pw-body__inner .lb" },
+  { id: "teams", title: "Teams", file: "apexline-screen-teams.png", wait: ".pw-body__inner .ax-card" },
+  { id: "schedule", title: "Schedule", file: "apexline-screen-schedule.png", wait: ".pw-body__inner .ax-card, .pw-body__inner .lb" },
+  { id: "leaderboards", title: "Leaderboards", file: "apexline-screen-leaderboards.png", wait: ".pw-body__inner .ax-card, .pw-body__inner .lb" },
+  { id: "weekend", title: "Weekend", file: "apexline-screen-weekend.png", wait: ".pw-body__inner .ax-card, .pw-body__inner .lb" },
 ];
 
 function fileUrl(...parts) {
@@ -208,6 +208,7 @@ function harnessHtml(screen) {
     "data",
     "sync",
     "trackmap-circuits",
+    "Kit",
     "DataProvider",
     "AppShell",
     "Dashboard",
@@ -228,15 +229,11 @@ function harnessHtml(screen) {
   <base href="${pathToFileURL(path.join(root, "dist/pitwall/index.html")).href}">
   <link rel="stylesheet" href="${fileUrl("styles.css")}">
   <style>
-    html, body, #root { margin: 0; width: 100%; height: 100%; background: #05070b; overflow: hidden; }
+    html, body, #root { margin: 0; width: 100%; height: 100%; background: var(--bg-app); overflow: hidden; }
     body { color-scheme: dark; }
     * { animation-duration: 0s !important; transition-duration: 0s !important; }
     .pw-app { grid-template-columns: 1fr !important; }
     .pw-side { display: none !important; }
-    .pw-top { height: 62px !important; padding: 0 30px !important; }
-    .pw-body__inner { padding: 30px 34px !important; }
-    .pw-top__search { min-width: 340px; }
-    .tm-hero__logo { height: 140px !important; width: 300px !important; object-fit: contain; }
     .pw-body { scrollbar-width: none; }
     .pw-body::-webkit-scrollbar { display: none; }
   </style>
@@ -247,7 +244,6 @@ function harnessHtml(screen) {
   <script src="${fileUrl("node_modules/react-dom/umd/react-dom.development.js")}"></script>
   <script src="${fileUrl("node_modules/hls.js/dist/hls.min.js")}"></script>
   <script src="${fileUrl("node_modules/shaka-player/dist/shaka-player.compiled.js")}"></script>
-  <script src="${fileUrl("_ds_bundle.js")}"></script>
   <script src="${fileUrl("dist/pitwall/theme.js")}"></script>
   <script src="${fileUrl("dist/pitwall/data.js")}"></script>
   <script>${fixtureScript()}</script>
@@ -260,7 +256,6 @@ function harnessHtml(screen) {
           active: "${screen.id}",
           onNavigate: function () {},
           title: ${JSON.stringify(screen.title)},
-          crumb: ${JSON.stringify(screen.crumb)},
         }, React.createElement(Screen))
       )
     );
@@ -287,7 +282,7 @@ async function waitFor(win, selector, timeout = 9000) {
 async function runAfter(win, mode) {
   if (mode === "nextWeekend") {
     await win.webContents.executeJavaScript(`
-      Array.from(document.querySelectorAll(".cop-tab")).find((el) => /Next weekend/i.test(el.textContent))?.click();
+      Array.from(document.querySelectorAll(".pw-top button, .cop button")).find((el) => /Next weekend/i.test(el.textContent))?.click();
     `, true);
     await new Promise((resolve) => setTimeout(resolve, 350));
     await win.webContents.executeJavaScript(`document.querySelector(".pw-body")?.scrollTo(0, 420);`, true);
@@ -297,9 +292,8 @@ async function runAfter(win, mode) {
   if (mode === "analytics") {
     await new Promise((resolve) => setTimeout(resolve, 700));
     await win.webContents.executeJavaScript(`
-      Array.from(document.querySelectorAll("button")).find((el) => /^Load$/.test(el.textContent.trim()))?.click();
+      Array.from(document.querySelectorAll("button")).find((el) => /^Load session$/.test(el.textContent.trim()))?.click();
     `, true);
-    await waitFor(win, ".compare__val", 6000);
     await new Promise((resolve) => setTimeout(resolve, 350));
   }
 }
@@ -327,7 +321,7 @@ async function capture(screen) {
     width: 1920,
     height: 1200,
     show: false,
-    backgroundColor: "#05070b",
+    backgroundColor: "#0f0f11",
     webPreferences: {
       contextIsolation: false,
       nodeIntegration: false,

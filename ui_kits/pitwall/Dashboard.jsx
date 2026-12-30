@@ -1,60 +1,46 @@
-/* Apexline Dashboard screen. window.PW.Dashboard */
+/* Apexline Dashboard. window.PW.Dashboard
+   The next session leads. Then the driver you follow, the news and the title race. */
 (function () {
-  const NS = window.PitWallDesignSystem_698fe6;
-  const { Card, Badge, Icon, Countdown, StatTile, DriverTag, GapDelta, Button, Avatar } = NS;
-  const D = window.PW_DATA;
+  const {
+    Btn, Card, Portrait, Figure, Who, TeamLogo, Move, Stats, Flag, Live, Line, sessionProgress, Clock, Circuit,
+    Empty, SkeletonRows, WeatherStats, surname, lastSeasonOf, Icon, openStory,
+  } = window.PW.ui;
 
   const STYLE_ID = "pw-dash-styles";
-  if (!document.getElementById(STYLE_ID)) {
-    const el = document.createElement("style");
-    el.id = STYLE_ID;
+  {
+    const el = document.getElementById(STYLE_ID) || document.head.appendChild(Object.assign(document.createElement("style"), { id: STYLE_ID }));
     el.textContent = `
-    .dash { display: flex; flex-direction: column; gap: var(--space-10); }
-    .dash__grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: var(--space-9); align-items: start; }
-    .dash__col { display: flex; flex-direction: column; gap: var(--space-9); min-width: 0; }
-
-    /* Hero next-race */
-    .hero { position: relative; overflow: hidden; border-radius: var(--radius-lg); border: 1px solid var(--border-default); background: var(--surface-card); padding: var(--space-10); }
-    .hero__eyebrow { display: flex; align-items: center; gap: var(--space-6); font-size: var(--text-2xs); font-weight: 600; letter-spacing: var(--tracking-caps); color: var(--text-tertiary); }
-    .hero__round { color: var(--accent); }
-    .hero__name { font-family: var(--font-display); font-weight: 600; font-size: var(--text-5xl); letter-spacing: -0.02em; line-height: 1; margin: var(--space-6) 0 var(--space-5); color: var(--text-strong); }
-    .hero__circuit { display: flex; align-items: center; gap: var(--space-5); color: var(--text-secondary); font-size: var(--text-md); }
-    .hero__cd { margin-top: var(--space-10); display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-9); flex-wrap: wrap; }
-    .hero__sessions { display: flex; gap: var(--space-4); }
-    .sess { display: flex; flex-direction: column; gap: 3px; padding: var(--space-5) var(--space-7); border-radius: var(--radius-sm); background: var(--surface-raised); border: 1px solid var(--border-subtle); min-width: 62px; }
-    .sess[data-live="true"] { border-color: var(--accent-border); background: var(--accent-quiet); }
-    .sess[data-done="true"] { opacity: 0.5; }
-    .sess__k { font-size: var(--text-2xs); color: var(--text-tertiary); letter-spacing: 0.01em; }
-    .sess__t { font-family: var(--font-mono); font-size: var(--text-md); font-weight: 600; color: var(--text-primary); }
-
-    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-7); }
-
-    .stand { display: flex; flex-direction: column; }
-    .stand__row { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: var(--space-7); padding: var(--space-5) var(--space-7); border-radius: var(--radius-sm); }
-    .stand__row:hover { background: var(--surface-hover); }
-    .stand__pts { font-family: var(--font-mono); font-weight: 600; font-size: var(--text-md); color: var(--text-primary); font-variant-numeric: tabular-nums; }
-    .stand__delta { width: 30px; text-align: right; }
-
-    .weather { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-6); }
-    .wx { display: flex; align-items: center; gap: var(--space-6); padding: var(--space-6); border-radius: var(--radius-sm); background: var(--surface-raised); border: 1px solid var(--border-subtle); }
-    .wx__icon { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-sm); background: var(--bg-sunken); color: var(--text-tertiary); flex: none; }
-    .wx__v { font-family: var(--font-mono); font-weight: 600; font-size: var(--text-lg); color: var(--text-primary); }
-    .wx__l { font-size: var(--text-2xs); color: var(--text-tertiary); letter-spacing: 0.01em; }
-
-    .news { display: flex; flex-direction: column; gap: 1px; }
-    .news__item { display: flex; gap: var(--space-7); padding: var(--space-7); border-radius: var(--radius-sm); cursor: pointer; }
-    .news__item:hover { background: var(--surface-hover); }
-    .news__body { min-width: 0; }
-    .news__meta { display: flex; align-items: center; gap: var(--space-5); margin-bottom: 4px; }
-    .news__src { font-size: var(--text-2xs); color: var(--text-tertiary); }
-    .news__title { font-size: var(--text-md); font-weight: 600; color: var(--text-primary); line-height: 1.32; text-wrap: pretty; }
-    .fav { display: flex; align-items: center; gap: var(--space-7); padding: var(--space-6) var(--space-7); border-radius: var(--radius-sm); background: var(--surface-raised); border: 1px solid var(--border-subtle); }
-    .fav__last { margin-left: auto; text-align: right; }
-    .fav__pos { font-family: var(--font-display); font-weight: 600; font-size: var(--text-2xl); color: var(--text-strong); line-height: 1; }
-    .fav__lbl { font-size: var(--text-2xs); color: var(--text-tertiary); letter-spacing: 0.01em; }
-    .empty-live { padding: var(--space-8); color: var(--text-tertiary); font-size: var(--text-sm); text-align: center; }
+    .dash { grid-template-columns: minmax(0, 1fr) 380px; }
+    .dash__col { grid-template-rows: auto; }
+    .hero { padding: 28px 28px 24px; }
+    .hero__top { display: flex; align-items: flex-start; gap: 24px; }
+    .hero__copy { flex: 1 1 290px; min-width: 0; }
+    .hero__meta { margin-top: 8px !important; color: var(--text-2); }
+    .hero__label { margin: 34px 0 8px !important; }
+    .hero__actions { display: flex; gap: 8px; margin-top: 26px; }
+    .hero__line { margin-top: 30px; }
+    .hero--figure { padding: 0 24px 0 28px; overflow: hidden; }
+    .hero--figure .hero__top { align-items: flex-end; }
+    .hero--figure .hero__copy { align-self: stretch; display: flex; flex-direction: column; padding: 28px 0; }
+    .hero--figure .hero__actions { margin-top: auto; padding-top: 22px; }
+    .hero__lap { font-size: 44px; font-weight: 600; letter-spacing: -0.035em; line-height: 1; }
+    .hero__lap small { margin-left: 7px; font-size: 18px; font-weight: 400; letter-spacing: 0; color: var(--text-3); }
+    .you { padding: 0 28px 0 12px; overflow: hidden; }
+    .you__row { display: flex; align-items: flex-end; gap: 20px; }
+    .you__body { flex: 1; min-width: 0; align-self: center; padding: 24px 0; }
+    .you__name { font-size: 28px; letter-spacing: -0.02em; line-height: 1.15; }
+    .you__form { display: flex; align-items: center; gap: 14px; margin-top: 22px; }
+    .picks { padding: 24px 28px 0; overflow: hidden; }
+    .picks__grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 20px; }
+    .picks__driver { appearance: none; -webkit-appearance: none; display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; padding: 0; border: 0; border-radius: 10px 10px 0 0; background: none; color: inherit; font: inherit; font-weight: 500; cursor: pointer; }
+    .picks__driver:hover { background: var(--surface-raised); }
+    .dash__col:last-child > .ax-card:has(> .ax-list) { flex: 1 1 auto; display: flex; flex-direction: column; }
+    .dash__col:last-child > .ax-card:has(> .ax-list) ~ .ax-card:not(:has(> .ax-list)) { flex: none; }
+    .dash__col:last-child .ax-list { flex: 1; display: flex; flex-direction: column; }
+    .dash__col:last-child .ax-list > * { flex: 1; }
+    .dash__when { white-space: nowrap; }
+    @media (max-width: 1240px) { .dash { grid-template-columns: minmax(0, 1fr) 340px; } }
     `;
-    document.head.appendChild(el);
   }
 
   function dashboardSessionCandidate(session) {
@@ -100,121 +86,271 @@
 
   function dashboardTrackConditionsSubtitle(race) {
     const weatherLoc = race?.weatherLoc && race.weatherLoc !== "Latest session" ? race.weatherLoc : "";
-    return [race?.circuit || weatherLoc || race?.loc, "OpenF1"].filter(Boolean).join(" · ");
+    return race?.circuit || weatherLoc || race?.loc || "";
   }
 
-  function Dashboard({ onNavigate }) {
-    const { data: D, profile, dataSource, refreshData } = window.PW.usePitWall();
-    const top5 = D.standings.slice(0, 5);
-    const wx = D.race.weather || {};
-    const favoriteDriverCode = profile.favoriteDrivers[0];
-    const favoriteTeamAbbr = profile.favoriteTeams[0];
-    const favoriteStanding = D.standings.find((row) => row.code === favoriteDriverCode);
-    const favoriteDriver = favoriteDriverCode ? D.byCode[favoriteDriverCode] : null;
-    const favoriteTeam = favoriteTeamAbbr ? D.constructors.find((c) => c.abbr === favoriteTeamAbbr) : null;
-    const titleGap = top5.length > 1 ? Math.max(0, top5[0].pts - top5[1].pts) : 0;
-    const racesLeft = Math.max(0, (D.seasonSummary.totalRounds || D.schedule.length || 0) - (D.seasonSummary.round || 0));
-    const nextSession = dashboardNextSession(D);
+  function dashboardSeasonOver(D) {
+    const races = D.schedule || [];
+    return races.length > 1 && races.every((race) => race.status === "done") && Boolean(D.standings?.length);
+  }
+
+  function HeroNext({ D, nextSession, onNavigate }) {
+    const { dataSource } = window.PW.usePitWall();
     const heroRace = dashboardHeroRace(D, nextSession);
     const heroSessions = dashboardHeroSessions(D, nextSession);
     const startsAt = nextSession?.startsAt || "";
+    const round = heroRace.round || heroRace.rnd;
+    const place = [heroRace.circuit, heroRace.loc].filter(Boolean).join(", ");
     return (
-      <div className="dash">
-        <div className="dash__grid">
-          <div className="dash__col">
-            {/* HERO */}
-            <section className="hero">
-              <div className="hero__eyebrow">
-                <span>{startsAt ? "Next race" : "Latest session"}</span><span className="hero__round">Round {heroRace.round || "—"}{D.seasonSummary.totalRounds ? ` of ${D.seasonSummary.totalRounds}` : ""}</span>
-              </div>
-              <h1 className="hero__name">{heroRace.name || "Formula 1"}</h1>
-              <div className="hero__circuit">
-                <Icon name="pin" size={15} /> {[heroRace.circuit, heroRace.loc].filter(Boolean).join(" · ") || dataSource}
-              </div>
-              <div className="hero__cd">
-                <div>
-                  <div className="fav__lbl" style={{ marginBottom: 8 }}>{dashboardCountdownLabel(nextSession)}</div>
-                  {startsAt ? <Countdown to={startsAt} size="md" liveLabel={String(nextSession?.session?.status || "").toLowerCase() === "live" ? "Live now" : "Starting now"} /> : <Badge tone="outline">{dataSource}</Badge>}
-                </div>
-                <div className="hero__sessions">
-                  {heroSessions.length ? heroSessions.map((s) => (
-                    <div className="sess" key={s.kind} data-live={s.status === "live"} data-done={s.status === "done"}>
-                      <span className="sess__k">{s.kind.replace("Practice", "FP")}</span>
-                      <span className="sess__t">{s.time}</span>
-                    </div>
-                  )) : <div className="empty-live">Waiting for session times</div>}
-                </div>
-              </div>
-            </section>
-
-            {/* KPIs */}
-            <div className="kpis">
-              <StatTile label="Your driver" value={favoriteStanding ? "P" + favoriteStanding.pos : "Pick"} display accent foot={<span style={{ color: "var(--text-tertiary)", fontSize: 12 }}>{favoriteDriver ? `${favoriteDriver.name} · ${favoriteStanding?.pts || 0} pts` : "Choose in Settings"}</span>} />
-              <StatTile label="Title gap" value={titleGap || "—"} unit={titleGap ? "pts" : ""} foot={top5.length > 1 ? <span style={{ color: "var(--text-tertiary)", fontSize: 12 }}>{top5[1].code} in second</span> : <span style={{ color: "var(--text-tertiary)", fontSize: 12 }}>Standings loading</span>} />
-              <StatTile label="Races left" value={racesLeft || "—"} foot={<span style={{ color: "var(--text-tertiary)", fontSize: 12 }}>{D.seasonSummary.totalRounds ? `${D.seasonSummary.totalRounds} round season` : dataSource}</span>} />
+      <section className="ax-card hero">
+        <div className="hero__top">
+          <div className="hero__copy">
+            <h2 className="ax-title hero__name">{heroRace.name || "Formula 1"}</h2>
+            <p className="hero__meta">{round ? `Round ${round}${D.seasonSummary.totalRounds ? ` of ${D.seasonSummary.totalRounds}` : ""}. ` : ""}{place || dataSource}</p>
+            <p className="ax-cap hero__label">{startsAt ? dashboardCountdownLabel(nextSession) : "The next session time isn’t out yet"}</p>
+            {startsAt && <Clock to={startsAt} />}
+            <div className="hero__actions">
+              <Btn kind="primary" onClick={() => onNavigate("weekend")}>Open weekend</Btn>
+              <Btn icon="pin" onClick={() => onNavigate("trackmap")}>Track map</Btn>
             </div>
-
-            {/* NEWS */}
-            <Card title="Latest" subtitle="From live F1 sources" aside={<Button variant="quiet" size="sm" onClick={() => onNavigate && onNavigate("news")} iconRight={<Icon name="chevronRight" size={14} />}>All news</Button>} padding="tight">
-              <div className="news">
-                {D.news.length ? D.news.slice(0, 5).map((n, i) => (
-                  <div className="news__item" key={n.id || i} onClick={() => n.url && window.open(n.url, "_blank", "noopener")}>
-                    <div className="news__body">
-                      <div className="news__meta">
-                        <Badge tone={n.tag === "Breaking" ? "danger" : "outline"}>{n.tag}</Badge>
-                        <span className="news__src">{n.source} · {n.time}</span>
-                      </div>
-                      <div className="news__title">{n.title}</div>
-                    </div>
-                  </div>
-                )) : <div className="empty-live">No live news loaded yet <Button variant="ghost" size="sm" onClick={refreshData}>Refresh</Button></div>}
-              </div>
-            </Card>
           </div>
+          <Circuit race={heroRace} width={330} height={236} pad={12} strokeWidth={3} dot={7} />
+        </div>
+        <div className="hero__line">
+          {heroSessions.length
+            ? <Line progress={sessionProgress(heroSessions)} stops={heroSessions.map((s) => ({ label: s.kind, note: s.status === "done" ? "Done" : [titleDay(s.day), s.time].filter(Boolean).join(" "), done: s.status === "done" }))} />
+            : <p className="ax-cap">Session times appear here once they’re published.</p>}
+        </div>
+      </section>
+    );
+  }
 
-          {/* RIGHT COLUMN */}
-          <div className="dash__col">
-            <Card title="Drivers' championship" aside={<span style={{ color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", fontSize: 12 }}>{D.seasonSummary.season}</span>} padding="tight">
-              <div className="stand">
-                {top5.length ? top5.map((s) => {
-                  const d = D.byCode[s.code];
-                  return (
-                    <div className="stand__row" key={s.code}>
-                      <DriverTag position={s.pos} code={s.code} name={d?.name || s.code} team={d?.color || "var(--accent)"} />
-                      <span className="stand__pts">{s.pts}</span>
-                      <span className="stand__delta">
-                        {Number.isFinite(s.delta) && s.delta !== 0 ? <GapDelta value={Math.abs(s.delta)} trend={s.delta > 0 ? "gain" : "loss"} size="sm" /> : <span style={{ color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", fontSize: 12 }}>–</span>}
-                      </span>
-                    </div>
-                  );
-                }) : <div className="empty-live">Current standings loading</div>}
-              </div>
-            </Card>
+  function titleDay(day) {
+    const text = String(day || "");
+    return text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
+  }
 
-            <Card title="Track conditions" subtitle={dashboardTrackConditionsSubtitle(D.race)} padding="default">
-              <div className="weather">
-                <div className="wx"><span className="wx__icon"><Icon name="thermometer" size={17} /></span><div><div className="wx__v">{wx.air != null && wx.air !== "" ? wx.air + "°" : "—"}</div><div className="wx__l">Air temp</div></div></div>
-                <div className="wx"><span className="wx__icon"><Icon name="gauge" size={17} /></span><div><div className="wx__v">{wx.track != null && wx.track !== "" ? wx.track + "°" : "—"}</div><div className="wx__l">Track</div></div></div>
-                <div className="wx"><span className="wx__icon"><Icon name="droplet" size={17} /></span><div><div className="wx__v">{wx.rain || "—"}</div><div className="wx__l">Rain</div></div></div>
-                <div className="wx"><span className="wx__icon"><Icon name="wind" size={17} /></span><div><div className="wx__v">{wx.wind ? wx.wind.split(" ")[0] : "—"}</div><div className="wx__l">Wind km/h</div></div></div>
-              </div>
-            </Card>
-
-            <Card title="Your favorites" aside={<Icon name="star" size={15} />} padding="tight">
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {favoriteDriver ? <div className="fav">
-                  <Avatar initials={favoriteDriver.code} number={favoriteDriver.num} ring={favoriteDriver.color} src={favoriteDriver.remoteImage || favoriteDriver.image} />
-                  <div><div style={{ fontWeight: 600, color: "var(--text-primary)" }}>{favoriteDriver.name}</div><div className="fav__lbl">{favoriteDriver.team}</div></div>
-                  <div className="fav__last"><div className="fav__pos">{favoriteStanding ? "P" + favoriteStanding.pos : "—"}</div><div className="fav__lbl">championship</div></div>
-                </div> : <div className="empty-live">Choose favorite drivers in Settings</div>}
-                {favoriteTeam ? <div className="fav">
-                  <Avatar initials={favoriteTeam.abbr} square ring={favoriteTeam.color} src={favoriteTeam.logo} />
-                  <div><div style={{ fontWeight: 600, color: "var(--text-primary)" }}>{favoriteTeam.name}</div><div className="fav__lbl">Constructor · P{favoriteTeam.pos}</div></div>
-                  <div className="fav__last"><div className="fav__pos">{favoriteTeam.pts}</div><div className="fav__lbl">points</div></div>
-                </div> : <div className="empty-live">Choose favorite constructors in Settings</div>}
-              </div>
-            </Card>
+  function HeroLive({ D, nextSession, onNavigate }) {
+    const race = dashboardHeroRace(D, nextSession);
+    const leaders = D.timing.slice(0, 3);
+    const kind = nextSession.session?.kind || "Session";
+    return (
+      <section className="ax-card hero hero--figure">
+        <div className="hero__top">
+          <div className="hero__copy">
+            <Live>{kind} live</Live>
+            <h2 className="ax-title" style={{ marginTop: 8 }}>{race.name || "Formula 1"}</h2>
+            <div className="ax-row" style={{ gap: 28, margin: "24px 0" }}>
+              {D.race.lap ? <span className="hero__lap">{D.race.lap}{D.race.laps ? <small>of {D.race.laps}</small> : null}</span> : null}
+              {D.race.flag && <Flag status={D.race.flag} label={titleDay(D.race.flag) + " flag"} />}
+            </div>
+            <div className="ax-list">
+              {leaders.map((row, index) => (
+                <div key={row.code} style={{ minHeight: 40 }}>
+                  <span className="ax-list__n">{row.pos || index + 1}</span>
+                  <Portrait code={row.code} size={24} />
+                  <span className="ax-med">{D.byCode[row.code]?.name || row.code}</span>
+                  <span className="ax-list__end">{index === 0 ? <span className="ax-cap">Leader</span> : row.gap}</span>
+                </div>
+              ))}
+            </div>
+            <div className="hero__actions">
+              <Btn kind="primary" icon="play" onClick={() => onNavigate("live")}>Watch live</Btn>
+              <Btn onClick={() => onNavigate("weekend")}>Open timing</Btn>
+            </div>
           </div>
+          {leaders[0]
+            ? <Figure code={leaders[0].code} height={400} style={{ margin: "22px 16px 0 0" }} />
+            : <Circuit race={race} width={330} height={236} pad={12} strokeWidth={3} dot={7} style={{ alignSelf: "center" }} />}
+        </div>
+      </section>
+    );
+  }
+
+  function HeroSeasonOver({ D, onNavigate }) {
+    const [champion, second] = D.standings;
+    const name = D.byCode[champion.code]?.name || champion.code;
+    const gap = second ? champion.pts - second.pts : 0;
+    const wins = Number(champion.wins) || 0;
+    return (
+      <section className="ax-card hero hero--figure">
+        <div className="hero__top">
+          <div className="hero__copy">
+            <h2 className="ax-title">{name}<br />is world champion</h2>
+            <p className="hero__meta" style={{ maxWidth: "42ch" }}>
+              {champion.pts} points{wins ? ` and ${wins} ${wins === 1 ? "win" : "wins"}` : ""} across {D.schedule.length} rounds
+              {second && gap > 0 ? `, ${gap} clear of ${D.byCode[second.code]?.name || second.code}` : ""}.
+            </p>
+            <div className="hero__actions">
+              <Btn kind="primary" onClick={() => onNavigate("leaderboards")}>See the season</Btn>
+              <Btn icon="play" onClick={() => onNavigate("live")}>Watch a past race</Btn>
+            </div>
+          </div>
+          <Figure code={champion.code} height={420} style={{ margin: "22px 24px 0 0" }} />
+        </div>
+      </section>
+    );
+  }
+
+  // " 5 minutes ago", " on 12 Dec", or " last" when it isn't known.
+  function savedAgo(fetchedAt) {
+    const minutes = Math.round((Date.now() - Date.parse(fetchedAt || "")) / 60000);
+    if (!(minutes >= 0)) return " last";
+    if (minutes < 1) return " just now";
+    if (minutes < 60) return ` ${minutes} minute${minutes === 1 ? "" : "s"} ago`;
+    if (minutes < 24 * 60) return ` ${Math.round(minutes / 60)} hour${Math.round(minutes / 60) === 1 ? "" : "s"} ago`;
+    return ` on ${new Date(fetchedAt).toLocaleDateString([], { day: "numeric", month: "short" })}`;
+  }
+
+  function YourDriver({ D, code }) {
+    const driver = D.byCode[code];
+    const index = D.standings.findIndex((row) => row.code === code);
+    const standing = D.standings[index];
+    const ahead = D.standings[index - 1];
+    const form = (D.driverForm?.[code] || []).slice(-5);
+    return (
+      <section className="ax-card you">
+        <div className="you__row">
+          <Figure code={code} height={300} style={{ marginTop: 22 }} />
+          <div className="you__body">
+            <span className="ax-cap">Your driver</span>
+            <h2 className="you__name">{driver.name}</h2>
+            <p className="ax-dim" style={{ margin: "2px 0 22px" }}>{driver.team}{driver.num ? `, number ${driver.num}` : ""}</p>
+            <Stats columns={3} items={[
+              { label: lastSeasonOf(D) ? `${lastSeasonOf(D)} finish` : "Championship", value: standing ? "P" + (standing.pos || index + 1) : "" },
+              { label: "Points", value: standing?.pts },
+              ahead
+                ? { label: "To next place", value: `${ahead.pts - standing.pts} pts` }
+                : { label: "Lead", value: standing && D.standings[1] ? `${standing.pts - D.standings[1].pts} pts` : "" },
+            ]} />
+            {form.some((place) => place != null && place !== "") && (
+              <div className="you__form">
+                <span className="ax-cap">Last {form.length === 1 ? "race" : form.length}</span>
+                <span className="ax-chips">{form.map((place, i) => <span key={i}>{place == null || place === "" ? "–" : place}</span>)}</span>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  function PickDriver({ D, onPick, onNavigate }) {
+    const codes = (D.standings.length ? D.standings : D.drivers).slice(0, 6).map((row) => row.code);
+    if (!codes.length) return null;
+    return (
+      <section className="ax-card picks">
+        <div className="ax-row">
+          <div>
+            <h2 style={{ fontSize: 22, letterSpacing: "-0.02em" }}>Who do you follow?</h2>
+            <p className="ax-dim" style={{ marginTop: 3 }}>They lead your dashboard and onboards.</p>
+          </div>
+          <span className="ax-end"><Btn kind="ghost" small iconRight="chevronRight" onClick={() => onNavigate("drivers")}>See everyone</Btn></span>
+        </div>
+        <div className="picks__grid">
+          {codes.map((code) => (
+            <button type="button" className="picks__driver" key={code} aria-label={"Follow " + (D.byCode[code]?.name || code)} onClick={() => onPick(code)}>
+              <span>{surname(D.byCode[code]?.name || code)}</span>
+              <Figure code={code} height={270} />
+            </button>
+          ))}
+        </div>
+      </section>
+    );
+  }
+
+  function LatestNews({ D, onNavigate }) {
+    const { refreshData } = window.PW.usePitWall();
+    return (
+      <Card title="Latest" aside={<Btn kind="ghost" small iconRight="chevronRight" onClick={() => onNavigate("news")}>All news</Btn>}>
+        {D.news.length ? (
+          <div className="ax-list">
+            {D.news.slice(0, 5).map((story, index) => (
+              <button type="button" key={story.id || index} onClick={() => openStory(story, onNavigate)}>
+                <span className="ax-ell" style={{ flex: 1 }}><b>{story.title}</b></span>
+                <span className="ax-cap dash__when">{story.tag === "Breaking" && <span className="ax-warn">Breaking, </span>}{[story.source, story.time].filter(Boolean).join(", ")}</span>
+              </button>
+            ))}
+          </div>
+        ) : <Empty actions={<Btn small icon="refresh" onClick={() => refreshData({ forceRefresh: true })}>Try again</Btn>}>News hasn’t loaded yet.</Empty>}
+      </Card>
+    );
+  }
+
+  function openWithFocus(onNavigate, screen, key, value) {
+    localStorage.setItem(key, value);
+    onNavigate(screen);
+  }
+
+  function TitleRace({ D, onNavigate }) {
+    return (
+      <Card title="Drivers’ championship" aside={<Btn kind="ghost" small iconRight="chevronRight" onClick={() => onNavigate("leaderboards")}>{D.seasonSummary.standingsSeason || D.seasonSummary.season}</Btn>}>
+        {D.standings.length ? (
+          <div className="ax-list">
+            {D.standings.slice(0, 8).map((row, index) => (
+              <button type="button" key={row.code} onClick={() => openWithFocus(onNavigate, "drivers", "pw-search-focus", row.code)}>
+                <span className="ax-list__n">{row.pos || index + 1}</span>
+                <Who code={row.code} />
+                <span className="ax-list__end">{row.pts}</span>
+                {D.standings.some((item) => item.delta) && <span style={{ width: 26, textAlign: "right" }}><Move value={row.delta} /></span>}
+              </button>
+            ))}
+          </div>
+        ) : <SkeletonRows rows={8} portrait />}
+      </Card>
+    );
+  }
+
+  // The top six, giving up sixth place when the favorite team sits lower.
+  function TeamRace({ D, favorite, onNavigate }) {
+    const ranked = D.constructors.filter((team) => team.pts != null);
+    const lowerFavorite = ranked.slice(6).find((team) => team.abbr === favorite);
+    const teams = lowerFavorite ? [...ranked.slice(0, 5), lowerFavorite] : ranked.slice(0, 6);
+    if (!teams.length) return null;
+    return (
+      <Card title="Constructors’ championship">
+        <div className="ax-list">
+          {teams.map((team, index) => (
+            <button type="button" key={team.abbr} onClick={() => openWithFocus(onNavigate, "teams", "pw-team-focus", team.abbr)}>
+              <span className="ax-list__n">{team.pos || index + 1}</span>
+              <TeamLogo team={team} size={36} />
+              <span className="ax-ell"><b>{team.name}</b></span>
+              <span className="ax-list__end">{team.pts}</span>
+            </button>
+          ))}
+        </div>
+      </Card>
+    );
+  }
+
+  function Dashboard({ onNavigate = () => {} }) {
+    const { data: D, profile, updateProfile, refreshData } = window.PW.usePitWall();
+    const nextSession = dashboardNextSession(D);
+    const isLive = String(nextSession?.session?.status || "").toLowerCase() === "live";
+    const favoriteCode = profile.favoriteDrivers.find((code) => D.byCode[code]);
+    const weather = D.race.weather || {};
+    const hasWeather = [weather.air, weather.track, weather.rain, weather.wind].some((value) => value != null && value !== "");
+    return (
+      <div className="dash ax-grid is-even is-stack">
+        {D.source === "error" && (
+          <div className="ax-banner" role="status" style={{ gridColumn: "1 / -1" }}>
+            <Icon name="refresh" size={18} /><span>Can’t reach live data. Showing what was saved{savedAgo(D.fetchedAt)}.</span>
+            <span className="ax-end"><Btn small onClick={() => refreshData({ forceRefresh: true })}>Try again</Btn></span>
+          </div>
+        )}
+        <div className="dash__col ax-col">
+          {isLive ? <HeroLive D={D} nextSession={nextSession} onNavigate={onNavigate} />
+            : dashboardSeasonOver(D) ? <HeroSeasonOver D={D} onNavigate={onNavigate} />
+            : <HeroNext D={D} nextSession={nextSession} onNavigate={onNavigate} />}
+          {favoriteCode
+            ? <YourDriver D={D} code={favoriteCode} />
+            : <PickDriver D={D} onNavigate={onNavigate} onPick={(code) => updateProfile({ favoriteDrivers: [code] })} />}
+          <LatestNews D={D} onNavigate={onNavigate} />
+        </div>
+        <div className="dash__col ax-col">
+          <TitleRace D={D} onNavigate={onNavigate} />
+          <TeamRace D={D} favorite={profile.favoriteTeams?.[0]} onNavigate={onNavigate} />
+          {hasWeather && <Card title="Track conditions" sub={dashboardTrackConditionsSubtitle(D.race)}><WeatherStats weather={weather} /></Card>}
         </div>
       </div>
     );

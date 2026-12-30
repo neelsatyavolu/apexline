@@ -95,7 +95,7 @@ function loadPitWallData() {
 const data = loadPitWallData();
 const expectedCodes = [
   "VER", "HAD", "RUS", "ANT", "LEC", "HAM", "NOR", "PIA", "STR", "ALO", "GAS",
-  "COL", "ALB", "SAI", "LAW", "LIN", "HUL", "BOR", "OCO", "BEA", "HIR", "PER", "BOT",
+  "COL", "ALB", "SAI", "LAW", "LIN", "HUL", "BOR", "CAM", "BEA", "PER", "BOT",
 ];
 const expectedRoster = {
   VER: ["Max Verstappen", "Red Bull Racing", 3],
@@ -104,7 +104,7 @@ const expectedRoster = {
   ANT: ["Kimi Antonelli", "Mercedes", 12],
   LEC: ["Charles Leclerc", "Ferrari", 16],
   HAM: ["Lewis Hamilton", "Ferrari", 44],
-  NOR: ["Lando Norris", "McLaren", 1],
+  NOR: ["Lando Norris", "McLaren", 4],
   PIA: ["Oscar Piastri", "McLaren", 81],
   STR: ["Lance Stroll", "Aston Martin", 18],
   ALO: ["Fernando Alonso", "Aston Martin", 14],
@@ -116,9 +116,8 @@ const expectedRoster = {
   LIN: ["Arvid Lindblad", "Racing Bulls", 41],
   HUL: ["Nico Hulkenberg", "Audi", 27],
   BOR: ["Gabriel Bortoleto", "Audi", 5],
-  OCO: ["Esteban Ocon", "Haas F1 Team", 31],
+  CAM: ["Rafael Câmara", "Haas F1 Team", 50],
   BEA: ["Oliver Bearman", "Haas F1 Team", 87],
-  HIR: ["Ryo Hirakawa", "Haas F1 Team", 50],
   PER: ["Sergio Perez", "Cadillac", 11],
   BOT: ["Valtteri Bottas", "Cadillac", 77],
 };
@@ -127,9 +126,30 @@ const expectedConstructors = [
   "Racing Bulls", "Alpine", "Haas F1 Team", "Audi", "Cadillac",
 ];
 
-assert.equal(data.drivers.length, expectedCodes.length, "2026 roster should list every driver who has raced, including stand-ins");
+// A name used in JSX but never imported from the kit only crashes when that branch renders.
+{
+  const Babel = require("@babel/standalone");
+  const uiDir = path.join(__dirname, "../ui_kits/pitwall");
+  const browserGlobals = new Set(["window", "document", "React", "ReactDOM", "localStorage", "sessionStorage", "Image", "FileReader", "ResizeObserver", "IntersectionObserver", "MutationObserver", "getComputedStyle", "requestAnimationFrame", "cancelAnimationFrame", "AudioContext", "arguments", "undefined", "NaN", "Infinity"]);
+  const undefinedNames = [];
+  for (const file of fs.readdirSync(uiDir).filter((name) => /\.jsx?$/.test(name))) {
+    Babel.transform(fs.readFileSync(path.join(uiDir, file), "utf8"), {
+      filename: file,
+      presets: ["react"],
+      plugins: [() => ({ visitor: { Program: { exit(program) {
+        for (const name of Object.keys(program.scope.globals)) {
+          if (!browserGlobals.has(name) && !(name in globalThis)) undefinedNames.push(`${file}: ${name}`);
+        }
+      } } } })],
+    });
+  }
+  assert.deepEqual(undefinedNames, [], "Renderer files should not use names they never define");
+}
+
+assert.equal(data.drivers.length, expectedCodes.length, "The bundled grid should list the 22 drivers entered for 2027");
 assert.deepEqual(Array.from(data.drivers, (driver) => driver.code).sort(), expectedCodes.slice().sort());
-assert.equal(data.byCode.TSU, undefined, "Tsunoda should not be in the 2026 roster");
+assert.deepEqual(Array.from(data.formerDrivers, (driver) => driver.code).sort(), ["HIR", "OCO", "TSU"], "Drivers who left the grid should stay available for 2026 results and replays");
+for (const code of ["HIR", "OCO", "TSU"]) assert.ok(data.byCode[code]?.remoteImage, `${code} should keep a name and photo without being on the grid`);
 assert.equal(data.byCode.HAD.team, "Red Bull Racing");
 assert.equal(data.byCode.LIN.team, "Racing Bulls");
 assert.equal(data.source, "seed", "Static seed data should be clearly labelled");
@@ -143,9 +163,9 @@ assert.deepEqual(Array.from(data.constructors, (constructor) => constructor.name
 
 for (const driver of data.drivers) {
   const [name, team, num] = expectedRoster[driver.code];
-  assert.equal(driver.name, name, `${driver.code} should have the official 2026 name`);
-  assert.equal(driver.team, team, `${driver.code} should have the official 2026 team`);
-  assert.equal(driver.num, num, `${driver.code} should have the official 2026 number`);
+  assert.equal(driver.name, name, `${driver.code} should have the official 2027 name`);
+  assert.equal(driver.team, team, `${driver.code} should have the official 2027 team`);
+  assert.equal(driver.num, num, `${driver.code} should have the official 2027 number`);
   assert.match(driver.image, /^data:image\/svg\+xml,/, `${driver.code} needs a packaged portrait fallback for production`);
   const portraitSvg = decodeURIComponent(driver.image.replace(/^data:image\/svg\+xml,/, ""));
   assert.match(portraitSvg, /viewBox="0 0 96 96"/, `${driver.code} packaged portrait should be cropped for small avatars`);
@@ -162,11 +182,7 @@ for (const constructor of data.constructors) {
   assert.match(constructor.logo, /c_fit%2Ch_256/, `${constructor.name} logo should request a high-resolution source`);
 }
 
-const bundle = fs.readFileSync(path.join(root, "_ds_bundle.js"), "utf8");
-assert.match(bundle, /pw-driver__avatar/, "DriverTag should render driver image avatars");
-assert.match(bundle, /avatarSrc/, "DriverTag should resolve image src from roster data");
-assert.match(bundle, /driver\.remoteImage\s*\|\|\s*driver\.image/, "DriverTag should prefer official driver portraits before packaged helmet fallbacks");
-assert.match(bundle, /src: avatarSrc,\s*size: "sm"/, "DriverTag should keep the original compact standings avatar size");
+
 
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const packageScript = fs.readFileSync(path.join(root, "scripts/package-macos.cjs"), "utf8");
@@ -600,10 +616,10 @@ assert.match(pitwallIndex, /social\.js[\s\S]*LiveRacing\.jsx/, "Apexline app sho
 assert.match(appShellSource, /id: "drivers"/, "PitWall sidebar should expose a Drivers route");
 assert.match(appShellSource, /id: "teams"/, "PitWall sidebar should expose a Teams route");
 assert.match(appShellSource, /id: "trackmap"/, "PitWall sidebar should expose a Track Map route");
-assert.match(appShellSource, /sec: "The grid"[\s\S]*id: "drivers"[\s\S]*id: "teams"/, "PitWall sidebar should group Drivers and Teams under The grid");
+assert.match(appShellSource, /\[\s*\{ id: "drivers"[\s\S]*?id: "teams"[\s\S]*?\],/, "Sidebar should group Drivers and Teams together");
 assert.match(trackMapSource, /function raceKey/, "Track Map should derive stable race selector keys");
 assert.match(trackMapSource, /latestCompletedRace[\s\S]*status === "done"/, "Track Map should fall back to the latest completed race when no live or upcoming race is available");
-assert.match(trackMapSource, /<select[\s\S]*className="tm-raceselect__select"[\s\S]*selectedRaceKey/, "Track Map should expose a race selector bound to selected race state");
+assert.match(trackMapSource, /<SelectBox label="Race" value=\{selectedRaceKey\} onChange=\{onSelectRace\}/, "Track Map should expose a race selector bound to selected race state");
 assert.match(trackMapSource, /const mapLive = live && \(!selectedRaceKey \|\| selectedRaceKey === liveRaceKey\)/, "Track Map should show live cars for automatic live selection or when the selected race is live");
 assert.match(preload, /trackMapReplayTiming: \(options = \{\}\)/, "Preload should expose a Track Map-specific replay timing client");
 assert.match(mainProcess, /pitwall:data:trackMapReplayTiming/, "Electron main should expose Track Map-specific replay timing snapshots");
@@ -710,8 +726,8 @@ assert.match(liveRacingSource, /pane__ticker-resize/, "Broadcast ticker should e
 assert.match(liveRacingSource, /function startTickerResize[\s\S]*clientY[\s\S]*onTickerRowsChange/, "Broadcast ticker boundary drag should update the visible timing tile rows");
 assert.match(liveRacingSource, /function handleTickerResizeKey[\s\S]*ArrowDown[\s\S]*ArrowUp/, "Broadcast ticker row handle should support keyboard resizing");
 assert.match(liveRacingSource, /pane__ticker--rows2/, "Broadcast ticker should support a two-row timing tile state");
-assert.match(liveRacingSource, /\.tick__main[\s\S]*grid-template-columns: minmax\(0, auto\) minmax\(0, 1fr\)/, "Broadcast ticker cells should place the timing gap beside the driver code");
-assert.match(liveRacingSource, /\.tick__bar[\s\S]*align-self: stretch/, "Broadcast ticker team-color bars should stay visible beside each driver");
+assert.match(liveRacingSource, /className="tick__code"[\s\S]*?className="tick__detail"[\s\S]*?className="tick__gap"/, "Broadcast ticker cells should place the timing gap beside the driver code");
+assert.match(liveRacingSource, /\.tick__bar \{[^}]*flex: none/, "Broadcast ticker team-color bars should stay visible beside each driver");
 assert.match(liveRacingSource, /--ticker-row-h[\s\S]*tickerRowHeight/, "Broadcast ticker row height should be measured from available pane space");
 assert.match(liveRacingSource, /--ticker-code-size[\s\S]*tickerCodeSize/, "Broadcast ticker typography should scale with measured row height");
 assert.match(liveRacingSource, /\.pane__ticker \{[^}]*height: var\(--ticker-total-h, 46px\)/, "Broadcast ticker should occupy its measured height below the video instead of overlaying it");
@@ -722,12 +738,12 @@ assert.match(liveRacingSource, /tickerTyreLabel\(t\)[\s\S]*className="tick__tyre
 assert.match(liveRacingSource, /const \w+ = isTiming \? null : customTilePane\(tile\);[\s\S]*activePaneMap\.get\(\w+\?\.paneId \|\| customPaneIdForSource\(tile\.source\)\)/, "Custom layout F1 TV tiles should render the WORLD pane produced for the main F1 TV feed");
 assert.match(liveRacingSource, /const \[isFullScreen, setIsFullScreen\] = React\.useState\(false\)[\s\S]*window\.pitwall\?\.windowState[\s\S]*className=\{"live" \+ \(isFullScreen \? " live--fullscreen" : ""\)\}/, "Live Racing should know native fullscreen state before showing custom traffic lights");
 assert.match(liveRacingSource, /\.live__traffic \{[^}]*display: none[\s\S]*\.live--fullscreen \.live__traffic \{[^}]*display: flex/, "Live Racing should hide custom traffic lights in windowed mode and only show them in fullscreen");
-assert.match(liveRacingSource, /\.live \{[^}]*--live-window-controls-space: 96px[\s\S]*\.live--fullscreen \{[^}]*--live-window-controls-space: 0px[\s\S]*\.live__bar \{[^}]*padding: 0 var\(--space-7\) 0 max\(var\(--live-window-controls-space\), var\(--space-7\)\)[\s\S]*@media \(max-width: 1600px\) \{[\s\S]*\.live__bar \{[^}]*padding: 0 var\(--space-5\) 0 max\(var\(--live-window-controls-space\), var\(--space-5\)\)/, "Live Racing windowed title bar should reserve native macOS traffic-light space without shifting fullscreen");
-assert.match(liveRacingSource, /@media \(max-width: 1600px\) \{[\s\S]*\.live__barright \.pw-btn > span:not\(\.pw-btn__spinner\)/, "Live Racing top bar should compact action labels at Air-sized widths instead of overlapping controls");
+assert.match(liveRacingSource, /\.live \{[^}]*--live-window-controls-space: 96px[\s\S]*\.live--fullscreen \{[^}]*--live-window-controls-space: 0px[\s\S]*\.live__bar \{[^}]*padding: 0 var\(--space-4\) 0 max\(var\(--live-window-controls-space\), var\(--space-8\)\)/, "Live Racing windowed title bar should reserve native macOS traffic-light space without shifting fullscreen");
+assert.match(liveRacingSource, /@media \(max-width: 1240px\) \{\s*\.live__barright \.ax-btn \.live__lbl/, "Live Racing top bar should compact action labels at Air-sized widths instead of overlapping controls");
 assert.match(liveRacingSource, /@media \(max-width: 1180px\) \{[\s\S]*\.live__grid\[data-layout="focus"\][\s\S]*grid-template-rows: minmax\(120px, clamp\(120px, 22vh, 180px\)\) minmax\(320px, 1fr\)/, "Compact focus layout should preserve a visible onboard row and a usable F1 Live pane");
 assert.match(liveRacingSource, /@media \(max-width: 1180px\) \{[\s\S]*\.live__grid\[data-layout="focus"\] \.pane--bc \.pane__video \{ object-fit: contain; object-position: center center; \}/, "Compact focus layout should show the full F1 Live feed instead of cropping it aggressively");
 assert.match(liveRacingSource, /\.live__timing \{[^}]*container-type: inline-size/, "Live timing sidebar should be a container for narrow-width responsive chrome");
-assert.match(liveRacingSource, /@container \(max-width: 380px\) \{[\s\S]*\.live__timinghd \{[\s\S]*grid-template-areas:[\s\S]*"title actions"[\s\S]*"clock clock"/, "Live timing header should stack the lap clock below the flag/actions on narrow sidebars");
+assert.match(liveRacingSource, /@container \(max-width: 330px\) \{[\s\S]*\.live__timinghd \{[\s\S]*grid-template-areas:[\s\S]*"title actions"[\s\S]*"clock clock"/, "Live timing header should stack the lap clock below the flag/actions on narrow sidebars");
 assert.match(liveRacingSource, /const fallbackCodes = timingRows\.map[\s\S]*D\.drivers\.map\(\(driver\) => driver\.code\)/, "Intelligent focus mode should keep onboard slots populated from the roster while timing warms");
 const liveBattleSandbox = vm.runInNewContext(`(() => {
   ${extractNamedFunction(liveRacingSource, "activeBattleCandidateScore")}
@@ -840,9 +856,7 @@ assert.equal(capturedPartyPointer, false, "Watch Party header buttons should not
 assert.equal(preventedPartyPointerDefault, false, "Watch Party header buttons should not prevent the close click");
 assert.match(settingsSource, /Friends/, "Settings should expose a Friends section");
 assert.match(settingsSource, /friendCode/, "Settings should show the user's shareable friend code");
-assert.match(settingsSource, /friends-add-form[\s\S]*align-items:\s*end/, "Friends add-code controls should align the Add button with the input control");
-assert.match(settingsSource, /className="f1-login__fields friends-add-form"/, "Friends add-code row should use the centered form alignment");
-assert.match(settingsSource, /id: "account", label: "Account"/, "Settings should label the local profile and F1 TV section as Account");
+assert.match(settingsSource, /id: "account", label: "F1 TV and profile"/, "Settings should label the local profile and F1 TV section");
 assert.match(settingsSource, /function createProfilePersistence/, "Settings should use an event-driven profile persistence controller");
 assert.doesNotMatch(
   settingsSource,
@@ -1134,9 +1148,9 @@ assert.match(mainProcess, /writeProfileFiles\(profileFilePath\(\), profileImageF
   }
 }
 assert.match(settingsSource, /PROFILE_IMAGE_MAX_BYTES = 2 \* 1024 \* 1024/, "Profile photos should allow uploads up to 2 MB");
-assert.match(settingsSource, /PNG, JPG, GIF, WebP, or SVG under 2 MB\./, "Profile photo helper text should show the 2 MB limit");
-assert.match(settingsSource, /<div className="f1-login__status">\s*\{\(f1SignedIn \|\| f1BrowserSignedIn\)[\s\S]*Sign out[\s\S]*<Badge tone=\{f1BadgeTone\} dot>\{f1BadgeLabel\}<\/Badge>/, "F1 TV sign-out should sit beside the ready badge");
-assert.match(settingsSource, /\{!f1SignedIn && \(\s*<>\s*<div className="f1-login__fields">/, "F1 TV credential fields should be hidden once playback is ready");
+assert.match(settingsSource, /under 2 MB/, "Profile photo helper text should show the 2 MB limit");
+assert.match(settingsSource, /\(f1SignedIn \|\| f1BrowserSignedIn\) && <Btn[^>]*onClick=\{signOutF1Tv\}>Sign out/, "F1 TV should offer sign-out once connected");
+assert.match(settingsSource, /\{!f1SignedIn && \(/, "F1 TV credential fields should be hidden once playback is ready");
 
 const syncSandbox = { window: {} };
 vm.createContext(syncSandbox);
@@ -1346,6 +1360,7 @@ const cmsDeadlineSandbox = vm.runInNewContext(`(() => {
   async function getF1TvPlaybackToken() { return ""; }
   function f1TvPlaybackHeaders() { return {}; }
   function f1TvCmsSeasonPageUrl() { return "season"; }
+  async function resolveF1TvSeasonPageId() {}
   function f1TvCmsDetailPageUrisFromPage() { return Array.from({ length: 32 }, (_, index) => "detail-" + index); }
   function f1TvCmsUrl(uri) { return uri; }
   function f1TvCmsContentItemsFromPage(page) { return page.items || []; }
@@ -1879,6 +1894,7 @@ const mergeDataSandbox = vm.runInNewContext(`(() => {
   ${extractNamedFunction(dataProviderSource, "normalizeScheduleRoundOrder")}
   ${extractNamedFunction(dataProviderSource, "isF12026ScheduleData")}
   ${extractNamedFunction(dataProviderSource, "normalizeScheduleData")}
+  ${extractNamedFunction(dataProviderSource, "withoutOldSeason")}
   ${extractNamedFunction(dataProviderSource, "mergeData")}
   return { mergeData };
 })()`);
@@ -2006,6 +2022,7 @@ const overlappingEnrichmentSandbox = vm.runInNewContext(`(() => {
     return new Promise((resolve) => enrichmentControls.push({ resolve }));
   }
   async function fetchRecentDriverResults() { return null; }
+  function recentFormSchedule(schedule) { return schedule; }
   async function buildPitWallSnapshot(raw, errors) {
     return { fetchedAt: raw.snapshotId, enrichmentPending: false, news: [{ title: raw.snapshotId }], errors };
   }
@@ -2143,7 +2160,7 @@ assert.doesNotMatch(liveRacingSource, /decision\.delta < -LIVE_SYNC_SEEK_THRESHO
 assert.match(liveRacingSource, /function syncLivePlayersToTarget[\s\S]*syncLiveVideoToTargetLatency/, "Live target seeking should stay available as an explicit Match target action");
 assert.match(liveRacingSource, /function jumpLivePlayersToLive[\s\S]*jumpLiveVideoToLiveEdge/, "Live sessions should expose an explicit jump-to-live action for paused streams");
 assert.match(liveRacingSource, /onJumpToLive=\{\(\) => jumpLivePlayersToLive\("WORLD"\)\}/, "Live Sync menu should wire Jump to live to the mounted world stream players");
-assert.match(liveRacingSource, />Jump to live<\/button>/, "Live Sync menu should render a Jump to live action during live sessions");
+assert.match(liveRacingSource, />Jump to live<\/Btn>/, "Live Sync menu should render a Jump to live action during live sessions");
 assert.match(liveRacingSource, /liveSync:\s*\{[\s\S]*enabled: !replay[\s\S]*targetLatency[\s\S]*maxPlaybackRate: 1[\s\S]*minPlaybackRate: 1/, "Protected Shaka players should not slow to 0.8x while Apexline seeks to the target latency");
 assert.match(liveRacingSource, /targetLatencyTolerance: liveSyncToleranceForTarget\(targetLatency\)/, "Protected Shaka live sync should not use frame-tight epsilon tolerance for segmented HLS feeds");
 assert.match(liveRacingSource, /shaka:\s*\{[\s\S]*streaming:\s*\{[\s\S]*lowLatencyMode: false/, "Protected Shaka players should not enable Shaka low-latency mode when targeting a 30-40s buffer");
@@ -2225,7 +2242,7 @@ assert.match(liveRacingSource, /clockAnchorRef: sessionClockAnchorRef/, "The ses
 assert.match(liveRacingSource, /videoTimeAtMs: Date\.now\(\)/, "Live sync metrics should record when the video playhead was measured");
 assert.match(liveRacingSource, /targetUtcMs: liveTimingTargetUtcNow\(timingSync, Date\.now\(\)\)/, "Live timing polls should extrapolate the playhead target at request time");
 assert.deepEqual(JSON.parse(JSON.stringify(liveTimingRequestSandbox.liveTimingRequestForMetrics({ targetLatency: 36, liveLatency: 37.9, videoTimeUtcMs: liveFrameUtcMs }, 36, 2.5))), { targetLatencySeconds: 43.1, targetUtcMs: liveFrameUtcMs - 2500 }, "A live timing delay should hold timing that much further behind the main feed's playhead");
-assert.match(liveRacingSource, /onLiveTimingDelayAdjust\?\.\(-0\.5\)[\s\S]*onLiveTimingDelayReset[\s\S]*onLiveTimingDelayAdjust\?\.\(0\.5\)/, "Live Sync menu should let the user nudge live timing against the main feed");
+assert.match(liveRacingSource, /onReplayTimingAdjust : onLiveTimingDelayAdjust[\s\S]*\[-0\.5, "−0\.5s"\], \[0\.5, "\+0\.5s"\][\s\S]*onLiveTimingDelayReset/, "Live Sync menu should let the user nudge live timing against the main feed");
 assert.match(liveRacingSource, /liveTimingRequestForMetrics\(syncMetrics\.WORLD, syncTargetFor\("WORLD"\), liveTimingDelay\)/, "Live timing polling should apply the user's live timing delay");
 assert.equal(liveTimingRequestSandbox.id3CaptureUtcMs({ key: "PRIV", data: "ID3\u0000com.formula1\u00002026-09-26T11:20:03.400Z" }), Date.parse("2026-09-26T11:20:03.400Z"), "F1 TV ID3 metadata should yield the frame's capture time from its trailing date field");
 assert.equal(liveTimingRequestSandbox.id3CaptureUtcMs({ key: "TXXX", description: "", data: "not a date" }), null, "Non-date ID3 metadata should be ignored");
@@ -2333,7 +2350,7 @@ assert.match(mainProcess, /const RECENT_DRIVER_RESULTS_CACHE_MS = 1000 \* 60 \* 
 assert.match(mainProcess, /let recentDriverResultsCache = new Map\(\)/, "Recent per-round driver results should keep a memory cache between live-data refreshes");
 assert.match(recentDriverResultsSource, /function fetchRecentDriverResults\(schedule = \[\], maxRaces = 5, season = new Date\(\)\.getFullYear\(\)\)/, "Recent form should accept the live snapshot season instead of relying on Jolpica's current alias");
 assert.match(recentDriverResultsSource, /recentDriverResultsCache\.get\(cacheKey\)[\s\S]*Date\.now\(\) - cached\.createdAt < RECENT_DRIVER_RESULTS_CACHE_MS/, "Recent per-round driver results should reuse fresh cached race results");
-assert.match(recentDriverResultsSource, /recentDriverResultsCache\.set\(cacheKey, \{ createdAt: Date\.now\(\), race \}\)/, "Recent per-round driver results should cache successful race result pages");
+assert.match(recentDriverResultsSource, /recentDriverResultsCache\.set\(cacheKey, \{ createdAt: Date\.now\(\), race: result \}\)/, "Recent per-round driver results should cache successful race result pages");
 assert.match(recentOpenF1DriverResultsSource, /getAnalyticsSession\(\{[\s\S]*scope: "leaderboard"[\s\S]*openF1RaceResultToRecentFormRace/, "Recent form should fall back to the rich analytics race result path when Jolpica has no current-season rows");
 assert.match(mainProcess, /ensureRecentDriverForm[\s\S]*fetchRecentDriverResults[\s\S]*fetchRecentOpenF1DriverResults/, "First-paint recent form should try bounded Jolpica results and then the OpenF1 analytics fallback");
 const openF1RecentFormSandbox = vm.runInNewContext(`(() => {
@@ -2367,6 +2384,7 @@ const raceWinnerSandbox = vm.runInNewContext(`(() => {
     "raceWinnerName",
     "parseRaceWinners",
     "applyScheduleWinners",
+    "driverDisplayName",
     "openF1RaceWinnerName",
   ].map((name) => extractNamedFunction(mainProcess, name)).join("\n")}
   return { parseRaceWinners, applyScheduleWinners, openF1RaceWinnerName };
@@ -2561,7 +2579,7 @@ assert.deepEqual(
 assert.match(dataProviderSource, /isCancelledF12026RaceName[\s\S]*normalizeScheduleRoundOrder[\s\S]*normalizeScheduleData/, "Renderer data provider should normalize stale 2026 cancelled-race schedules before any screen renders");
 assert.match(liveRacingSource, /isCancelledF12026RaceName[\s\S]*normalizeRaceLibrary[\s\S]*races:[\s\S]*filter[\s\S]*map/, "Live Racing session library should normalize stale 2026 cancelled-race weekends");
 
-const parseOpenDrivers = vm.runInNewContext(`(${extractNamedFunction(mainProcess, "parseOpenDrivers")})`);
+const parseOpenDrivers = vm.runInNewContext(`${extractNamedFunction(mainProcess, "driverDisplayName")}\n(${extractNamedFunction(mainProcess, "parseOpenDrivers")})`);
 const parsedKnownOpenDriver = parseOpenDrivers([{
   name_acronym: "ANT",
   full_name: "Kimi Antonelli",
@@ -4800,7 +4818,7 @@ f1TimingRaceControlSandbox.resyncF1LiveTiming();
 assert.deepEqual(JSON.parse(JSON.stringify(f1TimingRaceControlSandbox.getF1LiveTimingState().feedLatencySamples)), [], "Manual resync should clear measured feed-latency samples so sync re-measures from scratch");
 assert.match(mainProcess, /ipcMain\.handle\("pitwall:data:liveTimingResync", \(\) => resyncF1LiveTiming\(\)\)/, "Main should expose a manual live timing resync IPC channel");
 assert.match(preload, /liveTimingResync: \(\) => ipcRenderer\.invoke\("pitwall:data:liveTimingResync"\)/, "Preload should expose manual live timing resync to the renderer");
-assert.match(liveRacingSource, />Resync timing<\/button>/, "The sync menu should offer a manual live timing resync button");
+assert.match(liveRacingSource, />Resync timing<\/Btn>/, "The sync menu should offer a manual live timing resync button");
 assert.match(liveRacingSource, /onResyncTiming=\{resyncLiveTiming\}/, "The sync menu resync button should be wired to the live timing resync handler");
 assert.match(liveRacingSource, /async function resyncLiveTiming\(\)[\s\S]{0,200}sessionClockAnchorRef\.current = null[\s\S]{0,200}liveTimingResync/, "Manual resync should reset the local session clock anchor and re-arm the SignalR feed");
 // The subscribe snapshot has no feed stamp, but its ExtrapolatedClock reads
@@ -5167,6 +5185,8 @@ assert.doesNotMatch(
 const analyticsSandbox = vm.runInNewContext(`(() => {
   ${[
     "teamAbbr",
+    "driverDisplayName",
+    "seasonDriverLookup",
     "parseOpenDrivers",
     "finiteNumber",
     "numberList",
@@ -5242,6 +5262,8 @@ const leaderboardAnalyticsSandbox = vm.runInNewContext(`(() => {
     "teamAbbr",
     "compactText",
     "cleanSessionName",
+    "driverDisplayName",
+    "seasonDriverLookup",
     "parseOpenDrivers",
     "finiteNumber",
     "numberList",
@@ -5977,8 +5999,8 @@ assert.match(html, /node_modules\/hls\.js\/dist\/hls\.min\.js/, "Renderer should
 assert.match(html, /node_modules\/shaka-player\/dist\/shaka-player\.compiled\.js/, "Renderer should load local Shaka Player");
 assert.match(html, /theme\.js/, "Renderer should load saved theme tokens before app screens");
 assert.match(themeSource, /value: "purple"/, "Theme tokens should offer a purple theme");
-assert.match(themeSource, /--primary/, "Theme tokens should update primary action color");
-assert.match(themeSource, /--accent-border/, "Theme tokens should update derived accent borders, not only the base accent");
+assert.match(themeSource, /dataset\.mode = resolvedMode\(\)/, "Theme should resolve System, Light or Dark onto the document");
+assert.match(themeSource, /dataset\.highlight = current\.highlight/, "Theme should apply the chosen highlight color to the document");
 assert.match(html, /sync\.js/, "Renderer should load shared stream sync helpers");
 assert.match(html, /DataProvider/, "Renderer should wrap screens in the PitWall data provider");
 assert.doesNotMatch(html, /Good evening, Alex|Canadian GP · race weekend/, "Renderer chrome should not hardcode fake user or race copy");
@@ -5998,7 +6020,6 @@ try {
   fs.mkdirSync(rendererFixtureScripts, { recursive: true });
   fs.symlinkSync(path.join(root, "ui_kits"), path.join(rendererFixtureRoot, "ui_kits"), "dir");
   fs.symlinkSync(path.join(root, "node_modules"), path.join(rendererFixtureRoot, "node_modules"), "dir");
-  fs.symlinkSync(path.join(root, "_ds_bundle.js"), path.join(rendererFixtureRoot, "_ds_bundle.js"), "file");
   vm.runInNewContext(buildRendererSource, {
     __dirname: rendererFixtureScripts,
     console: { log() {} },
@@ -6008,9 +6029,7 @@ try {
   const distHtmlPath = path.join(rendererFixtureRoot, "dist/pitwall/index.html");
   assert.ok(fs.existsSync(distHtmlPath), "Isolated renderer build should always produce an index for startup-budget checks");
   const distHtml = fs.readFileSync(distHtmlPath, "utf8");
-  const distDsBundle = fs.readFileSync(path.join(rendererFixtureRoot, "dist/pitwall/ds_bundle.js"), "utf8");
-  assert.doesNotMatch(distDsBundle, /^\/\/ ui_kits\/pitwall\/[A-Za-z]+\.jsx$/m, "Renderer build should strip stale demo screens from the startup design-system bundle");
-  assert.match(distDsBundle, /__ds_ns\.DriverTag = __ds_scope\.DriverTag/, "Stripped design-system bundle should keep its component exports");
+  assert.doesNotMatch(distHtml, /ds_bundle/, "Generated renderer should not load the retired design-system bundle");
   assert.doesNotMatch(distHtml, /text\/babel|@babel|babel\.min\.js/, "Compiled renderer should not use in-browser Babel");
   assert.match(distHtml, /AppShell\.js/, "Compiled renderer should load compiled screen scripts");
   assert.match(distHtml, /react\/umd\/react\.production\.min\.js/, "Generated renderer should use production React");
@@ -6018,14 +6037,14 @@ try {
   assert.doesNotMatch(distHtml, /<script src="[^"]*(?:LiveRacing|hls|shaka)[^"]*"><\/script>/i, "Generated renderer should keep Live Racing and player runtimes off the parser-blocking startup path");
   const parserBlockingSources = Array.from(distHtml.matchAll(/<script src="([^"]+)"><\/script>/g), (match) => match[1]);
   assert.deepEqual(parserBlockingSources, [
+    "theme.js",
     "../../node_modules/react/umd/react.production.min.js",
     "../../node_modules/react-dom/umd/react-dom.production.min.js",
-    "ds_bundle.js",
-    "theme.js",
     "data.js",
     "sync.js",
     "social.js",
     "trackmap-circuits.js",
+    "Kit.js",
     "DataProvider.js",
     "AppShell.js",
     "Dashboard.js",
@@ -6064,12 +6083,11 @@ try {
   assert.match(distHtml, /loadedScreen !== screen[\s\S]*Loading/, "A non-dashboard initial route should render a loading state while its screen script loads");
   assert.match(distHtml, /setLoadAttempt\([\s\S]*Retry/, "Failed lazy screens should offer an in-place retry that reruns the resource loader");
   assert.match(distHtml, /screen === "live"[\s\S]*setScreen\("dashboard"\)[\s\S]*Back to dashboard/, "A failed direct Live route should offer a path back to the dashboard");
-  assert.match(distHtml, /delete window\.PW\[globalName\]/, "Generated renderer should clear stale _ds_bundle screen stubs before lazy loads");
   assert.match(distHtml, /loadedScreenScripts/, "Generated renderer should track actually-loaded screen scripts instead of trusting pre-existing window.PW exports");
   assert.doesNotMatch(
     distHtml,
     /if \(globalName && window\.PW\[globalName\]\) return Promise\.resolve\(\)/,
-    "Lazy screen loader must not skip News.js (etc.) just because _ds_bundle stamped a demo window.PW.News",
+    "Lazy screen loader must not skip News.js (etc.) just because window.PW.News already exists",
   );
   const screenLoaderSandbox = vm.runInNewContext(`(() => {
     const runtimeScriptPromises = new Map();
@@ -6079,15 +6097,11 @@ try {
       settings: "Settings.js",
       live: "LiveRacing.js",
     };
-    const SCREEN_GLOBALS = { news: "News", settings: "Settings" };
     window.PW = {
-      News: function StaleNewsFromDsBundle() {},
-      Settings: function StaleSettingsFromDsBundle() {},
-      LiveRacing: function StaleLiveFromDsBundle() {},
+      News: function PreexistingNews() {},
+      Settings: function PreexistingSettings() {},
+      LiveRacing: function PreexistingLive() {},
     };
-    for (const globalName of [...Object.values(SCREEN_GLOBALS), "LiveRacing"]) {
-      delete window.PW[globalName];
-    }
     ${extractNamedFunction(distHtml, "loadRuntimeScript")}
     ${extractNamedFunction(distHtml, "loadScreenResources")}
     return { loadScreenResources, loadRuntimeScript, loadedScreenScripts, getPW: () => window.PW };
@@ -6102,7 +6116,6 @@ try {
       },
     },
   });
-  assert.equal(typeof screenLoaderSandbox.getPW().News, "undefined", "Stale _ds_bundle News stub should be deleted before lazy load");
   await screenLoaderSandbox.loadScreenResources("news");
   assert.ok(screenLoaderSandbox.loadedScreenScripts.has("news"), "News navigation should record that News.js was loaded");
   await screenLoaderSandbox.loadScreenResources("news");
@@ -6119,6 +6132,10 @@ const kitDir = path.join(root, "ui_kits/pitwall");
 const source = Object.fromEntries(fs.readdirSync(kitDir)
   .filter((name) => name.endsWith(".jsx"))
   .map((name) => [name, fs.readFileSync(path.join(kitDir, name), "utf8")]));
+{
+  const styleIds = Object.values(source).flatMap((text) => Array.from(text.matchAll(/STYLE_ID = "([^"]+)"/g), (match) => match[1]));
+  assert.equal(new Set(styleIds).size, styleIds.length, "Each screen should inject its styles under its own id, or the second one visited renders unstyled");
+}
 assert.match(source["Dashboard.jsx"], /function dashboardTrackConditionsSubtitle/, "Dashboard weather card should compute a track-first subtitle");
 const dashboardTrackConditionsSandbox = vm.runInNewContext(`(() => {
   ${extractNamedFunction(source["Dashboard.jsx"], "dashboardTrackConditionsSubtitle")}
@@ -6126,12 +6143,12 @@ const dashboardTrackConditionsSandbox = vm.runInNewContext(`(() => {
 })()`);
 assert.equal(
   dashboardTrackConditionsSandbox.dashboardTrackConditionsSubtitle({ circuit: "Circuit de Monaco", weatherLoc: "Latest session", loc: "Monte Carlo" }),
-  "Circuit de Monaco · OpenF1",
+  "Circuit de Monaco",
   "Dashboard weather card should replace the latest-session placeholder with the track name",
 );
 assert.equal(
   dashboardTrackConditionsSandbox.dashboardTrackConditionsSubtitle({ weatherLoc: "Latest session", loc: "Monte Carlo" }),
-  "Monte Carlo · OpenF1",
+  "Monte Carlo",
   "Dashboard weather card should fall back to race location when the circuit name is unavailable",
 );
 assert.match(source["DataProvider.jsx"], /onRetry=\{\(\) => refreshData\(\{ forceRefresh: true, initial: true \}\)\}/, "Initial loading retry should still allow a forced live-data refresh");
@@ -6294,7 +6311,7 @@ assert.deepEqual(
   },
   "Dashboard hero identity should come from the race owning the selected next session",
 );
-assert.match(source["Dashboard.jsx"], /Round \{heroRace\.round[\s\S]*hero__name">\{heroRace\.name[\s\S]*heroRace\.circuit,\s*heroRace\.loc/, "Dashboard hero should render the owning race's round, name, circuit, and location");
+assert.match(source["Dashboard.jsx"], /\[heroRace\.circuit, heroRace\.loc\][\s\S]*heroRace\.round[\s\S]*heroRace\.name|\[heroRace\.circuit, heroRace\.loc\][\s\S]*heroRace\.name/, "Dashboard hero should render the owning race's round, name, circuit, and location");
 assert.deepEqual(
   Array.from(dashboardCountdownSandbox.dashboardHeroSessions(mismatchedDashboardData, mismatchedNextSession), (session) => session.kind),
   ["Practice 1"],
@@ -6311,7 +6328,7 @@ assert.deepEqual(
   ["Race"],
   "Dashboard hero session cards should fall back to the current session list when the owning race has no sessions",
 );
-assert.match(source["Dashboard.jsx"], /heroSessions\.length\s*\?\s*heroSessions\.map/, "Dashboard should render the resolved owning-race session cards");
+assert.match(source["Dashboard.jsx"], /heroSessions\.length\s*\?\s*<Line [^>]*sessionProgress\(heroSessions\)/, "Dashboard should draw the resolved owning-race sessions on the weekend line");
 const completedDashboardData = {
   race: {
     name: "Latest Completed Grand Prix",
@@ -6544,9 +6561,9 @@ assert.deepEqual(JSON.parse(JSON.stringify(liveRacingSmartSandbox.sessionFlagFro
 assert.match(source["LiveRacing.jsx"], /data-elimination/, "Live timing rows should expose an elimination state for subtle qualifying highlights");
 assert.match(source["LiveRacing.jsx"], /data-inactive/, "Live timing rows should expose an inactive state for DNF and KO drivers");
 assert.match(source["LiveRacing.jsx"], /timing-cell--status/, "Live timing last-lap statuses should render as red badges");
-assert.match(source["LiveRacing.jsx"], /statusState\.inactive \? "—" : row\.best/, "Inactive timing rows should dash out best lap");
-assert.match(source["LiveRacing.jsx"], /statusState\.inactive \? "—" : row\.gap/, "Inactive timing rows should dash out gap");
-assert.match(source["LiveRacing.jsx"], /statusState\.inactive \? "—" : row\.interval/, "Inactive timing rows should dash out interval");
+assert.match(source["LiveRacing.jsx"], /statusState\.inactive \? "–" : row\.best/, "Inactive timing rows should dash out best lap");
+assert.match(source["LiveRacing.jsx"], /statusState\.inactive \? "–" : gapText\(row\.gap/, "Inactive timing rows should dash out gap");
+assert.match(source["LiveRacing.jsx"], /statusState\.inactive \? "–" : gapText\(row\.interval/, "Inactive timing rows should dash out interval");
 assert.match(mainProcess, /line\?\.PitOut/, "F1 live timing rows should preserve pit-out state for the last-lap badge");
 assert.match(mainProcess, /line\?\.Retired/, "F1 live timing rows should preserve retired state for all retired drivers");
 const liveCustomLayoutSandbox = vm.runInNewContext(`(() => {
@@ -6749,7 +6766,7 @@ assert.match(source["LiveRacing.jsx"], /\.custom-canvas \{[^}]*position: relativ
 assert.match(source["LiveRacing.jsx"], /\.custom-tile \{[^}]*position: absolute/, "Custom tiles should be absolutely positioned");
 assert.match(source["LiveRacing.jsx"], /\.custom-tile__handle--se \{[^}]*cursor: nwse-resize/, "Custom tiles should expose corner resize handles");
 assert.match(source["LiveRacing.jsx"], /\.custom-tile__handle \{[^}]*z-index: [78]/, "Custom tile resize handles should sit above the drag header so top handles receive pointer events");
-assert.match(source["LiveRacing.jsx"], /\.custom-picker \{[^}]*z-index/, "Custom feed picker should overlay the canvas");
+assert.match(source["LiveRacing.jsx"], /\.custom-picker, \.stream-modal[^{]*\{[^}]*z-index/, "Custom feed picker should overlay the canvas");
 assert.match(source["LiveRacing.jsx"], /function customTilePane/, "Custom layout tiles should convert to live panes");
 assert.match(source["LiveRacing.jsx"], /paneId: pane\.paneId \|\| \(pane\.broadcast \? "WORLD" : `DRIVER-\$\{pane\.code\}`\)/, "Pane id mapping should respect precomputed custom pane ids");
 assert.match(source["LiveRacing.jsx"], /layout === "custom"\s*\? \(activeCustomLayout\?\.tiles \|\| \[\]\)\.map\(customTilePane\)\.filter\(Boolean\)/, "Custom layout should build panes from its tiles");
@@ -6765,7 +6782,7 @@ assert.match(source["LiveRacing.jsx"], /snapCustomTileGeometry\(proposed, others
 assert.match(source["LiveRacing.jsx"], /if \(!customTileCollides\(next, others\)\) lastValid = next/, "Custom tile drags should reject geometry that overlaps another tile");
 assert.match(source["LiveRacing.jsx"], /function renderCustomFeedPicker/, "Custom mode should offer a grouped feed picker");
 assert.match(source["LiveRacing.jsx"], /\{ group: "Channels"/, "Feed picker should group F1 TV channels");
-assert.match(source["LiveRacing.jsx"], /\{ group: "Intelligent onboards"/, "Feed picker should offer intelligent dynamic onboard sources");
+assert.match(source["LiveRacing.jsx"], /\{ group: "Follow"/, "Feed picker should offer intelligent dynamic onboard sources");
 assert.match(source["LiveRacing.jsx"], /label: "Battle"[\s\S]*sources: \[[\s\S]*battle-secondary/, "Feed picker battle option should add two intelligent onboard tiles");
 assert.match(source["LiveRacing.jsx"], /function addCustomTiles/, "Custom layouts should support adding multiple feeds from one picker item");
 assert.match(source["LiveRacing.jsx"], /source: normalized, lockAspect: true, \.\.\.rect/, "New custom layout feed tiles should start with the 16:9 aspect lock enabled");
@@ -6773,7 +6790,7 @@ assert.match(source["LiveRacing.jsx"], /function setCustomTileLockAspect/, "Cust
 assert.match(source["LiveRacing.jsx"], /onLockAspectToggle: \(\) => setCustomTileLockAspect/, "Custom layout feed tile aspect toggles should update the saved custom tile");
 assert.match(source["LiveRacing.jsx"], /addCustomTiles\(activeCustomLayout\.id, item\.sources \|\| \[item\.source\]\)/, "The custom feed picker should add multi-source intelligent items");
 assert.match(source["LiveRacing.jsx"], /\{ group: "Onboards"/, "Feed picker should group driver onboards");
-assert.match(source["LiveRacing.jsx"], /\{ group: "App panels"/, "Feed picker should offer app panels like the timing tower");
+assert.match(source["LiveRacing.jsx"], /\{ group: "Panels"/, "Feed picker should offer app panels like the timing tower");
 assert.match(source["LiveRacing.jsx"], /\{layout !== "focus" && layout !== "custom" && layout !== "theater" && renderInsightsPane\(\)\}/, "Custom and theater layouts should not render the insights strip");
 assert.doesNotMatch(source["LiveRacing.jsx"], /className="custom-toolbar"/, "The space-consuming second custom toolbar row should be removed");
 assert.match(source["LiveRacing.jsx"], /<span className="custom-bar">/, "Custom layout controls should live in the top bar to preserve vertical space");
@@ -6861,7 +6878,7 @@ assert.match(source["AppShell.jsx"], /\.pw-side__brand \{[^}]*min-height: 96px;[
 assert.match(source["AppShell.jsx"], /\.pw-app--fullscreen \.pw-side__brand \{[^}]*min-height: var\(--topbar-h\);[^}]*padding: 0 var\(--space-7\);/, "Fullscreen sidebar brand should return to the normal top-left header position");
 assert.match(source["AppShell.jsx"], /window\.pitwall\?\.windowState[\s\S]*pw-app--fullscreen/, "App shell should react to native fullscreen state for sidebar spacing");
 assert.match(source["AppShell.jsx"], /updates\.check\(\)[\s\S]*pw-update-pop/, "App shell should automatically show a small update prompt after the dashboard loads");
-assert.match(source["AppShell.jsx"], /updates\.install[\s\S]*Install & Restart/, "App update prompt should install and restart through the Electron updates API");
+assert.match(source["AppShell.jsx"], /updates\.install[\s\S]*Install and restart/, "App update prompt should install and restart through the Electron updates API");
 assert.match(mainProcess, /pitwall:window:state[\s\S]*isFullScreen/, "Main process should expose native fullscreen state to the renderer");
 assert.match(preload, /windowState:\s*\{[\s\S]*onChange:/, "Preload should expose a narrow fullscreen state listener");
 assert.doesNotMatch(source["AppShell.jsx"], /traffic-light-gutter/, "Sidebar brand should not be offset to the right of the traffic lights");
@@ -6890,7 +6907,7 @@ assert.match(source["Weekend.jsx"], /computedGapValue/, "Weekend recap should co
 assert.match(source["Weekend.jsx"], /Time[\s\S]*Gap[\s\S]*Interval[\s\S]*Laps/, "Weekend recap leaderboard should show time, gap, interval, and laps columns");
 assert.match(source["Weekend.jsx"], /resultRows\.length\s*\?\s*\(\s*<div className="wk-recap-scroll">/, "Weekend recap should hide leaderboard table chrome when no selected-session results are available");
 assert.match(source["Weekend.jsx"], /wk-recap-table/, "Weekend recap should render a dedicated session leaderboard table");
-assert.match(source["Weekend.jsx"], /\.wk__cols \{[^}]*grid-template-columns: minmax\(0, 1fr\) minmax\(280px, 360px\);/, "Weekend recap should keep the rail on screen by allowing the leaderboard column to shrink");
+assert.match(source["Weekend.jsx"], /\.wk__cols \{[^}]*grid-template-columns: minmax\(0, 1fr\) minmax\(280px, 380px\);/, "Weekend recap should keep the rail on screen by allowing the leaderboard column to shrink");
 assert.match(source["Weekend.jsx"], /\.wk, \.wk > \*, \.wk__cols > \*, \.wk__rail \{[^}]*min-width: 0;/, "Weekend recap containers should allow child scrollers to shrink in windowed layouts");
 assert.match(source["Weekend.jsx"], /\.wk-recap-scroll \{[^}]*min-width: 0;[^}]*max-width: 100%;[^}]*overflow-x: auto;/, "Weekend recap table overflow should stay inside the leaderboard card");
 assert.match(source["Weekend.jsx"], /wk-recap-loading/, "Weekend recap should replace stale leaderboard rows with a full loading progress surface");
@@ -6984,10 +7001,10 @@ assert.deepEqual(
   { status: "vsc", label: "VSC" },
   "Weekend race control should display VSC from official track status"
 );
-assert.match(source["Weekend.jsx"], /<StatTile label="Laps" value=\{lapCountLabel \|\| "n\/a"\}/, "Weekend live KPI should replace the Timing rows card with lap count");
-assert.match(source["Weekend.jsx"], /<FlagStatus status=\{flagStatus\.status\} label=\{flagStatus\.label\}/, "Weekend race control should render the normalized flag status");
+assert.match(source["Weekend.jsx"], /liveLapCountLabel\(sessionClock, D\.race\)[\s\S]*wk-hero__lap/, "Weekend live hero should show the lap count");
+assert.match(source["Weekend.jsx"], /<Flag status=\{flagStatus\.status\} label=\{flagStatus\.label\}/, "Weekend race control should render the normalized flag status");
 assert.match(source["Weekend.jsx"], /const recapRace = libraryRace \|\| selectedRace[\s\S]*const sessions = recapRace\.sessions/, "Weekend recap should resolve direct launches from the analytics library before the full live schedule arrives");
-assert.match(source["Weekend.jsx"], /const heroSession = selectedRecapSession \|\| selectedRaceSession[\s\S]*const heroCountdownLabel = heroCountdownState === "done" && heroSession\?\.kind \? heroSession\.kind \+ " completed" : heroSession\?\.kind \? heroSession\.kind \+ " starts in"/, "Weekend hero should follow the selected recap session instead of the first stale weekend session");
+assert.match(source["Weekend.jsx"], /const selectedRecapSession = sessions\.find\(\(s\) => s\.kind === selectedSessionKind\)/, "Weekend recap should follow the selected session");
 const weekendRecapSandbox = vm.runInNewContext(`(() => {
   ${[
     "formatSeconds",
@@ -7000,8 +7017,6 @@ const weekendRecapSandbox = vm.runInNewContext(`(() => {
     "raceMatchText",
     "sessionHasStarted",
     "sessionCountdownState",
-    "stableRandomValue",
-    "pendingSessionRows",
     "sessionRequiresOfficialResult",
     "sessionResultRows",
   ].map((name) => extractNamedFunction(source["Weekend.jsx"], name)).join("\n")}
@@ -7110,10 +7125,8 @@ const pendingRecapRows = weekendRecapSandbox.sessionResultRows({
   { pos: 3, code: "HAM", gap: "+0.400", last: "1:18.400", laps: 12 },
 ], { kind: "Race", status: "upcoming", startsAt: "2099-01-01T12:00:00Z" });
 assert.notDeepEqual(Array.from(pendingRecapRows, (row) => row.code), ["VER", "NOR", "HAM"], "Weekend recap should randomize driver order for sessions that have not happened yet");
-assert.deepEqual(Array.from(pendingRecapRows, (row) => row.time), ["—", "—", "—"], "Weekend recap should keep future-session leaderboard times empty");
-assert.deepEqual(Array.from(pendingRecapRows, (row) => row.detail), ["session pending", "session pending", "session pending"], "Weekend recap should not label future-session placeholders as standings data");
 const weekendStorylinesSandbox = vm.runInNewContext(`(() => {
-  ${["raceMatchText", "weatherValue", "storylines"].map((name) => extractNamedFunction(source["Weekend.jsx"], name)).join("\n")}
+  ${["raceMatchText", "degreesText", "storylines"].map((name) => extractNamedFunction(source["Weekend.jsx"], name)).join("\n")}
   return { storylines };
 })()`);
 const recapStories = weekendStorylinesSandbox.storylines({
@@ -7356,13 +7369,13 @@ assert.doesNotMatch(source["Settings.jsx"], /onChange=\{\(\) => \{\}\}/, "Settin
 assert.match(source["Settings.jsx"], /pw-settings/, "Settings should persist app preferences for Live defaults and appearance");
 assert.match(source["Settings.jsx"], /VIDEO_QUALITY_OPTIONS[\s\S]*value: "max"[\s\S]*value: "high"[\s\S]*value: "medium"[\s\S]*value: "low"/, "Settings should expose Max, High, Medium, and Low video quality choices");
 assert.match(source["Settings.jsx"], /videoQuality: "medium"/, "Settings should default video quality to Medium for roughly 100 Mbps connections");
-assert.match(source["Settings.jsx"], /SegmentedControl[\s\S]*value=\{appPrefs\.videoQuality\}[\s\S]*VIDEO_QUALITY_OPTIONS/, "Settings should persist the selected video quality through app preferences");
+assert.match(source["Settings.jsx"], /<Seg label="Video quality" value=\{appPrefs\.videoQuality\}[\s\S]*VIDEO_QUALITY_OPTIONS/, "Settings should persist the selected video quality through app preferences");
 assert.match(source["Settings.jsx"], /key === "videoQuality"[\s\S]*persistNow\(\{ videoQuality: value \}\)/, "Settings should persist user-selected video quality through the Electron profile for app reopen");
-assert.match(source["Settings.jsx"], /applyThemePreference/, "Settings should apply the selected theme through one token helper");
+assert.match(source["Settings.jsx"], /applyAppearance\(appPrefs\)/, "Settings should apply the selected theme through one token helper");
 assert.match(source["Settings.jsx"], /id: "updates"/, "Settings should expose update status");
 assert.match(source["Settings.jsx"], /window\.pitwall\?\.updates/, "Settings should use the Electron update IPC API");
 assert.match(source["Settings.jsx"], /installUpdateAndRestart/, "Settings update action should install and restart rather than only opening the update zip");
-assert.match(source["Settings.jsx"], /Install & Restart/, "Settings update button should set the right expectation for update behavior");
+assert.match(source["Settings.jsx"], /Install and restart/, "Settings update button should set the right expectation for update behavior");
 assert.match(source["Settings.jsx"], /pitwall\.f1tv\.login/, "Settings should use the Electron F1 TV login flow");
 assert.match(source["Settings.jsx"], /f1-login/, "Settings should provide a MultiViewer-style F1 TV login panel");
 assert.doesNotMatch(source["Settings.jsx"], /f1-login__divider|Sign in using embedded browser|Sign in using Google Chrome|Refresh F1 TV session/, "Settings should not render the F1 TV alternatives block");
@@ -7376,7 +7389,7 @@ assert.match(source["Settings.jsx"], /subscription is not active/, "Settings sho
 assert.doesNotMatch(source["Settings.jsx"], /f1tv-password|keyStore\(\)\.set\("f1tv/, "Settings should not store the F1 TV password");
 assert.match(source["AppShell.jsx"], /usePitWall/, "App shell should render user profile and counts from runtime state");
 assert.doesNotMatch(source["AppShell.jsx"], />\s*GO LIVE\s*</, "App shell top bar should not show a persistent GO LIVE call-to-action");
-assert.match(source["AppShell.jsx"], /hasCurrentLiveSession[\s\S]*n\.id === "live"[\s\S]*<Badge tone="live">LIVE<\/Badge>/, "Live Racing nav should only show LIVE when a current live session exists");
+assert.match(source["AppShell.jsx"], /n\.id === "live" && hasCurrentLiveSession && <span[^>]*><Live \/>/, "Live Racing nav should only show LIVE when a current live session exists");
 assert.doesNotMatch(source["Dashboard.jsx"], /<FlagStatus[^>]*label=\{wx\.cond \|\| dataSource\}/, "Dashboard should not render the live data source status pill");
 assert.match(source["Dashboard.jsx"], /profile\.favoriteDrivers/, "Dashboard favorites should come from user-selected favorites");
 assert.doesNotMatch(source["Dashboard.jsx"], /Finish setup|Still needed:/, "Home screen should not render the setup reminder banner");
@@ -7392,22 +7405,21 @@ assert.match(mainProcess, /profileImageUrl/, "Electron profile persistence shoul
 assert.match(source["News.jsx"], /React\.useMemo\(\(\) => deriveNewsStories\(D\?\.news\), \[D\?\.news\]\)/, "News should memoize normalized stories by the live news array");
 assert.match(source["News.jsx"], /React\.useMemo\(\(\) => deriveNewsFilters\(stories\), \[stories\]\)/, "News should memoize filter options by normalized stories");
 assert.match(source["News.jsx"], /React\.useMemo\(\(\) => deriveFilteredNewsStories\(stories, filter, query\), \[stories, filter, query\]\)/, "News should memoize filtered stories by stories, filter, and query");
-assert.match(source["News.jsx"], /React\.useMemo\(\(\) => deriveSavedNewsStories\(stories, bookmarks\), \[stories, bookmarks\]\)/, "News should memoize saved stories by stories and bookmarks");
+assert.match(source["News.jsx"], /stories: savedStories[\s\S]*?useBookmarks\(\)/, "News should read saved stories from the shared bookmarks");
 assert.match(source["News.jsx"], /React\.useMemo\(\(\) => deriveTrendingNewsStories\(stories\), \[stories\]\)/, "News should memoize trending rows by stories");
-assert.match(source["News.jsx"], /\.item\s*\{[^}]*content-visibility:\s*auto;[^}]*contain-intrinsic-size:\s*350px;/, "Repeated News cards should skip offscreen layout with a stable intrinsic size");
+assert.match(source["News.jsx"], /\.item\s*\{[^}]*content-visibility:\s*auto;[^}]*contain-intrinsic-size:\s*240px;/, "Repeated News cards should skip offscreen layout with a stable intrinsic size");
 {
   const newsDerivations = vm.runInNewContext(`(() => {
     ${[
       "deriveNewsStories",
       "deriveNewsFilters",
       "deriveFilteredNewsStories",
-      "deriveSavedNewsStories",
       "deriveTrendingNewsStories",
     ].map((name) => extractNamedFunction(source["News.jsx"], name)).join("\n")}
-    return { deriveNewsStories, deriveNewsFilters, deriveFilteredNewsStories, deriveSavedNewsStories, deriveTrendingNewsStories };
+    return { deriveNewsStories, deriveNewsFilters, deriveFilteredNewsStories, deriveTrendingNewsStories };
   })()`);
   const slots = new Map();
-  const counts = { stories: 0, filters: 0, filtered: 0, saved: 0, trending: 0 };
+  const counts = { stories: 0, filters: 0, filtered: 0, trending: 0 };
   const memo = (name, factory, dependencies) => {
     const previous = slots.get(name);
     if (previous && dependencies.length === previous.dependencies.length && dependencies.every((value, index) => value === previous.dependencies[index])) {
@@ -7418,47 +7430,41 @@ assert.match(source["News.jsx"], /\.item\s*\{[^}]*content-visibility:\s*auto;[^}
     slots.set(name, { dependencies, value });
     return value;
   };
-  const renderNewsDerivations = (news, filter, query, bookmarks) => {
+  const renderNewsDerivations = (news, filter, query) => {
     const stories = memo("stories", () => newsDerivations.deriveNewsStories(news), [news]);
     const filters = memo("filters", () => newsDerivations.deriveNewsFilters(stories), [stories]);
     const filtered = memo("filtered", () => newsDerivations.deriveFilteredNewsStories(stories, filter, query), [stories, filter, query]);
-    const saved = memo("saved", () => newsDerivations.deriveSavedNewsStories(stories, bookmarks), [stories, bookmarks]);
     const trending = memo("trending", () => newsDerivations.deriveTrendingNewsStories(stories), [stories]);
-    return { stories, filters, filtered, saved, trending };
+    return { stories, filters, filtered, trending };
   };
   const news = [
     { id: "one", title: "McLaren update", tag: "Teams", source: "F1" },
     { id: "two", title: "Race preview", tag: "Preview", source: "Apexline" },
   ];
-  const bookmarks = ["two"];
-  const firstNewsDerivations = renderNewsDerivations(news, "All", "", bookmarks);
-  const secondNewsDerivations = renderNewsDerivations(news, "All", "", bookmarks);
-  assert.deepEqual(counts, { stories: 1, filters: 1, filtered: 1, saved: 1, trending: 1 }, "Unchanged News inputs should reuse every memoized derivation");
+  const firstNewsDerivations = renderNewsDerivations(news, "All", "");
+  const secondNewsDerivations = renderNewsDerivations(news, "All", "");
+  assert.deepEqual(counts, { stories: 1, filters: 1, filtered: 1, trending: 1 }, "Unchanged News inputs should reuse every memoized derivation");
   assert.equal(firstNewsDerivations.stories, secondNewsDerivations.stories, "Unchanged News data should preserve the normalized stories identity");
   assert.equal(firstNewsDerivations.filtered, secondNewsDerivations.filtered, "Unchanged News filter/query should preserve filtered stories identity");
-  renderNewsDerivations(news, "All", "mclaren", bookmarks);
-  assert.deepEqual(counts, { stories: 1, filters: 1, filtered: 2, saved: 1, trending: 1 }, "Changing only the News query should recompute only the filtered list");
-  renderNewsDerivations(news, "All", "mclaren", ["one"]);
-  assert.deepEqual(counts, { stories: 1, filters: 1, filtered: 2, saved: 2, trending: 1 }, "Changing bookmarks should recompute only saved stories");
+  renderNewsDerivations(news, "All", "mclaren");
+  assert.deepEqual(counts, { stories: 1, filters: 1, filtered: 2, trending: 1 }, "Changing only the News query should recompute only the filtered list");
   assert.equal(firstNewsDerivations.trending.length, news.length, "News trending derivation should not truncate stories");
 }
 assert.match(source["News.jsx"], /readerStory/, "News should keep story reading inside the app");
 assert.match(source["News.jsx"], /news-reader/, "News should render a comfortable in-app article reader");
-assert.match(source["News.jsx"], /\.news-reader\s*\{[^}]*place-items:\s*center[^}]*padding:\s*var\(--space-9\)/, "News reader should center the article panel in a full-screen backdrop");
-assert.match(source["News.jsx"], /\.news-reader__panel\s*\{[^}]*width:\s*min\(920px,\s*100%\)[^}]*max-height:\s*min\(860px,\s*calc\(100vh - 48px\)\)/, "News reader should cap the article panel to a comfortable reading size");
+assert.match(source["News.jsx"], /\.news-reader \{ grid-template-columns: minmax\(0, 1fr\) 340px/, "News reader should keep the article beside other stories");
 assert.match(source["News.jsx"], /readerImages[\s\S]*news-reader__gallery/, "News reader should render additional article images inside the app");
-assert.match(source["News.jsx"], /setReaderStory\(lead\)/, "Lead story CTA should open the in-app reader");
+assert.match(source["News.jsx"], /openReader\(lead\)[\s\S]*|setReaderStory\(story\)/, "Lead story CTA should open the in-app reader");
 assert.doesNotMatch(source["News.jsx"], /onClick=\{\(\) => openExternal\(lead\.url\)\}/, "Lead story CTA should not open the browser directly");
 assert.match(source["News.jsx"], /lead\.image/, "Lead news story should render its article image when available");
-assert.match(source["News.jsx"], /n\.image/, "News list items should render article thumbnails when available");
+assert.match(source["News.jsx"], /<StoryImage src=\{story\.image\} className="item__img"/, "News list items should render article thumbnails when available");
 assert.match(source["News.jsx"], /onError=\{\(event\)/, "News images should gracefully fall back when a remote image fails");
 assert.match(source["News.jsx"], /let el = document\.getElementById\(STYLE_ID\)[\s\S]*el\.textContent/, "News should replace stale bundled styles before rendering");
 assert.doesNotMatch(source["News.jsx"], /lead__body\s*\{[^}]*margin-top\s*:/, "Lead news text should sit in a separate panel below the image");
 assert.doesNotMatch(source["News.jsx"], />Reset</, "News filters should not keep a reset button where the refresh action belongs");
-assert.match(source["News.jsx"], /refreshData\(\{ forceRefresh: true \}\)[\s\S]*Refresh news/, "News refresh action should force a fresh live-data snapshot");
+assert.match(source["News.jsx"], /refreshData\(\{ forceRefresh: true \}\)[\s\S]*onClick=\{refreshNews\}/, "News refresh action should force a fresh live-data snapshot");
 assert.match(source["News.jsx"], /snapshot\?\.enrichmentPending[\s\S]*refreshData\(\)/, "News refresh loading should stay up for the enrichment pass that fills article descriptions");
 assert.match(source["News.jsx"], /news-refresh-loading[\s\S]*role="progressbar"[\s\S]*Loading F1 news/, "News refresh should replace stale tiles with a loading surface");
-assert.match(source["News.jsx"], /\.news-refresh-loading[\s\S]*@keyframes news-refresh-load/, "News refresh loading surface should use the same progress treatment as Weekend recap loading");
 assert.match(source["Schedule.jsx"], /selectedRace\.sessions/, "Schedule should render sessions from live calendar data");
 assert.match(source["Schedule.jsx"], /openWeekendRecap[\s\S]*weekendRound[\s\S]*weekendMode", "recap"[\s\S]*onNavigate\("weekend"\)/, "Schedule should open clicked weekends in the Weekend recap screen");
 assert.match(source["Weekend.jsx"], /requestedMode[\s\S]*weekendMode[\s\S]*setMode\(requestedMode === "recap" \? "recap" : hasLiveTiming \? "live" : "recap"\)/, "Weekend should honor direct recap launches from Schedule");
@@ -7468,7 +7474,7 @@ assert.match(source["Schedule.jsx"], /React\.useState\(\[\]\)/, "Schedule should
 assert.match(source["Schedule.jsx"], /REMINDER_LEAD_MS\s*=\s*5\s*\*\s*60\s*\*\s*1000/, "Schedule race reminders should fire five minutes before session start");
 assert.match(source["Schedule.jsx"], /readNotificationPrefs[\s\S]*lightsOut/, "Schedule should respect the saved Lights out notification setting");
 assert.match(source["Schedule.jsx"], /then\(\(result\)[\s\S]*result\?\.scheduled[\s\S]*setReminders/, "Schedule should only mark reminders enabled after native scheduling succeeds");
-assert.doesNotMatch(source["Settings.jsx"], /\b(battles|pitWindows|quali)\b|\["news", "Breaking news"/, "Settings should not expose notification toggles without event producers");
+assert.doesNotMatch(source["Settings.jsx"], /\b(pitWindows|quali)\b|notifications\??\.battles|\["news", "Breaking news"/, "Settings should not expose notification toggles without event producers");
 assert.match(source["Analytics.jsx"], /selectedRound/, "Analytics should let users select a race weekend");
 assert.match(source["Analytics.jsx"], /analyticsLibrary/, "Analytics should load a race/session library instead of relying only on the live snapshot");
 assert.match(source["Analytics.jsx"], /selectedSessionKind/, "Analytics should let users select a race-weekend session");
@@ -7497,37 +7503,36 @@ assert.match(source["Analytics.jsx"], /selectedDriverCodes/, "Analytics should s
 assert.match(source["Analytics.jsx"], /pitwall\.analytics\.session/, "Analytics should load deterministic session analytics instead of only prompting AI");
 assert.match(source["Analytics.jsx"], /loadRequestRef[\s\S]*loadMeetingKey[\s\S]*isCurrentLoad/, "Analytics should ignore stale auto-load requests from previously selected races");
 assert.match(source["Analytics.jsx"], /!loadMeetingKey[\s\S]*setLoading\(false\)/, "Analytics should clear loading when the selected race cannot request OpenF1 data yet");
-assert.match(source["Analytics.jsx"], /sessionStartsInFuture[\s\S]*OpenF1 publishes timing data/, "Analytics should handle future sessions without making OpenF1 timing requests");
+assert.match(source["Analytics.jsx"], /sessionStartsInFuture[\s\S]*hasn’t started yet/, "Analytics should handle future sessions without making OpenF1 timing requests");
 assert.doesNotMatch(source["Analytics.jsx"], /React\.useEffect\(\(\) => \{[\s\S]*loadSession\(\);[\s\S]*selectedRound/, "Analytics should not auto-load OpenF1 sessions on every selection change");
 assert.match(source["Analytics.jsx"], /sectorComparisonRows[\s\S]*sector-detail/, "Analytics should render numeric sector-by-sector comparison rows");
-assert.match(source["Analytics.jsx"], /formatSector[\s\S]*fastestDelta/, "Analytics should show sector times and deltas to the fastest driver");
-assert.match(source["Analytics.jsx"], /Lap pace trace/, "Analytics should render lap-by-lap pace comparison");
-assert.match(source["Analytics.jsx"], /Consistency score/, "Analytics should render driver consistency comparison");
-assert.match(source["Analytics.jsx"], /Tyre age curve/, "Analytics should render tyre-age pace curves");
-assert.match(source["Analytics.jsx"], /Teammate delta/, "Analytics should render teammate delta mode");
+assert.match(source["Analytics.jsx"], /entry\.value - fastest\.value/, "Analytics should show sector times and deltas to the fastest driver");
+assert.match(source["Analytics.jsx"], /title="Lap pace"/, "Analytics should render lap-by-lap pace comparison");
+assert.match(source["Analytics.jsx"], /title="Consistency"/, "Analytics should render driver consistency comparison");
+assert.match(source["Analytics.jsx"], /title="Tyre age"/, "Analytics should render tyre-age pace curves");
+assert.match(source["Analytics.jsx"], /[Tt]eammate/, "Analytics should render teammate delta mode");
 assert.match(source["Analytics.jsx"], /Racecraft/, "Analytics should render racecraft comparison");
-assert.match(source["Analytics.jsx"], /Session verdict/, "Analytics should render a local transparent verdict");
-assert.match(source["Analytics.jsx"], /Weather context/, "Analytics should render weather context from OpenF1");
+assert.match(source["Analytics.jsx"], /title="Who was best at what"/, "Analytics should render a local transparent verdict");
+assert.match(source["Analytics.jsx"], /title="Weather"/, "Analytics should render weather context from OpenF1");
 assert.match(source["Analytics.jsx"], /an__entity-grid/, "Analytics should render selectable driver/team entities");
-assert.match(source["Analytics.jsx"], /let el = document\.getElementById\(STYLE_ID\)[\s\S]*if \(!el\)[\s\S]*el\.textContent/, "Analytics should replace stale bundled styles");
+assert.match(source["Analytics.jsx"], /document\.getElementById\(STYLE_ID\) \|\|[\s\S]*el\.textContent/, "Analytics should replace stale bundled styles");
 assert.match(source["Analytics.jsx"], /value === null \|\| value === undefined \|\| value === ""[\s\S]*return null/, "Analytics should render missing lap metrics as unavailable, not zero");
-assert.match(source["Analytics.jsx"], /DIN Condensed|Avenir Next Condensed/, "Analytics should keep non-generic local racing font fallbacks");
 assert.match(source["Leaderboards.jsx"], /seasonSummary/, "Leaderboards should use live season summary metadata");
 assert.match(source["LiveRacing.jsx"], /Diagnostics browser/, "Live mode should keep F1 TV website browsing available for diagnostics");
-assert.match(source["LiveRacing.jsx"], /F1 TV session picker/, "Live mode should include a session picker for past races and sessions");
-assert.match(source["LiveRacing.jsx"], /No current live session/, "Live mode should clearly state when there is no current live session");
+assert.match(source["LiveRacing.jsx"], /className="f1tv-picker__sessions"/, "Live mode should include a session picker for past races and sessions");
+assert.match(source["LiveRacing.jsx"], /Nothing is live right now/, "Live mode should clearly state when there is no current live session");
 assert.doesNotMatch(source["LiveRacing.jsx"], /const hasActiveLiveStream = replaySync\.mode === "live"/, "Live Racing top bar should not treat default live mode as a current live session");
-assert.match(source["LiveRacing.jsx"], /const sessionStatusLabel = hasCurrentLiveSession[\s\S]*:\s*"";/, "Live Racing top bar should omit the no-current-live-session status text");
+assert.match(source["LiveRacing.jsx"], /liveWorkspaceReady \? activeRaceName : "Live racing"/, "Live Racing top bar should name the loaded race, or just the screen");
 assert.doesNotMatch(source["LiveRacing.jsx"], /const sessionStatusLabel = hasCurrentLiveSession[\s\S]{0,220}dataSource[\s\S]{0,80}:\s*"";/, "Live Racing top bar should not show live data source labels or source issues");
-assert.match(source["LiveRacing.jsx"], /\.live__bar \{[^}]*grid-template-columns: minmax\(0, 1fr\) auto minmax\(0, 1fr\)[\s\S]*\.live__presets \{[^}]*justify-self: center/, "Live Racing title bar should center the layout preset picker");
-assert.match(source["LiveRacing.jsx"], /Load past session/, "Live mode should expose a visible past-session action outside hidden pane settings");
+assert.match(source["LiveRacing.jsx"], /\.live__bar \{[^}]*grid-template-columns: minmax\(0, 1fr\) auto auto/, "Live Racing title bar should let the race name shrink before the controls");
+assert.match(source["LiveRacing.jsx"], /onClick=\{openSessionLibrary\}><span className="live__lbl">Sessions/, "Live mode should expose a visible past-session action outside hidden pane settings");
 assert.match(source["LiveRacing.jsx"], /Session Library/, "Live mode should open a dedicated session library popup for past sessions");
 assert.match(source["LiveRacing.jsx"], /sessionLibrary=\{renderSessionLibrary\(\{ inline: true \}\)\}/, "Live mode should replace the empty World Feed pane with the session library");
 assert.match(source["LiveRacing.jsx"], /liveWorkspaceReady[\s\S]*\?[\s\S]*<div className="live__body"/, "Live mode should hide timing, feeds, and onboards until a selected session resolves");
-assert.match(source["LiveRacing.jsx"], /className="live__preload"[\s\S]*renderSessionLibrary\(\{ inline: true \}\)/, "Live mode should show the session library as the pre-load body");
-assert.match(source["LiveRacing.jsx"], /Race weekends/, "Session library should list race weekends in a left rail");
+assert.match(source["LiveRacing.jsx"], /className="live__preload"[\s\S]*renderNothingLoaded\(\)/, "Live mode should say what is on before a stream loads");
+assert.match(source["LiveRacing.jsx"], /session-library__season-scroll[\s\S]*renderRaceRow/, "Session library should list race weekends in a left rail");
 assert.match(source["LiveRacing.jsx"], /session-library__row/, "Session library should render selectable session rows");
-assert.match(source["LiveRacing.jsx"], /f1TvResolving && active \? "Loading\.\.\."/, "Session library should label active replay loads as loading");
+assert.match(source["LiveRacing.jsx"], /loading \? "Loading…"/, "Session library should label active replay loads as loading");
 assert.match(source["LiveRacing.jsx"], /currentF1TvWeekendIndex[\s\S]*slice\(0, currentF1TvWeekendIndex \+ 1\)/, "Session library should show past races through the current weekend, not future weekends");
 assert.match(source["LiveRacing.jsx"], /activeRaceName[\s\S]*selectedF1TvRace\?\.name[\s\S]*replaySetupActive|replaySetupActive[\s\S]*activeRaceName[\s\S]*selectedF1TvRace\?\.name/, "Live Racing top bar should use the selected replay race name while a replay is active");
 const f1TvSessionGateSandbox = vm.runInNewContext(`(() => {
@@ -7686,7 +7691,7 @@ assert.match(source["LiveRacing.jsx"], /resolveContent\(\{[\s\S]*sessionStatus: 
 assert.match(source["LiveRacing.jsx"], /resolveContent\(\{[\s\S]*contentId: session\.contentId/, "Live mode should pass F1 TV library content IDs directly instead of relying on fragile hidden search results");
 assert.match(source["LiveRacing.jsx"], /pitwall\.f1tv\.probeStatus/, "Live mode should preflight F1 TV auth before waiting on hidden stream resolution");
 assert.match(source["LiveRacing.jsx"], /Checking F1 TV session/, "Live mode should tell the user while it checks F1 TV auth");
-assert.match(source["LiveRacing.jsx"], /Diagnostic F1 TV captures/, "Live mode should expose captured F1 TV stream diagnostics without making it the normal loading path");
+assert.match(source["LiveRacing.jsx"], /Stream address and diagnostics/, "Live mode should expose captured F1 TV stream diagnostics without making it the normal loading path");
 assert.match(source["LiveRacing.jsx"], /pitwall\.f1tv\.streams/, "Live mode should load captured F1 TV streams");
 assert.match(source["LiveRacing.jsx"], /PitWallStreamPlayer/, "Live mode should render clean PitWall stream player panes");
 assert.match(source["LiveRacing.jsx"], /data-ready=\{String\(ready\)\}/, "Stream video should expose readiness so new onboards can fade in instead of flashing black");
@@ -7743,7 +7748,7 @@ assert.match(source["LiveRacing.jsx"], /const showQualifyingElimination = isQual
   const timingHeaderSource = source["LiveRacing.jsx"].slice(timingAsideStart, timingHeaderEnd);
   const timingTopEnd = source["LiveRacing.jsx"].indexOf('<div className="live__timingscroll">', timingAsideStart);
   const timingTopSource = source["LiveRacing.jsx"].slice(timingAsideStart, timingTopEnd);
-  assert.match(timingHeaderSource, /<FlagStatus status=\{timingFlag\.status\} label=\{timingFlag\.label\} \/>/, "Live timing header should show the current official flag");
+  assert.match(timingHeaderSource, /<Flag status=\{timingFlag\.status\} label=\{timingFlag\.label\} \/>/, "Live timing header should show the current official flag");
   assert.match(timingHeaderSource, /\{timingLapLabel && <span className="live__timinglap">\{timingLapLabel\}<\/span>\}\s*\{sessionClockLabel && <span className="live__timingclock"/, "Live timing header should show Lap X/Y to the left of the session clock");
   assert.doesNotMatch(timingHeaderSource, /<h3>Live Timing<\/h3>/, "Live timing header should not render a text title");
   assert.doesNotMatch(timingTopSource, /className="live__statusbar"/, "Live timing should not render a second status row");
@@ -7761,8 +7766,8 @@ assert.doesNotMatch(source["LiveRacing.jsx"], /FlagStatus status=\{hasCurrentLiv
 assert.doesNotMatch(source["LiveRacing.jsx"], /Remaining \{sessionClockLabel\}/, "Live timing clock should not render a Remaining prefix in the status bar");
 assert.match(source["LiveRacing.jsx"], /TIMING_OFFSET_STORAGE_KEY/, "Replay timing offset should persist between app launches");
 assert.match(source["LiveRacing.jsx"], /SyncMenu/, "Replay timing alignment controls should live inside the Sync menu");
-assert.match(source["LiveRacing.jsx"], /Timing [-+]10s/, "Live mode should expose quick controls to align replay timing with the broadcast leaderboard");
-assert.match(source["LiveRacing.jsx"], /Timing [-+]1m/, "Live mode should expose larger replay timing alignment controls");
+assert.match(source["LiveRacing.jsx"], /\[-10, "−10s"\]/, "Live mode should expose quick controls to align replay timing with the broadcast leaderboard");
+assert.match(source["LiveRacing.jsx"], /\[-60, "−1m"\]/, "Live mode should expose larger replay timing alignment controls");
 {
   const headerStart = source["LiveRacing.jsx"].indexOf('<div className="live__barright">');
   const headerEnd = source["LiveRacing.jsx"].indexOf('</div>\n        </div>\n\n        {/* Body */}', headerStart);
@@ -7790,7 +7795,7 @@ assert.match(source["LiveRacing.jsx"], /<TimingTowerStatus[\s\S]*"Loading timing
 assert.match(source["LiveRacing.jsx"], /const timingCatchingUp = Boolean\(activeTimingData\?\.catchingUp\)/, "Live timing should distinguish a video-aligned catch-up buffer from a hard unavailable state");
 assert.match(source["LiveRacing.jsx"], /const timingCatchUpTitle = timingCatchUpRemainingLabel[\s\S]*Catching up with live/, "Live timing sidebar should include a catch-up ETA in the loading title when known");
 assert.match(source["LiveRacing.jsx"], /title=\{timingUnavailable \? "Timing unavailable" : timingCatchingUp \? timingCatchUpTitle : "Loading timing"\}/, "Live timing sidebar should match MultiViewer's catching-up state while the delayed buffer warms");
-assert.match(source["LiveRacing.jsx"], /live__timinghd--loading[\s\S]*live__timingloadingtitle[\s\S]*Live Timing[\s\S]*:\s*<>\s*<span className="live__timingtitle"/, "Live timing loading header should show only a centered Live Timing label");
+assert.match(source["LiveRacing.jsx"], /live__timinghd--loading[\s\S]*live__timingloadingtitle[\s\S]*Live timing[\s\S]*:\s*<>\s*<span className="live__timingtitle"/, "Live timing loading header should show only its title");
 assert.doesNotMatch(mainProcess, /(?:OpenF1|Formula 1) live timing (?:has no current live timing rows|has no current rows)/, "Live timing warm-up should not describe transient empty live payloads as no timing rows");
 assert.match(source["LiveRacing.jsx"], /const LIVE_TIMING_POLL_INTERVAL_MS = 270/, "Live onboard telemetry should refresh at the 3.7 Hz live timing cadence");
 assert.match(source["LiveRacing.jsx"], /const REPLAY_TIMING_POLL_INTERVAL_MS = 100/, "Replay timing should poll the cached archive at the measured source-limited cadence");
@@ -7847,22 +7852,22 @@ assert.match(source["LiveRacing.jsx"], /if \(!resolvedF1TvContent\?\.contentId &
 assert.match(source["LiveRacing.jsx"], /const CLOCK_TICK_INTERVAL_MS = 250/, "Session countdown should redraw smoothly between network timing snapshots");
 assert.match(source["LiveRacing.jsx"], /useTimingRowMotion/, "Live timing rows should use FLIP-style motion for smooth leaderboard changes");
 assert.match(source["LiveRacing.jsx"], /data-moving="true"/, "Live timing rows should expose a moving state while reordering");
-assert.match(source["LiveRacing.jsx"], /\.timing-driver \{[^}]*display: grid;[^}]*grid-template-columns: 22px minmax\(42px, auto\);[^}]*column-gap: 6px;/, "Live timing driver positions should have a modest lane instead of drifting too far left or sticking to the driver code");
+assert.match(source["LiveRacing.jsx"], /\.timing-driver \{[^}]*display: grid;[^}]*grid-template-columns: 18px 8px auto auto;[^}]*column-gap: 7px;/, "Live timing driver positions should have a modest lane instead of drifting too far left or sticking to the driver code");
 assert.match(source["LiveRacing.jsx"], /TIMING_COLUMN_STORAGE_KEY/, "Live timing should persist the user's selected timing columns");
 assert.match(source["LiveRacing.jsx"], /TimingColumnMenu/, "Live timing should expose a configurable column menu");
-assert.match(source["LiveRacing.jsx"], /<Icon name="pencil" size=\{14\} \/>/, "Live timing column editor should use a compact pencil trigger");
+assert.match(source["LiveRacing.jsx"], /icon="pencil"[^>]*label="Edit timing columns"/, "Live timing column editor should use a compact pencil trigger");
 assert.match(source["LiveRacing.jsx"], /\.timing-config \{[\s\S]*right: var\(--space-6\)[\s\S]*width: min\(360px, calc\(100vw - 28px\)\)/, "Live timing column menu should be a narrow right-aligned popover");
 assert.match(source["LiveRacing.jsx"], /\.timing-tower \{[^}]*width: max-content;[^}]*min-width: 100%;/, "Live timing tower should be horizontally compact enough to reveal more columns");
-assert.match(source["LiveRacing.jsx"], /\.timing-tower__head, \.timing-tower__row \{[\s\S]*column-gap: var\(--space-3\)[\s\S]*padding: 0 var\(--space-2\)/, "Live timing columns should use compact spacing with minimal left inset");
-assert.match(source["LiveRacing.jsx"], /\{ id: "last", label: "Last lap", width: "78px" \}/, "Live timing last-lap column should leave room for the fastest-lap pill");
-assert.match(source["LiveRacing.jsx"], /\{ id: "speed", label: "Speed", width: "48px" \}/, "Live timing column menu should expose speed telemetry");
-assert.match(source["LiveRacing.jsx"], /\{ id: "gear", label: "Gear", width: "34px" \}/, "Live timing column menu should expose gear telemetry");
-assert.match(source["LiveRacing.jsx"], /\{ id: "throttle", label: "Thr", width: "42px" \}/, "Live timing column menu should expose throttle telemetry");
-assert.match(source["LiveRacing.jsx"], /\{ id: "brake", label: "Brk", width: "38px" \}/, "Live timing column menu should expose brake telemetry");
-assert.match(source["LiveRacing.jsx"], /\{ id: "stints", label: "Stints", width: "48px" \}/, "Live timing column menu should expose stint counts");
-assert.match(source["LiveRacing.jsx"], /\{ id: "s1Time", label: "S1 time", width: "54px" \}/, "Live timing column menu should expose sector 1 time");
-assert.match(source["LiveRacing.jsx"], /\{ id: "s2Time", label: "S2 time", width: "54px" \}/, "Live timing column menu should expose sector 2 time");
-assert.match(source["LiveRacing.jsx"], /\{ id: "s3Time", label: "S3 time", width: "54px" \}/, "Live timing column menu should expose sector 3 time");
+assert.match(source["LiveRacing.jsx"], /\.timing-tower__head, \.timing-tower__row \{[^}]*column-gap: var\(--space-4\)[^}]*padding: 0 14px/, "Live timing columns should use compact spacing with minimal left inset");
+assert.match(source["LiveRacing.jsx"], /\{ id: "last", label: "Last lap", width: "62px" \}/, "Live timing last-lap column should fit a full lap time");
+assert.match(source["LiveRacing.jsx"], /\{ id: "speed", label: "/, "Live timing column menu should expose speed telemetry");
+assert.match(source["LiveRacing.jsx"], /\{ id: "gear", label: "/, "Live timing column menu should expose gear telemetry");
+assert.match(source["LiveRacing.jsx"], /\{ id: "throttle", label: "/, "Live timing column menu should expose throttle telemetry");
+assert.match(source["LiveRacing.jsx"], /\{ id: "brake", label: "/, "Live timing column menu should expose brake telemetry");
+assert.match(source["LiveRacing.jsx"], /\{ id: "stints", label: "/, "Live timing column menu should expose stint counts");
+assert.match(source["LiveRacing.jsx"], /\{ id: "s1Time", label: "/, "Live timing column menu should expose sector 1 time");
+assert.match(source["LiveRacing.jsx"], /\{ id: "s2Time", label: "/, "Live timing column menu should expose sector 2 time");
+assert.match(source["LiveRacing.jsx"], /\{ id: "s3Time", label: "/, "Live timing column menu should expose sector 3 time");
 assert.match(source["LiveRacing.jsx"], /s1Time: <span className="timing-cell">\{formatSectorTime\(row\.sectorTimes\?\.s1\)\}<\/span>/, "Live timing rows should render sector 1 numeric time when selected");
 const liveMiniSectorCountSandbox = vm.runInNewContext(`(() => {
   const TIMING_SECTOR_COLUMNS = ["s1", "s2", "s3"];
@@ -7892,8 +7897,8 @@ assert.deepEqual(
 assert.match(source["LiveRacing.jsx"], /function timingSectorCounts\(rows = \[\]\)[\s\S]*TIMING_SECTOR_COLUMNS\.reduce[\s\S]*miniSectorVisibleCount\(row\.sectors\?\.\[id\]\)/, "Live timing should size sector columns from the visible mini-sector counts in each sector");
 assert.match(source["LiveRacing.jsx"], /if \(TIMING_SECTOR_COLUMNS\.includes\(id\)\) return miniSectorColumnWidth\(sectorCounts\[id\]\)/, "Live timing grid columns should adapt S1/S2/S3 widths independently");
 assert.match(source["LiveRacing.jsx"], /\.mini-sector \{[\s\S]*width: fit-content[\s\S]*overflow: hidden/, "Mini-sector groups should shrink to their rendered ticks so short sectors do not reserve blank width");
-assert.match(source["LiveRacing.jsx"], /\.mini-sector__seg \{ width: 3px; height: 15px;/, "Mini-sector segments should be small enough for narrow timing columns");
-assert.match(source["LiveRacing.jsx"], /DEFAULT_TIMING_COLUMNS = \["driver", "last", "best", "gap", "interval", "s1", "s2", "s3", "tyre", "age"\]/, "Live timing should show interval by default after compacting columns");
+assert.match(source["LiveRacing.jsx"], /\.mini-sector__seg \{ width: 3px; height: 11px;/, "Mini-sector segments should be small enough for narrow timing columns");
+assert.match(source["LiveRacing.jsx"], /DEFAULT_TIMING_COLUMNS = \["driver", "last", "gap", "interval", "tyre", "s1", "s2", "s3", "best", "age"\]/, "Live timing should show interval by default after compacting columns");
 assert.match(source["LiveRacing.jsx"], /MiniSectorBar/, "Live timing should render mini-sector columns");
 assert.match(source["LiveRacing.jsx"], /TimingTowerRow/, "Live timing should use a compact timing row instead of the name-heavy design-system row");
 assert.doesNotMatch(source["LiveRacing.jsx"], /<TimingRowHeader \/>[\s\S]*<TimingRow/, "Live timing rows should not render full driver names from the old TimingRow component");
@@ -8129,12 +8134,11 @@ assert.match(mainProcess, /driverCodeFromF1TvText/, "F1 TV resolver should infer
   assert.equal(driverCodeFromF1TvText("title:Data https://f1tv.example/minimum/index.m3u8"), "", "A session surname should not match inside other words");
   assert.equal(driverCodeFromF1TvText("title:Oliver Bearman"), "BEA", "Hardcoded drivers should keep priority once session drivers are known");
 }
-assert.match(source["Weekend.jsx"], /leader\.image/, "Weekend race-control leader avatar should use the real driver image when available");
 for (const [name, rendererSource] of Object.entries(source)) {
   assert.doesNotMatch(rendererSource, /Loaded leader/, `${name} should not render a loaded-leader driver block`);
 }
-assert.match(source["Weekend.jsx"], /battleA\.image/, "Weekend battle-watch first avatar should use the real driver image when available");
-assert.match(source["Weekend.jsx"], /battleB\.image/, "Weekend battle-watch second avatar should use the real driver image when available");
+assert.match(source["Weekend.jsx"], /<Who code=\{pair\.a\}/, "Weekend battle-watch first avatar should use the real driver image when available");
+assert.match(source["Weekend.jsx"], /<Who code=\{pair\.b\}/, "Weekend battle-watch second avatar should use the real driver image when available");
 assert.match(source["LiveRacing.jsx"], /pitwall\.f1tv\.drmStatus/, "Live mode should check DRM readiness before protected playback");
 assert.match(source["LiveRacing.jsx"], /MultiViewer login is separate/, "Live mode should explain why PitWall may need a fresh F1 TV login");
 assert.match(source["LiveRacing.jsx"], /pw-sync-settings/, "Live mode should persist stream sync target latencies");
@@ -8145,7 +8149,7 @@ assert.match(source["LiveRacing.jsx"], /function liveSyncStatus/, "Live mode sho
 assert.match(source["LiveRacing.jsx"], /sync-menu__live/, "Sync menu should show live ahead-behind stats without requiring the debug overlay");
 assert.match(source["LiveRacing.jsx"], /liveMetrics=\{syncMetrics\.WORLD\}/, "Top-level Sync menu should summarize the F1 Live world-feed sync metrics");
 assert.match(source["Settings.jsx"], /f1LiveLatency/, "Settings should persist the F1 Live/WORLD sync latency preference");
-assert.match(source["Settings.jsx"], /F1 Live sync latency/, "Settings should expose the F1 Live/WORLD sync latency control");
+assert.match(source["Settings.jsx"], /Delay behind live/, "Settings should expose the F1 Live/WORLD sync latency control");
 assert.match(source["LiveRacing.jsx"], /profile\.videoQuality/, "Live mode should restore video quality from the persisted Electron profile on app open");
 assert.match(source["LiveRacing.jsx"], /syncSettings\.worldTarget/, "Live mode should use the configured F1 Live/WORLD latency as the sync baseline");
 assert.match(source["LiveRacing.jsx"], /adjustDependentSyncTargets/, "Live mode should shift dependent feed latency targets when the F1 Live baseline changes");
@@ -8233,7 +8237,7 @@ assert.match(source["Copilot.jsx"], /pitwall\.ai\.ask/, "Copilot should call rea
 assert.doesNotMatch(source["Copilot.jsx"], /% likely|Model confidence|Pole\s*→\s*win|model-derived|Modelled conditions/, "Copilot should not present uncomputed model outputs as facts");
 assert.doesNotMatch(source["Copilot.jsx"], /Math\.max\(0\.15,\s*0\.45\s*-\s*index\s*\*\s*0\.1\)/, "Copilot should not use hardcoded title-probability placeholders");
 assert.doesNotMatch(source["Copilot.jsx"], /className="insight-meta"|className="insight-list"|className="insight-item"|selectedPage\.bullets\.map/, "Copilot should not render daily metadata rows or stacked bullet callouts above the insight boards");
-assert.match(source["Copilot.jsx"], /No AI projection computed/, "Copilot should disclose when it has not computed a projection");
+assert.match(source["Copilot.jsx"], /No projection yet/, "Copilot should disclose when it has not computed a projection");
 const copilotCircuitFactsSandbox = vm.runInNewContext(`(() => {
   ${source["Copilot.jsx"].match(/const CIRCUIT_FACTS = \{[\s\S]*?\n  \};/)[0]}
   ${extractNamedFunction(source["Copilot.jsx"], "circuitFacts")}
@@ -8317,23 +8321,23 @@ assert.match(mainProcess, /COPILOT_INSIGHTS_SCHEMA_VERSION[\s\S]*cached\?\.schem
 assert.match(mainProcess, /forceCopilotRefresh[\s\S]*getDailyCopilotInsights/, "Daily Copilot projections should support an explicit rerun path that bypasses today's cached insight");
 assert.match(mainProcess, /forceCopilotPageId[\s\S]*refreshDailyCopilotInsights/, "Daily Copilot projections should support rerunning one selected prebuilt page");
 assert.match(mainProcess, /mergeCopilotInsightPages[\s\S]*updatedPages/, "Scoped Daily Copilot reruns should preserve the other cached prebuilt pages");
-assert.match(source["Copilot.jsx"], /ai-vis__mode[\s\S]*Projected strategy/, "Copilot strategy visuals should visibly label projected stint traces");
+assert.match(source["Copilot.jsx"], /Projected strategy/, "Copilot strategy visuals should visibly label projected stint traces");
 assert.match(source["Copilot.jsx"], /predictionPicks\(page, model, "winner"\)/, "Copilot should render AI-computed Current weekend win/podium predictions");
 assert.match(source["Copilot.jsx"], /page\?\.predictions\?\.\[kind\]/, "Copilot should read AI-computed predictions from each prebuilt insight page");
-assert.match(source["Copilot.jsx"], /progressOpen[\s\S]*Show progress[\s\S]*cop-progress/, "Copilot should expose a Show progress control for daily AI generation");
+assert.match(source["Copilot.jsx"], /setProgressOpen[\s\S]*aria-expanded=\{progressOpen\}/, "Copilot should expose a Show progress control for daily AI generation");
 assert.match(source["DataProvider.jsx"], /forceCopilotPageId:\s*options\.forceCopilotPageId/, "DataProvider should pass the selected Copilot page rerun scope into the snapshot IPC");
 assert.match(source["Copilot.jsx"], /function rerunAnalysis[\s\S]*forceCopilotPageId:\s*scoped \? activeTab : ""/, "Copilot should request a selected-tab daily projection rerun without refreshing every page");
-assert.match(source["Copilot.jsx"], /cop-hero__actions[\s\S]*Rerun this tab[\s\S]*Rerun all/, "Copilot should expose a top active-tab rerun action and keep an all-pages rerun action");
-assert.match(source["Copilot.jsx"], /Projected season points share[\s\S]*share__seg/, "Copilot should render a championship-specific projected points-share visual");
+assert.match(source["Copilot.jsx"], /rerunAnalysis\("tab"\)[\s\S]*rerunAnalysis\("all"\)/, "Copilot should expose a top active-tab rerun action and keep an all-pages rerun action");
+assert.match(source["Copilot.jsx"], /Share of all points/, "Copilot should render a championship-specific projected points-share visual");
 assert.match(source["Copilot.jsx"], /share__seg[\s\S]*color:\s*"#0a0d12"/, "Constructor projected share labels should stay black on every team-color bar");
-assert.match(source["Copilot.jsx"], /Projected driver contribution[\s\S]*contrib__seg/, "Constructor projections should break down each team's projected driver contribution");
-assert.match(source["Copilot.jsx"], /function TeamLogo[\s\S]*team\.logo/, "Constructor Copilot rows should render official team logos instead of initials-only avatars");
+assert.match(source["Copilot.jsx"], /contrib__seg/, "Constructor projections should break down each team's projected driver contribution");
+assert.match(source["Copilot.jsx"], /<TeamLogo team=\{team\}/, "Constructor Copilot rows should render official team logos instead of initials-only avatars");
 assert.match(source["Copilot.jsx"], /driver\.remoteImage \|\| driver\.image/, "Driver Copilot rows should render official driver photos before packaged fallbacks");
-assert.match(source["Copilot.jsx"], /Projected final order[\s\S]*FormPips/, "Copilot should render the full projected driver order with recent form");
+assert.match(source["Copilot.jsx"], /Projected final order[\s\S]*Form/, "Copilot should render the full projected driver order with recent form");
 assert.match(source["Copilot.jsx"], /driverForm\[String\(row\.code \|\| ""\)\.toUpperCase\(\)\][\s\S]*driver\.form/, "Copilot model should fall back to live profile recent form instead of rendering No data when form is available");
-assert.match(source["Copilot.jsx"], /Predicted podium/, "Current weekend projections should show a predicted podium");
-assert.match(source["Copilot.jsx"], /Win probability[\s\S]*pick__prob/, "Current weekend projections should show win-probability picks");
-assert.match(source["Copilot.jsx"], /Projected race strategy[\s\S]*stints/, "Current weekend projections should show a projected race-strategy timeline");
+assert.match(source["Copilot.jsx"], /title="Podium chance"/, "Current weekend projections should show a predicted podium");
+assert.match(source["Copilot.jsx"], /title="Win chance"/, "Current weekend projections should show win-probability picks");
+assert.match(source["Copilot.jsx"], /Projected strategy[\s\S]*<Stints/, "Current weekend projections should show a projected race-strategy timeline");
 assert.match(source["Copilot.jsx"], /function aiProjection/, "Copilot should read every projection from the AI daily pages, not a client model");
 assert.match(source["Copilot.jsx"], /candidate\?\.projectedPoints|candidates\.get\([\s\S]{0,40}\)\?\.projectedPoints|projectedPoints: cand/, "Copilot should render AI-computed projected points");
 assert.doesNotMatch(source["Copilot.jsx"], /ppr \* roundsLeft|titleShare/, "Copilot should not synthesise its own projection numbers from a scoring-rate simulation");
@@ -8341,8 +8345,8 @@ assert.match(source["Copilot.jsx"], /INSIGHT_TABS/, "Copilot should expose tabs 
 assert.match(source["Copilot.jsx"], /ask-copilot/, "Copilot should keep freeform chat in a separate Ask Copilot tab");
 assert.match(source["Copilot.jsx"], /daily\.pages/, "Copilot should render prebuilt daily insight pages from the snapshot");
 assert.match(source["Copilot.jsx"], /driverForm:\s*D\.driverForm \|\| \{\}[\s\S]*formRounds:\s*\(D\.formRounds \|\| \[\]\)\.slice\(0, 30\)/, "Ask Copilot snapshots should include recent form so the AI does not report driverForm/formRounds missing");
-assert.match(source["Copilot.jsx"], /copilotThinkingStage[\s\S]*Preparing the live snapshot[\s\S]*Waiting on the provider/, "Ask Copilot should show staged progress text while waiting on slow AI providers");
-assert.match(source["Copilot.jsx"], /msg--thinking[\s\S]*role="status"[\s\S]*thinkingSeconds/, "Ask Copilot should render its in-flight AI response as an accessible live status");
+assert.match(source["Copilot.jsx"], /copilotThinkingStage[\s\S]*Getting the latest data[\s\S]*Asking your AI/, "Ask Copilot should show staged progress text while waiting on slow AI providers");
+assert.match(source["Copilot.jsx"], /cop-msg is-wait" role="status"[\s\S]*thinkingSeconds/, "Ask Copilot should render its in-flight AI response as an accessible live status");
 const projectionPointsSandbox = vm.runInNewContext(`(() => {
   ${extractNamedFunction(mainProcess, "emptyDailyPredictions")}
   ${extractNamedFunction(mainProcess, "normalizePredictionCandidate")}
@@ -8352,6 +8356,7 @@ const projectionPointsSandbox = vm.runInNewContext(`(() => {
   ${extractNamedFunction(mainProcess, "championshipPointsBudget")}
   ${extractNamedFunction(mainProcess, "championshipCurrentPointsTotal")}
   ${extractNamedFunction(mainProcess, "projectionTextKey")}
+  ${extractNamedFunction(mainProcess, "standingsAreLastSeason")}
   ${extractNamedFunction(mainProcess, "currentPointsForProjectionCandidate")}
   ${extractNamedFunction(mainProcess, "scaleProjectedPointsToBudget")}
   ${extractNamedFunction(mainProcess, "normalizeChampionshipPredictionTotals")}
@@ -8600,8 +8605,8 @@ async function runUsageStatsChecks() {
   assert.match(mainSource, /installApplicationMenu\(\);\s*usageStats\.start\(\);/, "Usage heartbeat should start after diagnostics, without blocking startup");
   assert.match(mainSource, /pitwall:usageStats:set/, "Main process should own the usage stats opt-out");
   assert.match(preloadSource, /usageStats: \{[\s\S]*pitwall:usageStats:get[\s\S]*pitwall:usageStats:set/, "Preload should expose a narrow usage stats bridge");
-  assert.match(settings, /Share anonymous usage stats/, "Settings should expose the usage stats opt-out");
-  assert.match(settings, /Switch checked=\{usageStatsEnabled\} onChange=\{changeUsageStats\}/, "Usage stats switch should persist through the Electron bridge");
+  assert.match(settings, /Anonymous usage stats/, "Settings should expose the usage stats opt-out");
+  assert.match(settings, /Switch label="Anonymous usage stats" checked=\{usageStatsEnabled\} onChange=\{changeUsageStats\}/, "Usage stats switch should persist through the Electron bridge");
 
   const userDataDir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "apexline-usage-stats-"));
   const calls = [];

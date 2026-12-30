@@ -51,66 +51,30 @@
     "Loading F1 news",
     "Checking Apexline connections",
   ];
+  const LIVE_REFRESH_MS = 1000 * 60 * 3;
+  const LIVE_REFRESH_CHECK_MS = 1000 * 15;
   const STARTUP_NEWS_RETRY_MS = 800;
   const STARTUP_WAIT_MAX_ATTEMPTS = 3;
   const SEEDED_CONSTRUCTOR_ROWS = (window.PW_DATA?.constructors || []).map((row) => ({ ...row }));
 
-  function ensureLoadingStyles() {
-    if (document.getElementById("pw-startup-loading-styles")) return;
-    const el = document.createElement("style");
-    el.id = "pw-startup-loading-styles";
-    el.textContent = `
-    .startup-load { min-height: 100vh; display: grid; place-items: center; padding: 32px; background: #07090d; color: var(--text-primary); }
-    .startup-load__panel { width: min(400px, 100%); text-align: center; }
-    .startup-load__mark { width: 56px; height: 56px; margin: 0 auto 18px; border-radius: 16px; display: block; box-shadow: 0 12px 32px rgba(0,0,0,.35); }
-    .startup-load__kicker { color: var(--accent); font-size: var(--text-2xs); font-weight: 600; letter-spacing: var(--tracking-caps); }
-    .startup-load__title { margin: 10px 0 8px; font-family: var(--font-display); font-size: var(--text-3xl); line-height: 1.05; color: var(--text-strong); }
-    .startup-load__copy { margin: 0 auto; max-width: 34ch; color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.45; }
-    .startup-load__bar { position: relative; height: 3px; margin: 22px auto 20px; overflow: hidden; border-radius: var(--radius-pill); background: rgba(255,255,255,.08); }
-    .startup-load__bar span { position: absolute; inset: 0 auto 0 0; width: 38%; border-radius: inherit; background: var(--accent); animation: pwStartupLoad 1.05s ease-in-out infinite; }
-    .startup-load__steps { display: grid; gap: 8px; margin: 0 auto; width: min(280px, 100%); text-align: left; }
-    .startup-load__step { display: flex; align-items: center; gap: 10px; color: rgba(255,255,255,.34); font-size: var(--text-sm); transition: color .2s ease; }
-    .startup-load__step.is-active { color: var(--text-strong); }
-    .startup-load__step.is-done { color: rgba(255,255,255,.48); }
-    .startup-load__dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: 0 0 auto; }
-    .startup-load__step.is-active .startup-load__dot { background: var(--accent); box-shadow: 0 0 12px rgba(232,0,32,.55); }
-    .startup-load__error { margin-top: 18px; display: flex; align-items: center; justify-content: space-between; gap: 14px; text-align: left; color: var(--text-secondary); font-size: var(--text-sm); }
-    .startup-load__retry { border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--text-primary); padding: 8px 12px; font: inherit; cursor: pointer; }
-    .startup-load__retry:hover { border-color: var(--accent-border); color: var(--text-strong); }
-    @keyframes pwStartupLoad { 0% { transform: translateX(-105%); } 55%,100% { transform: translateX(260%); } }
-    `;
-    document.head.appendChild(el);
-  }
-
   function PitWallLoadingScreen({ error, onRetry }) {
-    ensureLoadingStyles();
+    const { LapLoader, Btn } = window.PW.ui;
+    const { data } = React.useContext(PitWallContext);
     const [stepIndex, setStepIndex] = React.useState(0);
     React.useEffect(() => {
       const timer = setInterval(() => setStepIndex((index) => (index + 1) % LOADING_STEPS.length), 850);
       return () => clearInterval(timer);
     }, []);
+    const nextRace = data.schedule.find((race) => race.status === "live" || race.status === "upcoming");
     return (
-      <div className="startup-load">
-        <section className="startup-load__panel" aria-live="polite" aria-busy="true">
-          <img className="startup-load__mark" src="../../assets/logo-mark.svg" alt="" />
-          <div className="startup-load__kicker">Apexline</div>
-          <h1 className="startup-load__title">Loading live F1 data</h1>
-          <p className="startup-load__copy">Race, standings, and news stay hidden until this snapshot is fresh.</p>
-          <div className="startup-load__bar"><span /></div>
-          <div className="startup-load__steps">
-            {LOADING_STEPS.map((step, index) => (
-              <div className={"startup-load__step" + (index < stepIndex ? " is-done" : index === stepIndex ? " is-active" : "")} key={step}>
-                <span className="startup-load__dot" />{step}
-              </div>
-            ))}
+      <div className="startup-load ax">
+        {error ? (
+          <div className="ax-empty is-center">
+            <b style={{ fontSize: "var(--text-2xl)" }}>Can’t reach live F1 data</b>
+            <span>Check your connection, then try again.</span>
+            <div className="ax-row"><Btn kind="primary" icon="refresh" onClick={onRetry}>Try again</Btn></div>
           </div>
-          {error ? (
-            <div className="startup-load__error">
-              <span>{error}</span>
-              <button className="startup-load__retry" type="button" onClick={onRetry}>Retry</button>
-            </div>
-          ) : null}
-        </section>
+        ) : <LapLoader race={nextRace} width={330} height={190} label="Loading live F1 data" detail={LOADING_STEPS[stepIndex]} />}
       </div>
     );
   }
@@ -282,6 +246,8 @@
     return Object.fromEntries((drivers || []).map((driver) => [driver.code, driver]));
   }
 
+  // A feed with this many drivers is the whole grid, so anyone missing from it has left.
+  const FULL_GRID = 20;
   function mergeRowsByKey(baseRows, incomingRows, key, options = {}) {
     const baseList = baseRows || [];
     const base = new Map(baseList.filter((row) => row?.[key]).map((row) => [row[key], row]));
@@ -380,13 +346,22 @@
     };
   }
 
-  function mergeData(base, incoming) {
+  // Points and form belong to one championship: when that changes, last season's must not fill gaps.
+  function withoutOldSeason(base, incoming) {
+    const before = base?.seasonSummary?.standingsSeason;
+    const after = incoming?.seasonSummary?.standingsSeason;
+    if (!before || !after || String(before) === String(after)) return base;
+    return { ...base, standings: [], constructors: SEEDED_CONSTRUCTOR_ROWS, driverForm: {}, formRounds: [] };
+  }
+
+  function mergeData(previous, incoming) {
+    const base = withoutOldSeason(previous, incoming);
     const constructorBaseRows = constructorMetadataRows(SEEDED_CONSTRUCTOR_ROWS, base?.constructors);
     const merged = normalizeScheduleData({
       ...EMPTY_DATA,
       ...(base || {}),
       ...(incoming || {}),
-      drivers: incoming?.drivers?.length ? mergeRowsByKey(base?.drivers, incoming.drivers, "code") : (base?.drivers || []),
+      drivers: incoming?.drivers?.length ? mergeRowsByKey(base?.drivers, incoming.drivers, "code", { includeMissing: incoming.drivers.length < FULL_GRID }) : (base?.drivers || []),
       constructors: incoming?.constructors?.length ? mergeRowsByKey(constructorBaseRows, incoming.constructors, "abbr", { includeMissing: false }) : (base?.constructors || []),
       standings: incoming?.standings?.length ? incoming.standings : base?.standings || [],
       driverForm: incoming?.driverForm && Object.keys(incoming.driverForm).length ? incoming.driverForm : base?.driverForm || {},
@@ -497,7 +472,8 @@
             return snapshot;
           }
         }
-        if (options.initial) {
+        // Any fresh snapshot opens the app, so coming back online clears the error screen too.
+        if (options.initial || snapshot?.startupReady) {
           setInitialDataReady(true);
         }
         if (snapshot?.enrichmentPending) {
@@ -572,10 +548,28 @@
       if (!bypassInitialLiveDataGate) refreshData({ initial: true });
       refreshConnections();
       const unsubscribeDataUpdated = window.pitwall?.data?.onUpdated?.(() => refreshData({ latest: true }));
-      const timer = setInterval(refreshData, 1000 * 60 * 3);
+      // Nobody sees a hidden window, so skip its refreshes and catch up when it is back:
+      // timers also stop while the Mac sleeps.
+      let refreshedAt = Date.now();
+      const refreshIfStale = () => {
+        if (document.hidden || Date.now() - refreshedAt < LIVE_REFRESH_MS) return;
+        refreshedAt = Date.now();
+        refreshData();
+      };
+      const timer = setInterval(refreshIfStale, LIVE_REFRESH_CHECK_MS);
+      document.addEventListener("visibilitychange", refreshIfStale);
+      window.addEventListener("focus", refreshIfStale);
+      const refreshNow = () => {
+        refreshedAt = Date.now();
+        refreshData({ forceRefresh: true });
+      };
+      window.addEventListener("online", refreshNow);
       return () => {
         mounted = false;
         clearInterval(timer);
+        document.removeEventListener("visibilitychange", refreshIfStale);
+        window.removeEventListener("focus", refreshIfStale);
+        window.removeEventListener("online", refreshNow);
         clearTimeout(initialRefreshTimer);
         clearTimeout(enrichmentTimerRef.current);
         unsubscribeDataUpdated?.();

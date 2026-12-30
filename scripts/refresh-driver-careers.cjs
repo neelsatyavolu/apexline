@@ -19,7 +19,10 @@ async function main() {
   const throughSeason = Number(process.argv[2]) || new Date().getFullYear() - 1;
   const gridSeason = throughSeason + 1;
   const jolpica = createJolpicaClient(requestJson);
-  const grid = await jolpica(`${JOLPICA_BASE_URL}/${gridSeason}/drivers.json?limit=100`);
+  const entryList = (season) => jolpica(`${JOLPICA_BASE_URL}/${season}/drivers.json?limit=100`);
+  let grid = await entryList(gridSeason);
+  // The new season's entry list appears once it starts; until then use the finished one.
+  if (!grid?.MRData?.DriverTable?.Drivers?.length) grid = await entryList(throughSeason);
   // Practice-only entrants have no driver code and no Grand Prix starts.
   const entrants = (grid?.MRData?.DriverTable?.Drivers || []).filter((driver) => driver.code);
   if (!entrants.length) throw new Error(`No ${gridSeason} entry list from Jolpica`);

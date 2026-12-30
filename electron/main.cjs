@@ -30,6 +30,7 @@ const MIME = {
   ".png": "image/png",
   ".svg": "image/svg+xml",
   ".webp": "image/webp",
+  ".woff2": "font/woff2",
 };
 
 function contentType(filePath) {
@@ -214,8 +215,9 @@ const JOLPICA_ERGAST_BASE_URL = "https://api.jolpi.ca/ergast/f1";
 const LIVE_CORE_DATA_URLS = {
   openF1DriverStandings: "https://api.openf1.org/v1/championship_drivers?session_key=latest",
   openF1ConstructorStandings: "https://api.openf1.org/v1/championship_teams?session_key=latest",
-  openF1Meetings: `https://api.openf1.org/v1/meetings?year=${new Date().getFullYear()}`,
-  openF1Sessions: `https://api.openf1.org/v1/sessions?year=${new Date().getFullYear()}`,
+  // Getters, so an app left open over New Year asks for the new season.
+  get openF1Meetings() { return `https://api.openf1.org/v1/meetings?year=${new Date().getFullYear()}`; },
+  get openF1Sessions() { return `https://api.openf1.org/v1/sessions?year=${new Date().getFullYear()}`; },
   openF1Weather: "https://api.openf1.org/v1/weather?session_key=latest",
 };
 const LIVE_TIMING_ENRICHMENT_URLS = {
@@ -238,7 +240,7 @@ const COPILOT_INSIGHT_PAGES = [
   { id: "current-weekend", title: "Current race weekend", kicker: "Loaded weekend context" },
   { id: "next-weekend", title: "Next race weekend", kicker: "Forward look" },
 ];
-const COPILOT_WEEKEND_SESSION_KINDS = ["Practice 1", "Practice 2", "Practice 3", "Sprint Shootout", "Sprint", "Qualifying", "Race"];
+const COPILOT_WEEKEND_SESSION_KINDS = ["Practice 1", "Practice 2", "Practice 3", "Sprint Qualifying", "Sprint", "Qualifying", "Race"];
 let liveDataCache = null;
 const liveDataEnrichmentRefreshes = new Map();
 let liveDataRefresh = null;
@@ -2748,11 +2750,11 @@ function shouldFetchOfficialConstructorStandings(raw, expectedRows = []) {
   return !constructorStandingsCoverExpectedTeams(parseOpenF1ConstructorStandings(raw?.openF1ConstructorStandings), expectedRows);
 }
 
-function parseOpenF1DriverStandings(rows = [], fallbackDrivers = []) {
+function parseOpenF1DriverStandings(rows = [], fallbackDrivers = [], season = new Date().getFullYear()) {
   const driverByNumber = new Map((fallbackDrivers || []).map((driver) => [Number(driver.num), driver]));
   return {
     seasonSummary: {
-      season: String(new Date().getFullYear()),
+      season: String(season),
       round: 0,
     },
     standings: championshipStandingRows(rows).map(({ row, pos, pts }) => {
@@ -2772,7 +2774,8 @@ function parseOpenF1DriverStandings(rows = [], fallbackDrivers = []) {
           abbr: driver.abbr || teamAbbr(driver.team || ""),
         },
       };
-    }).filter((row) => row.code),
+      // A stand-in we can't name yet and who hasn't scored would only show as a number.
+    }).filter((row) => row.code && (row.pts > 0 || !/^\d+$/.test(row.code))),
   };
 }
 
@@ -2837,9 +2840,9 @@ async function fetchRecentDriverResults(schedule = [], maxRaces = 5, season = ne
       const cached = recentDriverResultsCache.get(cacheKey);
       if (cached && Date.now() - cached.createdAt < RECENT_DRIVER_RESULTS_CACHE_MS) return cached.race;
       const json = await requestMaybeOpenF1Json(driverResultsUrl(year, race.rnd));
-      const race = (json?.MRData?.RaceTable?.Races || json?.RaceTable?.Races || [])[0] || null;
-      if (race) recentDriverResultsCache.set(cacheKey, { createdAt: Date.now(), race });
-      return race;
+      const result = (json?.MRData?.RaceTable?.Races || json?.RaceTable?.Races || [])[0] || null;
+      if (result) recentDriverResultsCache.set(cacheKey, { createdAt: Date.now(), race: result });
+      return result;
     } catch {
       return null;
     }
@@ -2960,8 +2963,47 @@ function scheduleWinners(schedule = []) {
     .map((race) => ({ rnd: race.rnd, meetingKey: race.meetingKey, name: race.name, winner: race.winner }));
 }
 
-function priorScheduleWinners() {
-  return scheduleWinners(liveDataCache?.data?.schedule);
+// Rounds and race names repeat every year, so only the same season's winners carry over.
+function priorScheduleWinners(season) {
+  const prior = liveDataCache?.data;
+  return scheduleSeason(prior?.schedule) === String(season) ? scheduleWinners(prior.schedule) : [];
+}
+
+function scheduleSeason(schedule = []) {
+  const start = (schedule || []).map((race) => Date.parse(race?.startsAt || "")).find(Number.isFinite);
+  return Number.isFinite(start) ? String(new Date(start).getUTCFullYear()) : "";
+}
+
+// Until this season's first race weekend has points, the standings that exist are last season's.
+function championshipSeason(raw = {}, schedule = []) {
+  const season = scheduleSeason(schedule);
+  if (!season) return String(new Date().getFullYear());
+  const rows = Array.isArray(raw.openF1DriverStandings) ? raw.openF1DriverStandings : [];
+  if (schedule.some((race) => race.status === "done")) {
+    // Right after round 1 OpenF1 can still answer with last season's table. Testing counts as
+    // this season: it is in the meetings, though not in the schedule.
+    const seasonKeys = new Set((raw.openF1Meetings || []).map((meeting) => String(meeting.meeting_key)));
+    const isStale = seasonKeys.size > 0 && rows.length > 0 && rows.every((row) => row?.meeting_key && !seasonKeys.has(String(row.meeting_key)));
+    return isStale ? String(Number(season) - 1) : season;
+  }
+  const meetingKeys = new Set(schedule.map((race) => String(race.meetingKey || "")).filter(Boolean));
+  const hasPoints = rows.some((row) => meetingKeys.has(String(row?.meeting_key || "")) && Number(row?.points_current) > 0);
+  return hasPoints ? season : String(Number(season) - 1);
+}
+
+// The newest season with a session that has started: what replays, results and analytics open on.
+function latestResultsSeason(schedule = [], nowMs = Date.now()) {
+  const season = scheduleSeason(schedule) || String(new Date(nowMs).getFullYear());
+  const hasStarted = (schedule || []).some((race) => [race.startsAt, ...(race.sessions || []).map((session) => session.startsAt)]
+    .some((startsAt) => Date.parse(startsAt || "") <= nowMs));
+  return hasStarted || !schedule?.length ? season : String(Number(season) - 1);
+}
+
+// The rounds "recent form" covers: this season's, or last season's final ones before round 1.
+function recentFormSchedule(schedule = [], seasonSummary = {}) {
+  if (String(seasonSummary.standingsSeason || seasonSummary.season) === String(seasonSummary.season)) return schedule;
+  const last = Number(seasonSummary.standingsRound) || 0;
+  return Array.from({ length: Math.min(5, last) }, (_, index) => ({ status: "done", rnd: last - Math.min(5, last) + index + 1 }));
 }
 
 // OpenF1 and the formula1.com standings page carry no win counts, so count the
@@ -3012,18 +3054,18 @@ async function fetchDriverCareers() {
   return driverCareerInflight;
 }
 
-function seasonRaceWinnersUrl() {
-  return `${JOLPICA_ERGAST_BASE_URL}/current/results/1.json?limit=100`;
+function seasonRaceWinnersUrl(season = new Date().getFullYear()) {
+  return `${JOLPICA_ERGAST_BASE_URL}/${encodeURIComponent(String(season))}/results/1.json?limit=100`;
 }
 
 // One request returns every round's winner for the current season — far faster than fanning out a
 // per-round (or per-session OpenF1) lookup. Cached like the other recent-results data.
-async function fetchSeasonRaceWinners() {
-  const cacheKey = "__season_winners__";
+async function fetchSeasonRaceWinners(season = new Date().getFullYear()) {
+  const cacheKey = `__season_winners__:${season}`;
   const cached = recentDriverResultsCache.get(cacheKey);
   if (cached && Date.now() - cached.createdAt < RECENT_DRIVER_RESULTS_CACHE_MS) return cached.race;
   try {
-    const json = await requestMaybeOpenF1Json(seasonRaceWinnersUrl());
+    const json = await requestMaybeOpenF1Json(seasonRaceWinnersUrl(season));
     const races = (json?.MRData?.RaceTable?.Races || json?.RaceTable?.Races || [])
       .filter((race) => Array.isArray(race?.Results) && race.Results.length);
     const out = races.length ? { MRData: { RaceTable: { Races: races } } } : null;
@@ -3039,7 +3081,7 @@ function openF1RaceWinnerName(result, openDrivers, fallbackDrivers) {
   const number = Number(result.driver_number);
   const openDriver = (openDrivers || []).find((driver) => Number(driver.driver_number) === number);
   const fallback = fallbackDriverName(fallbackDrivers, openDriver?.name_acronym || result.name_acronym, number);
-  return String(fallback || openDriver?.full_name || result.driver_name || result.name_acronym || number || "").trim();
+  return String(fallback || driverDisplayName(openDriver?.full_name) || result.driver_name || result.name_acronym || number || "").trim();
 }
 
 async function fetchMissingOpenF1RaceWinners(schedule, season, fallbackDrivers, options = {}) {
@@ -3119,7 +3161,7 @@ function parseSchedule(json, openF1Meetings = []) {
   const season = explicitSeason || (Number.isFinite(inferredSeason) ? String(new Date(inferredSeason).getUTCFullYear()) : "");
   const now = Date.now();
   const activeMeetings = (openF1Meetings || [])
-    .filter((meeting) => /grand prix/i.test(String(meeting?.meeting_name || "")) && Number.isFinite(Date.parse(meeting?.date_start || "")))
+    .filter((meeting) => /grand prix/i.test(String(meeting?.meeting_name || "")) && !meeting.is_cancelled && Number.isFinite(Date.parse(meeting?.date_start || "")))
     .filter((meeting) => season !== "2026" || !isCancelledF12026RaceName(meeting?.meeting_name || meeting?.official_name || "", meeting?.date_start))
     .sort((a, b) => Date.parse(a.date_start || "") - Date.parse(b.date_start || ""));
   const shouldUseActiveMeetingOrder = races.length > 0 && activeMeetings.length >= Math.max(1, Math.floor(races.length * 0.7));
@@ -3212,7 +3254,7 @@ function openF1SessionKindLabel(session) {
   if (normalized === "practice 1") return "Practice 1";
   if (normalized === "practice 2") return "Practice 2";
   if (normalized === "practice 3") return "Practice 3";
-  if (normalized === "sprint qualifying") return "Sprint Shootout";
+  if (normalized === "sprint qualifying") return "Sprint Qualifying";
   if (normalized === "qualifying") return "Qualifying";
   if (normalized === "sprint") return "Sprint";
   if (normalized === "race") return "Race";
@@ -3228,7 +3270,7 @@ function parseOpenF1Schedule(openF1Meetings = [], openF1Sessions = [], nowMs = D
     sessionsByMeeting.get(key).push(session);
   }
   return (openF1Meetings || [])
-    .filter((meeting) => /grand prix/i.test(String(meeting?.meeting_name || "")))
+    .filter((meeting) => /grand prix/i.test(String(meeting?.meeting_name || "")) && !meeting.is_cancelled)
     .sort((a, b) => Date.parse(a.date_start || "") - Date.parse(b.date_start || ""))
     .map((meeting, index) => {
       const meetingKey = String(meeting.meeting_key || "");
@@ -3278,9 +3320,27 @@ function parseOpenF1Schedule(openF1Meetings = [], openF1Sessions = [], nowMs = D
     });
 }
 
+// Each season gets a new F1 TV page. Years after the ones listed are found through the
+// home page's "<year>-season" link, so a new season works without an app update.
+async function resolveF1TvSeasonPageId(year, headers) {
+  const season = String(year);
+  if (F1TV_SEASON_PAGE_IDS[season] || Number(season) <= 2026) return;
+  try {
+    const home = JSON.stringify(await fetchF1TvCmsJson(f1TvCmsPageUrl("395"), headers));
+    const pageId = home.match(new RegExp(`/page/(\\d+)/${season}-season`))?.[1];
+    if (pageId) F1TV_SEASON_PAGE_IDS[season] = pageId;
+  } catch (error) {
+    writePitWallDebugLog("f1tv.season-page-failed", { message: error?.message || "season page lookup failed" });
+  }
+}
+
+function f1TvCmsPageUrl(pageId) {
+  return `https://f1tv.formula1.com/2.0/R/ENG/${F1TV_CMS_FORMAT}/ALL/PAGE/${pageId}/${F1TV_CMS_ENTITLEMENT}/${F1TV_CMS_GROUP_ID}`;
+}
+
 function f1TvCmsSeasonPageUrl(year) {
   const pageId = F1TV_SEASON_PAGE_IDS[String(year)] || F1TV_SEASON_PAGE_IDS[String(new Date().getFullYear())] || "395";
-  return `https://f1tv.formula1.com/2.0/R/ENG/${F1TV_CMS_FORMAT}/ALL/PAGE/${pageId}/${F1TV_CMS_ENTITLEMENT}/${F1TV_CMS_GROUP_ID}`;
+  return f1TvCmsPageUrl(pageId);
 }
 
 function f1TvCmsUrl(uri) {
@@ -3402,6 +3462,7 @@ async function fetchF1TvCmsSeasonContent(year) {
   const headers = { Accept: "application/json, text/plain, */*" };
   const playbackToken = await getF1TvPlaybackToken().catch(() => "");
   Object.assign(headers, f1TvPlaybackHeaders(playbackToken));
+  await resolveF1TvSeasonPageId(year, headers);
   const page = await fetchF1TvCmsJson(f1TvCmsSeasonPageUrl(year), headers);
   const detailDeadlineMs = Date.now() + F1TV_CMS_DETAIL_DEADLINE_MS;
   const detailItems = await mapWithConcurrencyStableDeadline(
@@ -3748,6 +3809,14 @@ function detectBattlePairs(timing) {
   return pairs.slice(0, 4);
 }
 
+// OpenF1 writes surnames in capitals ("Kimi ANTONELLI").
+function driverDisplayName(fullName, fallbackName = "") {
+  if (fallbackName) return fallbackName;
+  return String(fullName || "").trim().replace(/\p{Lu}[\p{Lu}'’-]+/gu, (word) => (
+    word.toLowerCase().replace(/(^|['’-])(\p{Ll})/gu, (_match, lead, letter) => lead + letter.toUpperCase())
+  ));
+}
+
 function parseOpenDrivers(openDrivers, fallbackDrivers, standings) {
   const fallbackByCode = new Map((fallbackDrivers || []).map((driver) => [driver.code, driver]));
   const fromOpen = (openDrivers || []).map((driver) => {
@@ -3756,7 +3825,7 @@ function parseOpenDrivers(openDrivers, fallbackDrivers, standings) {
     return {
       ...fallback,
       code,
-      name: driver.full_name || fallback.name || code,
+      name: driverDisplayName(driver.full_name, fallback.name) || code,
       num: Number(driver.driver_number || fallback.num || 0),
       team: driver.team_name || fallback.team || "",
       color: driver.team_colour ? `#${driver.team_colour.replace(/^#/, "")}` : fallback.color || "var(--accent)",
@@ -7300,6 +7369,7 @@ function copilotInsightTargetFingerprint(data = {}) {
   return JSON.stringify({
     schemaVersion: 1,
     season: String(summary.year || summary.season || data.season || ""),
+    standingsSeason: String(summary.standingsSeason || ""),
     round: finiteNumber(summary.round) ?? null,
     currentRaceWeekend: copilotRaceIdentity(currentRaceWeekend(data.schedule)),
     nextRaceWeekend: copilotRaceIdentity(nextRaceWeekend(data.schedule)),
@@ -7599,6 +7669,7 @@ async function dailyInsightSnapshot(data, pageId, options = {}) {
     nextRaceWeekend: nextRaceWeekend(data.schedule),
     nextUpcomingSession: nextUpcomingSession(data.schedule),
     seasonSummary: data.seasonSummary,
+    ...(standingsAreLastSeason(data) ? { standingsNote: `The ${data.seasonSummary.season} season has not started. standings, constructors, driverForm and formRounds are the final ${data.seasonSummary.standingsSeason} results; every driver and team is on 0 points for ${data.seasonSummary.season}.` } : {}),
     drivers: (data.drivers || []).slice(0, 24),
     standings: (data.standings || []).slice(0, 22),
     constructors: (data.constructors || []).slice(0, 11),
@@ -7618,11 +7689,12 @@ async function dailyInsightSnapshot(data, pageId, options = {}) {
 }
 
 function fallbackInsightBullets(data, pageId) {
+  const points = standingsAreLastSeason(data) ? `points in ${data.seasonSummary.standingsSeason}` : "points";
   if (pageId === "drivers-championship") {
-    return (data.standings || []).slice(0, 3).map((row) => `P${row.pos}: ${row.code} has ${row.pts} points.`);
+    return (data.standings || []).slice(0, 3).map((row) => `P${row.pos}: ${row.code} has ${row.pts} ${points}.`);
   }
   if (pageId === "constructors-championship") {
-    return (data.constructors || []).slice(0, 3).map((row) => `P${row.pos}: ${row.name || row.abbr} has ${row.pts} points.`);
+    return (data.constructors || []).slice(0, 3).map((row) => `P${row.pos}: ${row.name || row.abbr} has ${row.pts} ${points}.`);
   }
   if (pageId === "current-weekend") {
     const race = currentRaceWeekend(data.schedule);
@@ -7785,7 +7857,14 @@ function championshipPointsBudget(data = {}) {
   return totalRounds * grandPrixPoints + sprintCount * sprintPoints;
 }
 
+// Before round 1 the loaded standings are last season's final ones, so everyone starts on 0.
+function standingsAreLastSeason(data = {}) {
+  const { season, standingsSeason } = data.seasonSummary || {};
+  return Boolean(season && standingsSeason && String(season) !== String(standingsSeason));
+}
+
 function championshipCurrentPointsTotal(data = {}, pageId = "") {
+  if (standingsAreLastSeason(data)) return 0;
   const rows = pageId === "constructors-championship" ? data.constructors : data.standings;
   return (Array.isArray(rows) ? rows : []).reduce((sum, row) => {
     const points = Number(row?.pts);
@@ -7798,6 +7877,7 @@ function projectionTextKey(value) {
 }
 
 function currentPointsForProjectionCandidate(row = {}, data = {}, pageId = "") {
+  if (standingsAreLastSeason(data)) return 0;
   const code = String(row.code || "").toUpperCase();
   const labelKey = projectionTextKey(row.label || row.name || row.code);
   const rows = pageId === "constructors-championship" ? data.constructors : data.standings;
@@ -8076,8 +8156,68 @@ async function fetchLiveDataEntries(urls, options = {}) {
   return { raw, errors, failedKeys };
 }
 
+let lastSeasonCalendar = null;
+
+// One failed request must not empty the calendar, so the last good one is reused.
+// A season OpenF1 hasn't published yet has no Grands Prix (it answers 404, or lists only
+// testing): keep last year's calendar until it does.
+async function ensureSeasonCalendar(raw, errors = []) {
+  const thisYear = new Date().getFullYear();
+  if (parseOpenF1Schedule(raw.openF1Meetings).length) {
+    lastSeasonCalendar = { year: thisYear, meetings: raw.openF1Meetings, sessions: raw.openF1Sessions || lastSeasonCalendar?.sessions };
+    raw.openF1Sessions = lastSeasonCalendar.sessions;
+    return raw;
+  }
+  const isUnpublished = (message) => /^HTTP 404 .*(meetings|sessions)(\?|%3F)year/i.test(String(message));
+  if (!Array.isArray(raw.openF1Meetings) && !errors.some(isUnpublished)) {
+    if (lastSeasonCalendar?.year === thisYear) {
+      raw.openF1Meetings = lastSeasonCalendar.meetings;
+      raw.openF1Sessions = raw.openF1Sessions || lastSeasonCalendar.sessions;
+    }
+    return raw;
+  }
+  errors.splice(0, errors.length, ...errors.filter((message) => !isUnpublished(message)));
+  const year = thisYear - 1;
+  try {
+    const [meetings, sessions] = await Promise.all([
+      requestOpenF1Json(openF1ApiUrl("meetings", { year })),
+      requestOpenF1Json(openF1ApiUrl("sessions", { year })),
+    ]);
+    raw.openF1Meetings = meetings;
+    raw.openF1Sessions = sessions;
+  } catch (error) {
+    writePitWallDebugLog("live-data.previous-calendar-failed", { message: error?.message || "previous calendar fetch failed" });
+  }
+  return raw;
+}
+
+// Final standings never change, so one successful fetch lasts until the app quits.
+const finalStandingsCache = new Map();
+async function fetchFinalStandings(raw, season) {
+  if (!finalStandingsCache.has(season)) {
+    try {
+      const [drivers, constructors] = await Promise.all(["drivers", "constructors"]
+        .map((kind) => requestJson(jolpicaChampionshipStandingsUrl(kind, season), 6500)));
+      if (!parseDriverStandings(drivers).standings.length) return raw;
+      finalStandingsCache.set(season, { drivers, constructors });
+    } catch (error) {
+      writePitWallDebugLog("live-data.final-standings-failed", { message: error?.message || "final standings fetch failed" });
+      return raw;
+    }
+  }
+  const { drivers, constructors } = finalStandingsCache.get(season);
+  raw.driverStandings = drivers;
+  raw.constructorStandings = constructors;
+  return raw;
+}
+
 async function fetchOfficialF1StandingsFallback(raw, errors = []) {
-  const season = new Date().getFullYear();
+  const schedule = parseOpenF1Schedule(raw.openF1Meetings, raw.openF1Sessions);
+  const season = championshipSeason(raw, schedule);
+  if (schedule.length && season !== scheduleSeason(schedule)) {
+    await fetchFinalStandings(raw, season);
+    if (raw.driverStandings) return raw;
+  }
   const fallbackData = readFallbackPitWallData();
   const hasOfficialDrivers = parseOfficialF1DriverStandings(raw.officialF1DriverStandings).standings.length > 0;
   const needsDrivers = (!Array.isArray(raw.openF1DriverStandings) || !raw.openF1DriverStandings.length) && !hasOfficialDrivers;
@@ -8108,6 +8248,8 @@ function jolpicaChampionshipStandingsUrl(kind = "drivers", season = new Date().g
   return `${JOLPICA_ERGAST_BASE_URL}/${year}${roundPart}/${endpoint}.json`;
 }
 
+const previousStandingsCache = new Map();
+
 async function fetchPreviousChampionshipStandings(season, round, options = {}) {
   const previousRound = Math.max(0, Number(round) - 1);
   if (previousRound < 1) return {};
@@ -8117,7 +8259,11 @@ async function fetchPreviousChampionshipStandings(season, round, options = {}) {
   if (!requests.length) return {};
   const results = await Promise.all(requests.map(async ([key, url]) => {
     try {
-      return { key, value: await requestJson(url, 6500) };
+      const cached = previousStandingsCache.get(url);
+      if (cached && Date.now() - cached.at < RECENT_DRIVER_RESULTS_CACHE_MS) return { key, value: cached.value };
+      const value = await requestJson(url, 6500);
+      previousStandingsCache.set(url, { at: Date.now(), value });
+      return { key, value };
     } catch (error) {
       writePitWallDebugLog("live-data.previous-standings-failed", { key, message: error?.message || "previous standings fetch failed" });
       return { key, error };
@@ -8134,25 +8280,30 @@ async function fetchPreviousChampionshipStandings(season, round, options = {}) {
 
 async function buildPitWallSnapshot(raw, errors = [], options = {}) {
   const fallbackData = readFallbackPitWallData();
-  const openF1DriverResult = parseOpenF1DriverStandings(raw.openF1DriverStandings, fallbackData.drivers);
+  const calendar = parseOpenF1Schedule(raw.openF1Meetings, raw.openF1Sessions);
+  const standingsSeason = championshipSeason(raw, calendar);
+  const isLastSeason = calendar.length > 0 && standingsSeason !== scheduleSeason(calendar);
+  const knownDrivers = seasonDriverLookup(fallbackData, standingsSeason, raw.openF1Drivers || liveDataCache?.data?.drivers);
+  const openF1DriverResult = parseOpenF1DriverStandings(raw.openF1DriverStandings, knownDrivers, standingsSeason);
   const officialF1DriverResult = parseOfficialF1DriverStandings(raw.officialF1DriverStandings);
   const f1ApiDriverResult = parseF1ApiDriverStandings(raw.f1ApiDriverStandings);
   const jolpicaDriverResult = parseDriverStandings(raw.driverStandings);
-  const driverResult = openF1DriverResult.standings.length ? openF1DriverResult : officialF1DriverResult.standings.length ? officialF1DriverResult : f1ApiDriverResult.standings.length ? f1ApiDriverResult : jolpicaDriverResult;
+  const driverResult = isLastSeason && jolpicaDriverResult.standings.length ? jolpicaDriverResult : openF1DriverResult.standings.length ? openF1DriverResult : officialF1DriverResult.standings.length ? officialF1DriverResult : f1ApiDriverResult.standings.length ? f1ApiDriverResult : jolpicaDriverResult;
   const openF1Constructors = parseOpenF1ConstructorStandings(raw.openF1ConstructorStandings);
   const officialF1Constructors = parseOfficialF1ConstructorStandings(raw.officialF1ConstructorStandings);
   const f1ApiConstructors = parseF1ApiConstructorStandings(raw.f1ApiConstructorStandings);
   const jolpicaConstructors = parseConstructorStandings(raw.constructorStandings);
   let standings = driverResult.standings;
-  let constructors = selectConstructorStandings(openF1Constructors, officialF1Constructors, f1ApiConstructors, jolpicaConstructors, fallbackData.constructors);
+  let constructors = isLastSeason && jolpicaConstructors.length ? jolpicaConstructors.map((row) => ({ ...row, name: fallbackData.constructors.find((team) => team.abbr === row.abbr)?.name || row.name })) : selectConstructorStandings(openF1Constructors, officialF1Constructors, f1ApiConstructors, jolpicaConstructors, fallbackData.constructors);
   let raceWinners = parseRaceWinners(raw.driverResults, fallbackData.drivers);
   const schedule = applyScheduleWinners(parseSchedule(raw.schedule, raw.openF1Meetings), raceWinners);
-  const openF1Schedule = parseOpenF1Schedule(raw.openF1Meetings, raw.openF1Sessions);
+  const openF1Schedule = calendar;
   const fallbackSchedule = normalizeScheduleRoundOrder(openF1Schedule, { removeCancelled2026: scheduleHas2026Dates(openF1Schedule) });
   let effectiveSchedule = schedule.length ? schedule : applyScheduleWinners(fallbackSchedule, raceWinners);
   // Carry winners we already resolved (in-memory / disk cache) so they paint instantly on the first
   // snapshot and survive an app restart instead of being refetched.
-  const carriedWinners = priorScheduleWinners();
+  const season = scheduleSeason(effectiveSchedule) || standingsSeason;
+  const carriedWinners = priorScheduleWinners(season);
   if (carriedWinners.length) {
     raceWinners = raceWinners.concat(carriedWinners);
     effectiveSchedule = applyScheduleWinners(effectiveSchedule, raceWinners);
@@ -8160,21 +8311,25 @@ async function buildPitWallSnapshot(raw, errors = [], options = {}) {
   // Historical winners are not needed to open the dashboard. Skip on the startup
   // first-pass so race/standings/news are not blocked by an extra Ergast round-trip.
   if (!options.deferOptional && effectiveSchedule.some((race) => race.status === "done" && !race.winner)) {
-    const seasonWinners = parseRaceWinners(await fetchSeasonRaceWinners(), fallbackData.drivers);
+    const seasonWinners = parseRaceWinners(await fetchSeasonRaceWinners(season), fallbackData.drivers);
     if (seasonWinners.length) {
       raceWinners = raceWinners.concat(seasonWinners);
       effectiveSchedule = applyScheduleWinners(effectiveSchedule, raceWinners);
     }
   }
   if (!options.enrichmentPending) {
-    const openF1RaceWinners = await fetchMissingOpenF1RaceWinners(effectiveSchedule, driverResult.seasonSummary.season, fallbackData.drivers, { priority: options.priority });
+    const openF1RaceWinners = await fetchMissingOpenF1RaceWinners(effectiveSchedule, season, knownDrivers, { priority: options.priority });
     if (openF1RaceWinners.length) {
       raceWinners = raceWinners.concat(openF1RaceWinners);
       effectiveSchedule = applyScheduleWinners(effectiveSchedule, raceWinners);
     }
   }
-  const drivers = parseOpenDrivers(raw.openF1Drivers, fallbackData.drivers, driverResult.standings);
-  const byCode = Object.fromEntries(drivers.map((driver) => [driver.code, driver]));
+  // Over the winter the newest session is last season's, so the bundled grid is the better entry list.
+  const useBundledGrid = isLastSeason && Number(fallbackData.gridSeason) >= Number(season);
+  const drivers = parseOpenDrivers(useBundledGrid ? [] : raw.openF1Drivers, fallbackData.drivers, isLastSeason ? [] : driverResult.standings);
+  // Points scorers who have left the grid keep their name and photo without joining the roster.
+  const standingCodes = new Set(standings.map((row) => row.code));
+  const byCode = Object.fromEntries([...fallbackData.formerDrivers.filter((driver) => standingCodes.has(driver.code)), ...fallbackData.drivers, ...drivers].map((driver) => [driver.code, driver]));
   const recentForm = parseDriverRecentForm(raw.driverResults);
   const timing = parseTiming(raw.openF1Drivers, raw.openF1Position, raw.openF1Intervals, driverResult.standings, raw.openF1Stints, raw.openF1Pit, raw.openF1Laps, raw.openF1CarData);
   const battlePairs = detectBattlePairs(timing);
@@ -8194,7 +8349,7 @@ async function buildPitWallSnapshot(raw, errors = [], options = {}) {
       weatherLoc = nextRace.loc || weatherLoc;
     }
   }
-  if (!hasWeatherRows(weatherRows) && hasWeatherRows(latestWeatherRows)) {
+  if (!isLastSeason && !hasWeatherRows(weatherRows) && hasWeatherRows(latestWeatherRows)) {
     weatherRows = latestWeatherRows;
     weatherLoc = "Latest session";
   }
@@ -8211,19 +8366,22 @@ async function buildPitWallSnapshot(raw, errors = [], options = {}) {
     weatherLoc,
   };
   const seasonSummary = {
-    season: driverResult.seasonSummary.season,
-    round: driverResult.seasonSummary.round || nextRace.rnd || 0,
+    season,
+    round: nextRace.rnd || driverResult.seasonSummary.round || 0,
     totalRounds: effectiveSchedule.length,
+    standingsSeason,
+    standingsRound: driverResult.seasonSummary.round || effectiveSchedule.filter((race) => race.status === "done").length,
+    resultsSeason: latestResultsSeason(effectiveSchedule),
   };
   const standingsRound = driverResult.seasonSummary.round || currentRaceWeekend(effectiveSchedule)?.rnd || 0;
   const previousStandings = options.deferOptional
     ? {}
-    : await fetchPreviousChampionshipStandings(driverResult.seasonSummary.season, standingsRound, {
+    : await fetchPreviousChampionshipStandings(standingsSeason, standingsRound, {
       drivers: championshipRowsNeedPreviousDeltas(standings),
       constructors: championshipRowsNeedPreviousDeltas(constructors),
     });
   standings = applyChampionshipPositionDeltas(standings, previousStandings.standings, "code");
-  standings = fillStandingsWins(standings, effectiveSchedule, [...drivers, ...(fallbackData.drivers || [])]);
+  standings = isLastSeason ? standings : fillStandingsWins(standings, effectiveSchedule, [...drivers, ...(fallbackData.drivers || [])]);
   constructors = applyChampionshipPositionDeltas(constructors, previousStandings.constructors, "abbr");
   const strategyContext = buildStrategyContext({
     race,
@@ -8270,7 +8428,7 @@ function refreshLiveDataEnrichment(baseRaw, baseErrors, baseData) {
     const enrichmentUrls = liveBackgroundEnrichmentUrls(baseRaw?.openF1Sessions, Date.now());
     const [enrichment, recentDriverResults] = await Promise.all([
       fetchLiveDataEntries(enrichmentUrls, { priority: "background" }),
-      fetchRecentDriverResults(baseData.schedule, 5, baseData.seasonSummary?.season),
+      fetchRecentDriverResults(recentFormSchedule(baseData.schedule, baseData.seasonSummary), 5, baseData.seasonSummary?.standingsSeason),
     ]);
     const raw = { ...baseRaw, ...enrichment.raw };
     if (recentDriverResults) raw.driverResults = recentDriverResults;
@@ -8357,7 +8515,7 @@ function writeLiveSnapshotDiskCache(data) {
     // already persisted — merge the richer set forward so restarts stay instant.
     let outData = data;
     const existing = readLiveSnapshotDiskCache();
-    if (existing && scheduleWinnerCount(existing.schedule) > scheduleWinnerCount(data.schedule)) {
+    if (existing && scheduleSeason(existing.schedule) === scheduleSeason(data.schedule) && scheduleWinnerCount(existing.schedule) > scheduleWinnerCount(data.schedule)) {
       outData = { ...data, schedule: applyScheduleWinners(data.schedule, scheduleWinners(existing.schedule)) };
     }
     fs.mkdirSync(path.dirname(liveSnapshotCachePath()), { recursive: true });
@@ -8373,7 +8531,7 @@ async function ensureRecentDriverForm(raw, data) {
   if (data.driverForm && Object.keys(data.driverForm).length) return;
   try {
     const fallbackDrivers = data.drivers?.length ? data.drivers : readFallbackPitWallData().drivers;
-    let recentDriverResults = await fetchRecentDriverResults(data.schedule, 5, data.seasonSummary?.season);
+    let recentDriverResults = await fetchRecentDriverResults(recentFormSchedule(data.schedule, data.seasonSummary), 5, data.seasonSummary?.standingsSeason);
     if (!recentDriverResults) {
       recentDriverResults = await fetchRecentOpenF1DriverResults(data.schedule, 5, data.seasonSummary?.season, fallbackDrivers);
     }
@@ -8392,12 +8550,16 @@ async function refreshLiveDataSnapshot(options = {}) {
   const includeNews = Boolean(options.startup || options.forceRefresh);
   const urls = includeNews ? { ...LIVE_CORE_DATA_URLS, ...LIVE_NEWS_URLS } : LIVE_CORE_DATA_URLS;
   const { raw, errors } = await fetchLiveDataEntries(urls, { timeout: includeNews ? 4500 : 8500 });
+  const isCoreDown = !Object.keys(LIVE_CORE_DATA_URLS).some((key) => raw[key]);
+  await ensureSeasonCalendar(raw, errors);
   await fetchOfficialF1StandingsFallback(raw, errors);
   let data = await buildPitWallSnapshot(raw, errors, {
     includeWeekendWeatherFallback: false,
     enrichmentPending: true,
     deferOptional: includeNews,
   });
+  // Offline: an empty snapshot must not replace what was saved.
+  if (errors.length && !data.standings.length && (isCoreDown || !data.schedule.length)) throw new Error("No live data source answered.");
   data = preserveSnapshotNews(liveDataCache?.data, data);
   data.startupReady = true;
   if (!includeNews) await ensureRecentDriverForm(raw, data);
@@ -8424,6 +8586,26 @@ async function refreshLiveDataSnapshot(options = {}) {
   return data;
 }
 
+// A snapshot saved moments ago opens the app at once. An older one is only used when the
+// network is slow, and is replaced as soon as the fresh one lands.
+const STARTUP_RECENT_SNAPSHOT_MS = 1000 * 60 * 30;
+const STARTUP_SLOW_NETWORK_MS = 2500;
+
+async function startupSnapshot(options = {}) {
+  const refresh = startLiveDataRefresh({ ...options, startup: true });
+  const saved = readLiveSnapshotDiskCache();
+  if (!saved || scheduleSeason(saved.schedule) !== String(new Date().getFullYear())) return refresh;
+  const age = Date.now() - Date.parse(saved.fetchedAt || "");
+  const savedSnapshot = { ...saved, sourceLabel: "Live data (refreshing)", enrichmentPending: true, startupReady: true };
+  const waitMs = age >= 0 && age < STARTUP_RECENT_SNAPSHOT_MS ? 0 : STARTUP_SLOW_NETWORK_MS;
+  let timer;
+  const fallback = new Promise((resolve) => { timer = setTimeout(() => resolve(savedSnapshot), waitMs); });
+  const first = await Promise.race([refresh.catch(() => savedSnapshot), fallback]);
+  clearTimeout(timer);
+  if (first === savedSnapshot) refresh.then(notifyLiveDataUpdated, () => {});
+  return first;
+}
+
 function startLiveDataRefresh(options = {}) {
   if (!liveDataRefresh || options.forceCopilotRefresh || options.forceCopilotPageId) {
     liveDataRefresh = refreshLiveDataSnapshot(options).finally(() => { liveDataRefresh = null; });
@@ -8439,7 +8621,7 @@ async function getPitWallSnapshot(options = {}) {
     if (liveDataCache?.data?.startupReady && Date.now() - liveDataCache.createdAt < DATA_CACHE_MS) {
       return liveDataCache.data;
     }
-    return startLiveDataRefresh({ ...options, startup: true });
+    return startupSnapshot(options);
   }
   if (liveDataCache && Date.now() - liveDataCache.createdAt < DATA_CACHE_MS) return liveDataCache.data;
   const diskData = readLiveSnapshotDiskCache();
@@ -8451,7 +8633,7 @@ async function getPitWallSnapshot(options = {}) {
         .catch((error) => {
           writePitWallDebugLog("live-data.refresh-failed", { message: error?.message || "Live data refresh failed" });
           if (liveDataCache?.data?.fetchedAt === data.fetchedAt) {
-            liveDataCache = { createdAt: Date.now(), data: { ...data, sourceLabel: "Live data (cached)", enrichmentPending: false } };
+            liveDataCache = { createdAt: Date.now(), data: { ...data, source: "error", sourceLabel: "Saved data", enrichmentPending: false } };
           }
           return null;
         })
@@ -8478,10 +8660,31 @@ function readFallbackPitWallData() {
     fallbackPitWallDataCache = JSON.parse(JSON.stringify({
       drivers: Array.isArray(data.drivers) ? data.drivers : [],
       constructors: Array.isArray(data.constructors) ? data.constructors : [],
+      formerDrivers: Array.isArray(data.formerDrivers) ? data.formerDrivers : [],
+      seasonNumbers: data.seasonNumbers || {},
+      gridSeason: Number(data.gridSeason) || 0,
     }));
     return structuredClone(fallbackPitWallDataCache);
   } catch {}
-  return { drivers: [], constructors: [] };
+  return { drivers: [], constructors: [], formerDrivers: [], seasonNumbers: {}, gridSeason: 0 };
+}
+
+// Race numbers change between seasons (the champion's #1, a number passed on), so results
+// are matched with that season's numbers, then with the newest session's entry list.
+function seasonDriverLookup(fallbackData, season, sessionDrivers = []) {
+  const known = [...(fallbackData.formerDrivers || []), ...(fallbackData.drivers || [])];
+  const byCode = new Map(known.map((driver) => [driver.code, driver]));
+  const byNumber = new Map(known.map((driver) => [Number(driver.num), driver]));
+  for (const driver of sessionDrivers || []) {
+    const code = driver.name_acronym || driver.code;
+    const num = Number(driver.driver_number || driver.num);
+    if (!code || !num) continue;
+    byNumber.set(num, { ...(byCode.get(code) || { code, name: driverDisplayName(driver.full_name, driver.name), team: driver.team_name || driver.team || "" }), num });
+  }
+  for (const [num, code] of Object.entries(fallbackData.seasonNumbers?.[season] || {})) {
+    if (byCode.has(code)) byNumber.set(Number(num), { ...byCode.get(code), num: Number(num) });
+  }
+  return Array.from(byNumber.values());
 }
 
 function isF1TvUrl(targetUrl) {
@@ -11138,12 +11341,11 @@ function weekendRecapDomScript() {
         data: cells[6] || "",
       };
     });
-    const selectedStep = Array.from(document.querySelectorAll(".wk-step")).find((step) => step.getAttribute("data-selected") === "true");
     return {
-      title: clean(document.querySelector(".wk__title")?.textContent || document.querySelector(".wk-hero__name")?.textContent),
-      selectedSession: clean(selectedStep?.querySelector(".wk-step__k")?.textContent),
-      loading: /LOADING/.test(document.body.textContent || ""),
-      message: clean(Array.from(document.querySelectorAll(".wk-story__txt")).map((node) => node.textContent).join(" | ")),
+      title: clean(document.querySelector(".wk__title")?.textContent),
+      selectedSession: clean(document.querySelector(".wk__cols .ax-card__head h2")?.textContent),
+      loading: Boolean(document.querySelector(".wk-recap-loading")),
+      message: clean(Array.from(document.querySelectorAll(".wk .ax-empty")).map((node) => node.textContent).join(" | ")),
       rows,
     };
   })()`;
@@ -11152,17 +11354,17 @@ function weekendRecapDomScript() {
 function dashboardDomScript() {
   return `(() => {
     const clean = (value) => String(value || "").replace(/\\s+/g, " ").trim();
-    const weatherValues = Array.from(document.querySelectorAll(".wx__v")).map((node) => clean(node.textContent));
+    const weatherValues = Array.from(document.querySelectorAll(".dash .ax-stats b")).map((node) => clean(node.textContent));
     return {
       title: clean(document.querySelector(".hero__name")?.textContent),
-      round: clean(document.querySelector(".hero__round")?.textContent),
-      trackSubtitle: clean(Array.from(document.querySelectorAll(".pw-card__sub, .card__sub")).find((node) => /OpenF1/.test(node.textContent || ""))?.textContent),
-      standingsRows: document.querySelectorAll(".stand__row").length,
-      sessionRows: document.querySelectorAll(".sess").length,
-      newsRows: document.querySelectorAll(".news__item").length,
-      favoriteRows: document.querySelectorAll(".fav").length,
+      round: clean(document.querySelector(".hero__meta")?.textContent),
+      trackSubtitle: clean(Array.from(document.querySelectorAll(".dash .ax-card__head")).find((node) => /^Track conditions/.test(node.textContent || ""))?.querySelector(".ax-cap")?.textContent),
+      standingsRows: document.querySelectorAll(".dash .ax-list .ax-who").length,
+      sessionRows: document.querySelectorAll(".hero .ax-line li").length,
+      newsRows: document.querySelectorAll(".dash__when").length,
+      favoriteRows: document.querySelectorAll(".you").length,
       weatherValues,
-      loading: /loading|Waiting for session times/i.test(document.body.textContent || ""),
+      loading: /Loading live|Session times appear here/i.test(document.body.textContent || ""),
       body: clean(document.body.textContent),
     };
   })()`;
@@ -11796,6 +11998,7 @@ function cleanSessionName(value) {
   if (text === "fp1" || text === "free practice 1") return "practice 1";
   if (text === "fp2" || text === "free practice 2") return "practice 2";
   if (text === "fp3" || text === "free practice 3") return "practice 3";
+  if (text === "sprint shootout") return "sprint qualifying"; // its 2023 name
   return text;
 }
 
@@ -11972,7 +12175,7 @@ async function buildF1TimingAnalyticsSessionData(sessionInfo, options = {}) {
   const sessionData = await getReplayF1TimingSessionData(meetingKey, sessionKind, options);
   const parsed = parseF1TimingArchiveRows(sessionData, f1TimingAnalyticsElapsedSeconds(sessionData), { timingAnchor: "program" });
   const fallback = readFallbackPitWallData();
-  const drivers = f1TimingAnalyticsDriverRows(parsed.timing, fallback.drivers);
+  const drivers = f1TimingAnalyticsDriverRows(parsed.timing, seasonDriverLookup(fallback, sessionInfo?.year || options.season));
   return {
     source: "Formula 1 livetiming",
     fetchedAt: new Date().toISOString(),
@@ -12121,7 +12324,7 @@ function summarizeAnalyticsDrivers(raw, fallbackDrivers) {
     return {
       code,
       number,
-      name: parsedDriver.name || openDriver.full_name || code,
+      name: parsedDriver.name || driverDisplayName(openDriver.full_name) || code,
       team: parsedDriver.team || openDriver.team_name || fallback.team || "",
       teamAbbr: parsedDriver.abbr || fallback.abbr || teamAbbr(parsedDriver.team || openDriver.team_name || ""),
       color: parsedDriver.color || (openDriver.team_colour ? `#${String(openDriver.team_colour).replace(/^#/, "")}` : fallback.color || "var(--accent)"),
@@ -12288,7 +12491,7 @@ async function resolveAnalyticsSession(options = {}) {
     const round = finiteNumber(options.round);
     const meetings = await requestOpenF1Json(openF1ApiUrl("meetings", { year: season }), { priority: options.priority });
     const grandPrixMeetings = (meetings || [])
-      .filter((meeting) => /grand prix/i.test(String(meeting?.meeting_name || "")))
+      .filter((meeting) => /grand prix/i.test(String(meeting?.meeting_name || "")) && !meeting.is_cancelled)
       .filter((meeting) => season !== "2026" || !isCancelledF12026RaceName(meeting?.meeting_name || meeting?.official_name || "", meeting?.date_start))
       .sort((a, b) => Date.parse(a.date_start || "") - Date.parse(b.date_start || ""));
     meetingKey = finiteNumber(grandPrixMeetings[round - 1]?.meeting_key);
@@ -12347,7 +12550,7 @@ async function buildAnalyticsSessionData(sessionInfo, options = {}) {
       year: sessionInfo.year || options.season || "",
     },
     weather: parseWeather(raw.weather || []),
-    drivers: summarizeAnalyticsDrivers(raw, fallback.drivers),
+    drivers: summarizeAnalyticsDrivers(raw, seasonDriverLookup(fallback, sessionInfo.year || options.season)),
     counts: Object.fromEntries(Object.entries(raw).map(([key, rows]) => [key, rows.length])),
   };
   if (!hasPublishedRows) {
@@ -12414,7 +12617,7 @@ async function buildAnalyticsSessionLeaderboardData(sessionInfo, options = {}) {
       year: sessionInfo.year || options.season || "",
     },
     weather: parseWeather(raw.weather || []),
-    drivers: summarizeAnalyticsDrivers(raw, fallback.drivers),
+    drivers: summarizeAnalyticsDrivers(raw, seasonDriverLookup(fallback, sessionInfo.year || options.season)),
     counts: Object.fromEntries(Object.entries(raw).map(([key, rows]) => [key, rows.length])),
   };
   if (!hasPublishedRows && !triedTimingFallback) {
@@ -12734,7 +12937,7 @@ async function createWindow() {
     height: 900,
     minWidth: 1120,
     minHeight: 720,
-    backgroundColor: "#07090d",
+    backgroundColor: "#0f0f11",
     title: "Apexline",
     titleBarStyle: "hiddenInset",
     trafficLightPosition: { x: 16, y: 16 },

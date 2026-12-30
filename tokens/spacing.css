@@ -1,6 +1,6 @@
 /* ==========================================================================
    Apexline — Spacing, sizing & layout tokens
-   4px base grid. Cockpit UI is dense; gutters stay tight.
+   4px base grid.
    ========================================================================== */
 
 :root {
@@ -22,16 +22,16 @@
   --space-14: 80px;
 
   /* ---- Control heights ---- */
-  --size-control-sm: 28px;
-  --size-control-md: 34px;
+  --size-control-sm: 32px;
+  --size-control-md: 36px;
   --size-control-lg: 42px;
   --tap-min: 44px;            /* minimum hit target */
 
   /* ---- Layout rails ---- */
-  --sidebar-w: 244px;
+  --sidebar-w: 220px;
   --sidebar-w-collapsed: 64px;
-  --topbar-h: 52px;
+  --topbar-h: 64px;
   --timing-sidebar-w: 320px;
   --insights-h: 240px;
-  --content-max: 1280px;
+  --content-max: 1580px;
 }

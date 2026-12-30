@@ -114,13 +114,27 @@ personal paths, or local tool state (`.claude/`, `.agmux/`, `.grok/`,
 
 ## UI Expectations
 
-- Keep the dense, dark, F1-style dashboard language. Avoid placeholder mock data
+- Follow `DESIGN.md` for every screen. Avoid placeholder mock data
   when a real data source is already wired.
 - Preserve the MultiViewer-like goal for Live Racing: native Apexline controls,
   clean video panes, synchronized replay/live playback, and no visible F1 TV
   website chrome during normal playback.
 - When adding visual details, verify that text and controls fit at the current
   desktop sizes used by the app.
+
+## New Season Checklist
+
+The app rolls over by itself: calendar, standings, last season's final table
+until round 1, circuit facts and the F1 TV season page. Once a year, update what
+is bundled:
+
+- `ui_kits/pitwall/data.js`: `gridSeason`, the driver grid and numbers, bios,
+  team facts, and photo URLs. Move departed drivers to `formerDrivers`, and add
+  the finished season's one-off numbers to `seasonNumbers`.
+- `electron/driver-career-baseline.json`: run
+  `node scripts/refresh-driver-careers.cjs`.
+- `ui_kits/pitwall/trackmap-circuits.js`: any new circuit.
+- `scripts/season-rollover-smoke-test.cjs` covers the rules above.
 
 ## Verification Expectations
 

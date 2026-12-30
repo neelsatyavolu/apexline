@@ -1,104 +1,55 @@
-/* Apexline Weekend screen - live timing when a session is running,
-   weekend recap between sessions. window.PW.Weekend */
+/* Apexline Weekend. window.PW.Weekend
+   Live timing while a session runs, the recap between sessions, and what's
+   coming before the first one. */
 (function () {
-  const NS = window.PitWallDesignSystem_698fe6;
-  const { Card, Badge, Icon, Countdown, StatTile, DriverTag, GapDelta, Button,
-    Avatar, FlagStatus, TimingRow, TimingRowHeader, SegmentedControl } = NS;
+  const {
+    Btn, Card, Seg, Dot, Portrait, Figure, Who, Podium, Facts, Tyre, Flag, Live, Line, sessionProgress, Clock, Circuit, circuitFor, raceLaps, lastSeasonOf,
+    Empty, Skeleton, WeatherStats, TopControls,
+  } = window.PW.ui;
 
   const STYLE_ID = "pw-weekend-styles";
   const F1_LIVE_TIMING_POLL_INTERVAL_MS = 1000;
-  if (!document.getElementById(STYLE_ID)) {
-    const el = document.createElement("style");
-    el.id = STYLE_ID;
+  const RACE_CONTROL_ROWS = 9;
+  const CLOSE_BATTLE_SECONDS = 1.5;
+  {
+    const el = document.getElementById(STYLE_ID) || document.head.appendChild(Object.assign(document.createElement("style"), { id: STYLE_ID }));
     el.textContent = `
-    .wk { display: flex; flex-direction: column; gap: var(--space-9); min-width: 0; }
+    .wk { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
     .wk, .wk > *, .wk__cols > *, .wk__rail { min-width: 0; }
-    .wk__head { display: flex; align-items: center; gap: var(--space-7); flex-wrap: wrap; }
-    .wk__title { font-family: var(--font-display); font-weight: 600; font-size: var(--text-2xl); letter-spacing: -0.01em; color: var(--text-strong); margin: 0; }
-    .wk__sub { display: flex; align-items: center; gap: var(--space-5); color: var(--text-tertiary); font-size: var(--text-sm); }
-    .wk__toggle { margin-left: auto; }
-    .wk__kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-7); }
-    .wk__cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); gap: var(--space-9); align-items: start; }
-    .wk__rail { display: flex; flex-direction: column; gap: var(--space-9); }
-    .wk-lap { display: flex; align-items: center; gap: var(--space-6); width: 100%; }
-    .wk-lap__n { font-family: var(--font-mono); font-weight: 600; font-size: var(--text-sm); color: var(--text-primary); white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .wk-lap__track { position: relative; flex: 1; height: 6px; border-radius: var(--radius-pill); background: var(--bg-sunken); overflow: hidden; }
-    .wk-lap__fill { position: absolute; inset: 0 auto 0 0; border-radius: var(--radius-pill); background: var(--accent); }
-    .wk-lap__rem { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--text-tertiary); white-space: nowrap; }
-    .wk-rc { display: flex; flex-direction: column; gap: var(--space-5); }
-    .wk-rc__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); padding: var(--space-5) 0; border-bottom: 1px solid var(--border-subtle); }
-    .wk-rc__row:last-child { border-bottom: 0; }
-    .wk-rc__k { display: flex; align-items: center; gap: var(--space-5); font-size: var(--text-sm); color: var(--text-secondary); }
-    .wk-rc__v { font-family: var(--font-mono); font-weight: 600; font-size: var(--text-md); color: var(--text-primary); font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: var(--space-5); }
-    .wk-battle { display: flex; align-items: center; gap: var(--space-6); }
-    .wk-battle__vs { font-family: var(--font-display); font-weight: 600; font-size: var(--text-sm); color: var(--text-tertiary); }
-    .wk-battle__gap { margin-left: auto; text-align: right; }
-    .wk-wx { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-6); }
-    .wk-wx__c { display: flex; align-items: center; gap: var(--space-6); padding: var(--space-6); border-radius: var(--radius-sm); background: var(--surface-raised); border: 1px solid var(--border-subtle); }
-    .wk-wx__ic { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: var(--radius-sm); background: var(--bg-sunken); color: var(--accent); flex: none; }
-    .wk-wx__v { font-family: var(--font-mono); font-weight: 600; font-size: var(--text-lg); color: var(--text-primary); }
-    .wk-wx__l { font-size: var(--text-2xs); color: var(--text-tertiary); letter-spacing: 0.01em; }
-    .wk-hero { position: relative; overflow: hidden; border-radius: var(--radius-lg); border: 1px solid var(--border-default); background: var(--surface-card); padding: var(--space-10); }
-    .wk-hero__eyebrow { display: flex; align-items: center; gap: var(--space-6); font-size: var(--text-2xs); font-weight: 600; letter-spacing: var(--tracking-caps); color: var(--text-tertiary); }
-    .wk-hero__round { color: var(--accent); }
-    .wk-hero__name { font-family: var(--font-display); font-weight: 600; font-size: var(--text-5xl); letter-spacing: -0.02em; line-height: 1; margin: var(--space-6) 0 var(--space-5); color: var(--text-strong); }
-    .wk-hero__circuit { display: flex; align-items: center; gap: var(--space-5); color: var(--text-secondary); font-size: var(--text-md); }
-    .wk-hero__cd { margin-top: var(--space-10); display: flex; align-items: flex-end; gap: var(--space-10); flex-wrap: wrap; }
-    .wk-hero__cdl { font-size: var(--text-2xs); color: var(--text-tertiary); letter-spacing: 0.01em; margin-bottom: 8px; }
-    .wk-steps { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--space-5); overflow-x: auto; padding-bottom: 2px; }
-    .wk-step { appearance: none; -webkit-appearance: none; min-width: 140px; display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-7); border-radius: var(--radius-md); background: var(--surface-card); border: 1px solid var(--border-subtle); color: inherit; text-align: left; font: inherit; cursor: pointer; }
-    .wk-step[data-next="true"] { border-color: var(--accent-border); }
-    .wk-step[data-selected="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent), 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent); }
-    .wk-step[data-done="true"] { opacity: 0.92; }
-    .wk-step__top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-5); }
-    .wk-step__k { font-size: var(--text-sm); font-weight: 600; color: var(--text-primary); }
-    .wk-step__day { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--text-tertiary); }
-    .wk-step__mid { display: flex; align-items: center; gap: var(--space-5); }
-    .wk-step__time { font-family: var(--font-mono); font-weight: 600; font-size: var(--text-md); color: var(--text-primary); }
-    .wk-step__note { font-size: var(--text-2xs); color: var(--text-tertiary); }
-    .wk-step__check { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent-quiet); color: var(--accent); flex: none; }
-    .wk-grid { display: flex; flex-direction: column; }
-    .wk-grow { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: var(--space-7); padding: var(--space-5) var(--space-7); border-radius: var(--radius-sm); }
-    .wk-grow:hover { background: var(--surface-hover); }
-    .wk-grow[data-pole="true"] { background: var(--accent-quiet); }
-    .wk-grow__time { font-family: var(--font-mono); font-weight: 600; font-size: var(--text-md); color: var(--text-primary); font-variant-numeric: tabular-nums; }
-    .wk-grow__gap { width: 72px; text-align: right; font-family: var(--font-mono); font-size: var(--text-sm); color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
-    .wk-grow__gap[data-pole="true"] { color: var(--accent); font-weight: 600; letter-spacing: 0.04em; }
+    .wk__cols { grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); }
+    .wk__rail { display: flex; flex-direction: column; gap: 16px; }
+    .wk__rail > .ax-card:last-child { flex: 1; }
+    .wk__thirds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .wk-hero { padding: 28px; }
+    .wk-hero__top { display: flex; align-items: center; gap: 28px; }
+    .wk-hero__copy { flex: 1; min-width: 0; }
+    .wk-hero__meta { margin-top: 8px !important; color: var(--text-2); }
+    .wk-hero__line { margin-top: 32px; }
+    .wk-hero__actions { display: flex; gap: 8px; margin-top: 26px; }
+    .wk-hero__lap { display: block; font-size: 34px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.2; white-space: nowrap; }
+    .wk-hero__lap small { margin-left: 6px; font-size: 18px; font-weight: 400; letter-spacing: 0; color: var(--text-3); }
+    .wk-hero__fact { display: flex; flex-direction: column; gap: 2px; }
+    .wk-hero__fact .ax-flag { min-height: 40px; font-size: 16px; }
     .wk-recap-scroll { min-width: 0; max-width: 100%; overflow-x: auto; }
-    .wk-recap-table { display: flex; flex-direction: column; min-width: 760px; }
-    .wk-recap-head, .wk-recap-row { display: grid; grid-template-columns: 44px minmax(190px, 1fr) 96px 92px 92px 64px 104px; gap: var(--space-6); align-items: center; }
-    .wk-recap-head { padding: var(--space-5) var(--space-7); border-bottom: 1px solid var(--border-default); color: var(--text-tertiary); font-size: var(--text-2xs); font-weight: 600; letter-spacing: var(--tracking-caps); }
-    .wk-recap-row { padding: var(--space-5) var(--space-7); border-bottom: 1px solid var(--border-subtle); border-radius: var(--radius-sm); }
-    .wk-recap-row:hover { background: var(--surface-hover); }
-    .wk-recap-row[data-leader="true"] { background: var(--accent-quiet); }
-    .wk-recap-pos, .wk-recap-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-    .wk-recap-pos { color: var(--text-tertiary); font-size: var(--text-sm); font-weight: 600; }
-    .wk-recap-mono { color: var(--text-primary); font-size: var(--text-sm); font-weight: 600; white-space: nowrap; }
-    .wk-recap-meta { color: var(--text-tertiary); font-size: var(--text-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .wk-recap-loading { min-height: 360px; display: grid; place-items: center; padding: var(--space-9); background: var(--bg-sunken); border-bottom: 1px solid var(--border-default); }
-    .wk-recap-loading__box { width: min(440px, 100%); display: flex; flex-direction: column; gap: var(--space-5); }
-    .wk-recap-loading__top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-5); font-family: var(--font-mono); font-size: var(--text-2xs); font-weight: 600; letter-spacing: var(--tracking-caps); color: var(--text-tertiary); }
-    .wk-recap-loading__track { position: relative; height: 8px; border-radius: var(--radius-pill); overflow: hidden; background: rgba(255,255,255,0.08); box-shadow: var(--inset-top-light); }
-    .wk-recap-loading__fill { position: absolute; inset: 0 auto 0 0; width: 42%; border-radius: inherit; background: var(--accent); animation: wk-recap-load 1.15s var(--ease-in-out) infinite; }
-    @keyframes wk-recap-load { 0% { transform: translateX(-105%); } 50% { transform: translateX(72%); } 100% { transform: translateX(240%); } }
-    .wk-recap-detail { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-6); padding: var(--space-6) var(--space-7); border-top: 1px solid var(--border-default); background: var(--bg-sunken); }
-    .wk-recap-stat { min-width: 0; }
-    .wk-recap-stat__k { font-size: var(--text-2xs); font-weight: 600; letter-spacing: var(--tracking-caps); color: var(--text-tertiary); margin-bottom: 4px; }
-    .wk-recap-stat__v { font-family: var(--font-mono); color: var(--text-primary); font-weight: 600; font-size: var(--text-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .wk-recap-stat__n { color: var(--text-tertiary); font-size: var(--text-xs); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .wk-story { display: flex; gap: var(--space-6); padding: var(--space-6); border-radius: var(--radius-sm); background: var(--surface-raised); border: 1px solid var(--border-subtle); }
-    .wk-story__ic { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: var(--radius-sm); background: var(--accent-quiet); color: var(--accent); flex: none; }
-    .wk-story__tag { font-size: var(--text-2xs); font-weight: 600; letter-spacing: var(--tracking-caps); color: var(--text-tertiary); margin-bottom: 3px; }
-    .wk-story__txt { font-size: var(--text-sm); color: var(--text-secondary); line-height: 1.42; text-wrap: pretty; }
-    .wk-sr { display: flex; flex-direction: column; }
-    .wk-sr__row { display: flex; align-items: center; gap: var(--space-6); padding: var(--space-6) var(--space-7); border-radius: var(--radius-sm); }
-    .wk-sr__row:hover { background: var(--surface-hover); }
-    .wk-sr__k { width: 76px; font-size: var(--text-sm); font-weight: 500; color: var(--text-primary); }
-    .wk-sr__note { font-size: var(--text-xs); color: var(--text-tertiary); margin-left: auto; }
-    .wk-sr__time { font-family: var(--font-mono); font-weight: 600; font-size: var(--text-md); color: var(--text-primary); font-variant-numeric: tabular-nums; }
-    @media (max-width: 1120px) { .wk__kpis { grid-template-columns: repeat(2, 1fr); } .wk__cols { grid-template-columns: minmax(0, 1fr); } .wk-recap-detail { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .wk-recap-loading > span { margin-top: 12px; border-radius: 8px; }
+    .wk-stories > div { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 14px; padding: 12px 0; }
+    .wk-stories > div + div { border-top: 1px solid var(--line-1); }
+    .wk-stories > div:last-child { padding-bottom: 0; }
+    .wk-stories p { color: var(--text-2); text-wrap: pretty; }
+    .wk-fast { display: flex; align-items: flex-end; padding: 0 16px 0 20px; overflow: hidden; }
+    .wk-fast > div { flex: 1; min-width: 0; align-self: flex-start; padding: 20px 0; }
+    .wk-fast h2 { font-size: var(--text-lg); line-height: 1.35; }
+    .wk-fast__big { margin: 10px 0 14px !important; font-size: 32px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; }
+    .wk-fast__name { margin: 10px 0 8px !important; font-size: 24px; letter-spacing: -0.02em; line-height: 1.15; }
+    .wk-battle__line { position: relative; height: 2px; margin: 18px 6px; border-radius: 2px; background: var(--line-3); }
+    .wk-battle__line i { position: absolute; top: -6px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; box-shadow: 0 0 0 3px var(--surface-card); }
+    .wk-battle__gap { font-size: 20px; font-weight: 600; letter-spacing: -0.015em; }
+    .wk-control > * { align-items: flex-start; padding: 10px 0; min-height: 0; }
+    .wk-control > * > :first-child { flex: 0 0 28px; }
+    .wk-control p { flex: 1; min-width: 0; line-height: 1.4; }
+    .wk-control .ax-cap { line-height: 1.5; }
+    @media (max-width: 1240px) { .wk__cols { grid-template-columns: minmax(0, 1fr) 312px; } .wk-detail { display: none; } }
     `;
-    document.head.appendChild(el);
   }
 
   function sentenceCase(value) {
@@ -212,48 +163,6 @@
     return String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   }
 
-  function stableRandomValue(seed, code) {
-    const text = `${seed || "session"}:${code || ""}`;
-    let hash = 2166136261;
-    for (let i = 0; i < text.length; i += 1) {
-      hash ^= text.charCodeAt(i);
-      hash = Math.imul(hash, 16777619);
-    }
-    return hash >>> 0;
-  }
-
-  function pendingSessionRows(D, selectedSession, fallbackRows) {
-    const byCode = D.byCode || {};
-    const seen = new Set();
-    const addDriver = (driver = {}) => {
-      const code = driver.code || driver.abbr || driver.shortName || "";
-      if (!code || seen.has(code)) return null;
-      seen.add(code);
-      const details = byCode[code] || {};
-      return {
-        pos: null,
-        code,
-        name: driver.name || details.name || code,
-        number: driver.num || driver.number || details.num,
-        color: driver.color || details.color || "var(--accent)",
-        time: "—",
-        gap: "—",
-        interval: "—",
-        laps: "—",
-        fastestLap: "—",
-        detail: "session pending",
-        placeholder: true,
-      };
-    };
-    const drivers = [
-      ...(D.drivers || []),
-      ...(D.standings || []).map((row) => ({ ...row, ...(byCode[row.code] || {}) })),
-      ...(fallbackRows || []),
-    ].map(addDriver).filter(Boolean);
-    const seed = [selectedSession?.kind, selectedSession?.startsAt, selectedSession?.status].filter(Boolean).join("|");
-    return drivers.sort((a, b) => stableRandomValue(seed, b.code) - stableRandomValue(seed, a.code) || a.code.localeCompare(b.code));
-  }
-
   function matchAnalyticsLibraryRace(selectedRace, analyticsLibrary) {
     const races = analyticsLibrary?.races || [];
     if (!races.length) return null;
@@ -338,7 +247,7 @@
 
   function sessionResultRows(D, analytics, fallbackRows, selectedSession, options) {
     if (options?.loading) return [];
-    if (!sessionHasStarted(selectedSession)) return pendingSessionRows(D, selectedSession, fallbackRows);
+    if (!sessionHasStarted(selectedSession)) return [];
     const drivers = analytics?.drivers || [];
     if (drivers.length) {
       const sessionLabel = String([analytics?.session?.name, analytics?.session?.type].filter(Boolean).join(" ")).toLowerCase();
@@ -438,126 +347,297 @@
     });
   }
 
-  function recapMetrics(analytics, resultRows, selectedSession, dataSource) {
-    const totalLaps = resultRows.reduce((sum, row) => sum + (Number(row.laps) || 0), 0);
-    const fastest = resultRows.find((row) => row.fastestLap && row.fastestLap !== "—");
-    const weather = analytics?.weather || {};
-    return [
-      { k: "Rows", v: resultRows.length || "—", n: analytics?.source || dataSource },
-      { k: "Fastest", v: fastest?.fastestLap || "—", n: fastest?.code || selectedSession?.kind || "session" },
-      { k: "Laps", v: totalLaps || "—", n: "loaded across field" },
-      { k: "Track", v: weather.track != null && weather.track !== "" ? `${weather.track}°` : "—", n: weather.cond || dataSource },
-    ];
+  function roundLabel(D, race) {
+    const round = race.rnd || race.round || D.seasonSummary?.round;
+    const total = D.seasonSummary?.totalRounds;
+    return round ? `Round ${round}${total ? ` of ${total}` : ""}` : "";
   }
 
-  function weatherValue(value, fallback) {
-    return value != null && value !== "" ? value : fallback;
+  function sessionStop(session) {
+    const done = session.status === "done";
+    const when = [sentenceCase(String(session.day || "").toLowerCase()), session.time].filter(Boolean).join(" ");
+    return { label: session.kind, note: done ? "Done" : session.status === "live" ? "On track" : when || "Time to come", done };
   }
 
-  function WeatherGrid({ weather }) {
-    const wx = weather || {};
+  function weatherHasValues(weather) {
+    return [weather?.air, weather?.track, weather?.rain, weather?.wind].some((value) => value != null && value !== "");
+  }
+
+  function ConditionsCard({ D, selectedRace, weather, title = "Track conditions", place = D.race?.weatherLoc || selectedRace.loc }) {
+    if (!weatherHasValues(weather)) return null;
+    return <Card title={title} sub={place}><WeatherStats weather={weather} /></Card>;
+  }
+
+  // Race control writes in capitals. Keep only the abbreviations and driver codes that way.
+  function raceControlText(text) {
+    const kept = /^(DRS|FIA|VSC|SC|PU|T\d+|\([A-Z]{3}\))$/;
+    const words = String(text || "").trim().split(/\s+/).map((word) => (kept.test(word.replace(/[.,:;]$/, "")) ? word : word.toLowerCase()));
+    return sentenceCase(words.join(" "));
+  }
+
+  function raceControlTime(utc) {
+    const text = String(utc || "");
+    const at = new Date(/z$|[+-]\d\d:?\d\d$/i.test(text) ? text : text + "Z");
+    return Number.isNaN(at.getTime()) ? "" : at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+  }
+
+  function gapText(value) {
+    if (value === "LEADER") return <span className="ax-cap">Leader</span>;
+    return String(value || "–").replace("SAME LAP", "Same lap").replace(/ LAP(S?)$/, (_, s) => " lap" + s.toLowerCase()).replace(/^—$/, "–");
+  }
+
+  function LiveTable({ D, rows }) {
     return (
-      <div className="wk-wx">
-        <div className="wk-wx__c"><span className="wk-wx__ic"><Icon name="thermometer" size={17} /></span><div><div className="wk-wx__v">{weatherValue(wx.air, "n/a")}{wx.air !== "" && wx.air != null ? "°" : ""}</div><div className="wk-wx__l">Air temp</div></div></div>
-        <div className="wk-wx__c"><span className="wk-wx__ic"><Icon name="gauge" size={17} /></span><div><div className="wk-wx__v">{weatherValue(wx.track, "n/a")}{wx.track !== "" && wx.track != null ? "°" : ""}</div><div className="wk-wx__l">Track</div></div></div>
-        <div className="wk-wx__c"><span className="wk-wx__ic"><Icon name="droplet" size={17} /></span><div><div className="wk-wx__v">{weatherValue(wx.rain, "n/a")}</div><div className="wk-wx__l">Rain</div></div></div>
-        <div className="wk-wx__c"><span className="wk-wx__ic"><Icon name="wind" size={17} /></span><div><div className="wk-wx__v">{String(weatherValue(wx.wind, "n/a")).split(" ")[0]}</div><div className="wk-wx__l">Wind km/h</div></div></div>
+      <div className="wk-recap-scroll">
+        <table className="ax-table is-dense" style={{ minWidth: 560 }}>
+          <colgroup><col style={{ width: 40 }} /><col /><col style={{ width: 82 }} /><col style={{ width: 104 }} /><col style={{ width: 100 }} /><col style={{ width: 100 }} /></colgroup>
+          <thead><tr><th>Pos</th><th>Driver</th><th>Tyre</th><th className="is-num">Last lap</th><th className="is-num">Gap</th><th className="is-num">Interval</th></tr></thead>
+          <tbody>
+            {rows.map((row) => {
+              const driver = D.byCode[row.code] || {};
+              return (
+                <tr key={row.code}>
+                  <td>{row.pos}</td>
+                  <td><Dot color={driver.color} /><span className="ax-med" style={{ marginLeft: 9 }}>{driver.name || row.code}</span></td>
+                  <td>{row.comp ? <span className="ax-row" style={{ gap: 7 }}><Tyre compound={row.comp} /><span className="ax-cap">{row.age}</span></span> : <span className="ax-cap">–</span>}</td>
+                  <td className={"is-num" + (row.state === "fastest" ? " ax-best" : row.state === "pb" ? " ax-up" : "")}>{row.last || "–"}</td>
+                  <td className="is-num">{gapText(row.gap)}</td>
+                  <td className="is-num">{Number(row.pos) === 1 ? "" : gapText(row.interval)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
     );
   }
 
-  function LiveTiming({ D, selectedRace, selectedRaceSession, rows, onGoLive, dataSource, raceWeather, sessionClock }) {
-    const sessionIsLive = selectedRaceSession?.status === "live";
-    const [selected, setSelected] = React.useState(rows[0]?.code || "");
-    const leaderRow = rows[0] || {};
-    const leader = D.byCode[leaderRow.code] || {};
-    const second = rows[1] || {};
-    const laps = Number(sessionClock?.lapCount?.laps || D.race?.laps || 0);
-    const lap = Number(sessionClock?.lapCount?.lap || D.race?.lap || 0);
-    const lapCountLabel = liveLapCountLabel(sessionClock, D.race);
-    const remaining = laps && lap ? Math.max(0, laps - lap) : null;
-    const pct = laps && lap ? Math.min(100, Math.round((lap / laps) * 100)) : (selectedRaceSession?.status === "live" ? 45 : 0);
-    const fastest = rows.find((row) => row.last) || leaderRow;
-    const battlePair = D.battlePairs?.[0] || null;
-    const battleA = battlePair ? D.byCode[battlePair.a] || {} : D.byCode[leaderRow.code] || {};
-    const battleB = battlePair ? D.byCode[battlePair.b] || {} : D.byCode[second.code] || {};
+  // The detected battle if there is one, otherwise the closest two on track.
+  function closestBattle(D, rows) {
+    const byInterval = rows.slice(1).map((row, index) => ({ a: rows[index].code, b: row.code, gap: Math.abs(parseFloat(row.interval)) }))
+      .filter((pair) => pair.gap > 0)
+      .sort((x, y) => x.gap - y.gap)[0];
+    if (byInterval) return byInterval;
+    const detected = D.battlePairs?.[0];
+    return detected ? { ...detected, gap: Math.abs(parseFloat(detected.gap)) } : null;
+  }
+
+  const TYRE_WORDS = { S: "softs", M: "mediums", H: "hards", I: "intermediates", W: "wets" };
+  function BattleCard({ D, rows }) {
+    const pair = closestBattle(D, rows);
+    if (!pair) return null;
+    const note = (code) => {
+      const row = rows.find((item) => item.code === code) || {};
+      const tyre = TYRE_WORDS[String(row.comp || "").charAt(0).toUpperCase()];
+      return [row.pos && "P" + row.pos, tyre && (row.age ? `${tyre}, ${row.age} laps` : tyre)].filter(Boolean).join(", ") || D.byCode[code]?.team;
+    };
+    const behind = 88 - Math.min(1, pair.gap / 2) * 76;
+    return (
+      <Card title="Closest battle" sub={pair.gap <= CLOSE_BATTLE_SECONDS ? "" : "Nobody within range yet"}>
+        <div className="ax-row"><Who code={pair.a} size={36} sub={note(pair.a)} /><span className="ax-end wk-battle__gap">{pair.gap.toFixed(3)}s</span></div>
+        <div className="wk-battle__line" aria-hidden="true">
+          <i style={{ left: behind + "%", background: D.byCode[pair.b]?.color || "var(--text-3)" }} />
+          <i style={{ left: "92%", background: D.byCode[pair.a]?.color || "var(--text-3)" }} />
+        </div>
+        <Who code={pair.b} size={36} sub={note(pair.b)} />
+      </Card>
+    );
+  }
+
+  function RaceControlCard({ messages, flagStatus }) {
+    const latest = (messages || []).slice(-RACE_CONTROL_ROWS).reverse();
+    return (
+      <Card title="Race control" aside={<Flag status={flagStatus.status} label={flagStatus.label} />}>
+        {latest.length ? (
+          <div className="ax-list wk-control">
+            {latest.map((message, index) => (
+              <div key={message.utc + index}>
+                <span className="ax-cap">{message.lap != null ? "L" + message.lap : ""}</span>
+                <p>{raceControlText(message.text)}</p>
+                <span className="ax-cap">{raceControlTime(message.utc)}</span>
+              </div>
+            ))}
+          </div>
+        ) : <Empty>Messages from race control appear here.</Empty>}
+      </Card>
+    );
+  }
+
+  function LiveTiming({ D, selectedRace, selectedRaceSession, rows, onGoLive, raceWeather, sessionClock, messages, note }) {
     const weather = raceWeather || D.race?.weather || {};
+    const lapCountLabel = liveLapCountLabel(sessionClock, D.race);
+    const [lap, laps] = lapCountLabel.split("/");
     const flagStatus = weekendSessionFlagFromClock(sessionClock, {
       status: weather.cond === "Rain" ? "yellow" : "green",
       label: weather.cond === "Rain" ? "Yellow flag" : "Green flag",
     });
-
     return (
-      <>
-        <div className="wk__kpis">
-          <StatTile label="Session leader" value={leaderRow.code || "n/a"} display accent
-            foot={<span style={{ color: "var(--text-tertiary)", fontSize: 12 }}>{leader.name || dataSource}</span>}
-            icon={<Icon name="flag" size={12} />} />
-          <StatTile label="Fastest loaded lap" value={fastest.last || "n/a"} display
-            foot={<span style={{ color: "var(--text-tertiary)", fontSize: 12 }}>{fastest.code || "OpenF1"} · latest timing</span>}
-            icon={<Icon name="stopwatch" size={12} />} />
-          <StatTile label="Closest interval" value={second.interval || second.gap || "n/a"}
-            foot={<GapDelta value={battlePair ? battlePair.gap.toFixed(1) + "s" : "watching"} trend={battlePair ? "gain" : "flat"} size="sm" />}
-            icon={<Icon name="timer" size={12} />} />
-          <StatTile label="Laps" value={lapCountLabel || "n/a"}
-            foot={<span style={{ color: "var(--text-tertiary)", fontSize: 12 }}>{remaining != null ? remaining + " laps to go" : dataSource}</span>}
-            icon={<Icon name="calendar" size={12} />} />
-        </div>
-
-        <div className="wk__cols">
-          <Card padding="tight" title="Live timing" subtitle="Full field · gap to leader & interval" aside={<Badge tone={selectedRaceSession?.status === "live" ? "live" : "outline"}>{selectedRaceSession?.kind || "Latest"}</Badge>}>
-            <div className="wk-lap" style={{ padding: "0 var(--space-6) var(--space-6)" }}>
-              <span className="wk-lap__n">{laps && lap ? `LAP ${lap} / ${laps}` : selectedRaceSession?.kind || "SESSION"}</span>
-              <span className="wk-lap__track"><span className="wk-lap__fill" style={{ width: pct + "%" }} /></span>
-              <span className="wk-lap__rem">{remaining != null ? remaining + " to go" : dataSource}</span>
+      <React.Fragment>
+        <section className="ax-card wk-hero">
+          <div className="wk-hero__top">
+            <div className="wk-hero__copy">
+              <Live>{selectedRaceSession?.kind || "Session"} live</Live>
+              <h2 className="ax-title wk__title" style={{ marginTop: 8 }}>{selectedRace.name || D.race?.name || "Formula 1 weekend"}</h2>
             </div>
-            <TimingRowHeader />
-            {rows.length ? rows.map((t) => {
-              const d = D.byCode[t.code] || {};
-              return (
-                <TimingRow key={t.code} position={t.pos} code={t.code} name={d.name || t.code} team={d.color || "var(--accent)"}
-                  lastLap={t.last} lapState={t.state} gap={t.gap} interval={t.interval} gapTrend={t.trend}
-                  compound={t.comp} tyreAge={t.age} pits={t.pits}
-                  selected={selected === t.code} onClick={() => setSelected(t.code)} />
-              );
-            }) : <div className="wk-story" style={{ margin: "var(--space-6)" }}><span className="wk-story__ic"><Icon name="timer" size={16} /></span><div><div className="wk-story__tag">{sessionIsLive ? "Timing" : "Not live"}</div><div className="wk-story__txt">{sessionIsLive ? "Live timing will appear when Formula 1 has a current session." : "This session is not live. Live timing will appear when a weekend session is running."}</div></div></div>}
+            {lap && <div className="wk-hero__fact"><span className="ax-cap">Lap</span><span className="wk-hero__lap">{lap}{laps && laps !== "—" && <small>of {laps}</small>}</span></div>}
+            <div className="wk-hero__fact"><span className="ax-cap">Track</span><Flag status={flagStatus.status} label={flagStatus.label} /></div>
+            <Btn kind="primary" icon="play" onClick={onGoLive}>Watch live</Btn>
+          </div>
+        </section>
+        <div className="wk__cols ax-grid is-even is-stack">
+          <Card title="Live timing" sub={rows.length ? "Full field" : ""}>
+            {rows.length ? <LiveTable D={D} rows={rows} /> : <Empty title="Timing hasn’t started yet">{note || "It appears here as soon as Formula 1 sends it."}</Empty>}
           </Card>
-
           <div className="wk__rail">
-            <Card title="Race control" aside={<FlagStatus status={flagStatus.status} label={flagStatus.label} />}>
-              <div className="wk-rc">
-                <div className="wk-rc__row"><span className="wk-rc__k"><Icon name="flag" size={15} /> Session</span><span className="wk-rc__v">{selectedRaceSession?.kind || "n/a"}</span></div>
-                <div className="wk-rc__row"><span className="wk-rc__k"><Icon name="timer" size={15} /> Starts</span><span className="wk-rc__v">{selectedRaceSession?.time || selectedRace.date || "n/a"}</span></div>
-                <div className="wk-rc__row"><span className="wk-rc__k"><Icon name="trophy" size={15} /> Leader</span><span className="wk-rc__v">{leaderRow.code || "n/a"} {leaderRow.code && <Avatar initials={leaderRow.code} number={leader.num} ring={leader.color} src={leader.remoteImage || leader.image} size="sm" />}</span></div>
-                <div className="wk-rc__row"><span className="wk-rc__k"><Icon name="stopwatch" size={15} /> Source</span><span className="wk-rc__v">{D.source || "seed"}</span></div>
-              </div>
-              <Button variant="primary" size="sm" iconLeft={<Icon name="play" size={14} />} onClick={onGoLive} style={{ width: "100%", marginTop: "var(--space-7)" }}>
-                Open broadcast view
-              </Button>
-            </Card>
-
-            <Card title="Battle watch" subtitle={battlePair ? "Detected from timing intervals" : "Waiting for close interval"} aside={<Badge tone={battlePair ? "accent" : "outline"}>{battlePair ? "LIVE" : "WATCH"}</Badge>}>
-              <div className="wk-battle">
-                <Avatar initials={battlePair?.a || leaderRow.code || "P1"} number={battleA.num} ring={battleA.color || "var(--accent)"} src={battleA.remoteImage || battleA.image} />
-                <span className="wk-battle__vs">VS</span>
-                <Avatar initials={battlePair?.b || second.code || "P2"} number={battleB.num} ring={battleB.color || "var(--text-tertiary)"} src={battleB.remoteImage || battleB.image} />
-                <div className="wk-battle__gap">
-                  <GapDelta value={battlePair ? "+" + battlePair.gap.toFixed(1) + "s" : second.interval || "n/a"} trend={battlePair ? "gain" : "flat"} />
-                  <div style={{ fontSize: 11, color: "var(--text-tertiary)", fontFamily: "var(--font-mono)" }}>{battlePair ? `${battlePair.a} · ${battlePair.b}` : "closest loaded pair"}</div>
-                </div>
-              </div>
-              <div style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.42, marginTop: "var(--space-6)", textWrap: "pretty" }}>
-                {battlePair?.body || "Apexline will highlight a pair when adjacent cars are within the configured battle window."}
-              </div>
-            </Card>
-
-            <Card title="Track conditions" subtitle={[D.race?.weatherLoc || selectedRace.loc, "OpenF1"].filter(Boolean).join(" · ")}>
-              <WeatherGrid weather={weather} />
-            </Card>
+            <BattleCard D={D} rows={rows} />
+            <RaceControlCard messages={messages} flagStatus={flagStatus} />
+            <ConditionsCard D={D} selectedRace={selectedRace} weather={weather} />
           </div>
         </div>
-      </>
+      </React.Fragment>
     );
+  }
+
+  function CircuitCard({ race }) {
+    const circuit = circuitFor(race);
+    const facts = circuit?.facts;
+    if (!facts) return null;
+    return (
+      <Card title="Circuit" sub={race.circuit}>
+        <Facts rows={[
+          ["Lap length", facts.length],
+          ["Race", facts.laps ? raceLaps(circuit, race) + " laps" : ""],
+          ["Corners", facts.corners],
+          ["Lap record", facts.lapRecord],
+          ["First grand prix", facts.firstGp],
+        ]} />
+      </Card>
+    );
+  }
+
+  function LeaderCard({ D }) {
+    const leader = D.standings?.[0];
+    if (!leader) return null;
+    const driver = D.byCode[leader.code] || {};
+    const second = D.standings[1];
+    return (
+      <section className="ax-card wk-fast">
+        <div>
+          <h2>{lastSeasonOf(D) ? `${lastSeasonOf(D)} champion` : "Leading the championship"}</h2>
+          <h3 className="wk-fast__name">{driver.name || leader.code}</h3>
+          <p className="ax-cap">{leader.pts} points{second ? `, ${leader.pts - second.pts} ahead` : ""}</p>
+        </div>
+        <Figure code={leader.code} height={216} style={{ marginTop: 20 }} />
+      </section>
+    );
+  }
+
+  function SessionPlan({ sessions }) {
+    if (!sessions.length) return null;
+    return (
+      <Card title="Session plan" sub="Your time zone">
+        <div className="ax-list">
+          {sessions.map((session) => (
+            <div key={session.kind} style={{ minHeight: 42 }}>
+              <span className="ax-cap" style={{ flex: "0 0 48px" }}>{sentenceCase(String(session.day || "").toLowerCase())}</span>
+              <span className="ax-med">{session.kind}</span>
+              <span className="ax-list__end">{session.status === "done" ? <span className="ax-cap">Done</span> : session.status === "live" ? <Live /> : session.time || <span className="ax-cap">Time to come</span>}</span>
+            </div>
+          ))}
+        </div>
+      </Card>
+    );
+  }
+
+  // Nothing on track: what comes next, and where.
+  function NotLive({ D, selectedRace, onGoLive }) {
+    const sessions = selectedRace.sessions?.length ? selectedRace.sessions : (D.sessions || []);
+    const next = sessions.find((session) => sessionCountdownState(session, selectedRace) === "upcoming");
+    const isFinished = !next && sessions.length > 0;
+    return (
+      <React.Fragment>
+        <section className="ax-card wk-hero">
+          <div className="wk-hero__top">
+            <div className="wk-hero__copy">
+              <h2 className="ax-title wk__title">{selectedRace.name || "Formula 1 weekend"}</h2>
+              <p className="wk-hero__meta">{[roundLabel(D, selectedRace), isFinished ? "This weekend is over" : "Not live yet"].filter(Boolean).join(". ")}.</p>
+              {next && <React.Fragment><p className="ax-cap" style={{ margin: "30px 0 8px" }}>{next.kind} starts in</p><Clock to={next.startsAt} /></React.Fragment>}
+              <div className="wk-hero__actions"><Btn kind="primary" icon="play" onClick={onGoLive}>{isFinished ? "Watch replay" : "Watch a past race"}</Btn></div>
+            </div>
+            <Circuit race={selectedRace} width={400} height={236} pad={12} strokeWidth={3} dot={7} />
+          </div>
+          {sessions.length > 0 && <div className="wk-hero__line"><Line progress={sessionProgress(sessions)} stops={sessions.map(sessionStop)} /></div>}
+        </section>
+        <div className="wk__thirds">
+          <LeaderCard D={D} />
+          <CircuitCard race={selectedRace} />
+          <SessionPlan sessions={sessions} />
+        </div>
+        <ConditionsCard D={D} selectedRace={selectedRace} weather={D.race?.weather} title="Latest track conditions" />
+      </React.Fragment>
+    );
+  }
+
+  function ResultTable({ D, rows }) {
+    const hasDetail = rows.some((row) => /pit|moves/.test(row.detail || ""));
+    return (
+      <table className="ax-table wk-recap-table" style={{ minWidth: 520 }}>
+        <colgroup><col style={{ width: 44 }} /><col /><col style={{ width: 106 }} /><col style={{ width: 88 }} /><col style={{ width: 88 }} /><col style={{ width: 52 }} />{hasDetail && <col className="wk-detail" style={{ width: 128 }} />}</colgroup>
+        <thead><tr><th>Pos</th><th>Driver</th><th className="is-num">Time</th><th className="is-num">Gap</th><th className="is-num">Interval</th><th className="is-num">Laps</th>{hasDetail && <th className="is-num wk-detail">Stops and moves</th>}</tr></thead>
+        <tbody>
+          {rows.map((row, index) => (
+            <tr className="wk-recap-row" key={`${row.code}-${index}`}>
+              <td>{row.pos || index + 1}</td>
+              <td><Who code={row.code} driver={{ ...(D.byCode[row.code] || {}), code: row.code, name: row.name || row.code }} /></td>
+              <td className="is-num ax-med">{gapText(row.time)}</td>
+              <td className="is-num">{gapText(row.gap)}</td>
+              <td className="is-num">{index === 0 ? "" : gapText(row.interval)}</td>
+              <td className="is-num">{gapText(row.laps)}</td>
+              {hasDetail && <td className="is-num ax-cap wk-detail">{stopsAndMoves(row.detail)}</td>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
+  }
+
+  function stopsAndMoves(detail) {
+    const parts = String(detail || "").split(" · ").filter((part) => !/stint|session data/.test(part));
+    return parts.map((part) => part.replace(/^(\d+) pit$/, (_, n) => `${n} ${n === "1" ? "stop" : "stops"}`).replace(/^1 moves$/, "1 move")).join(", ") || "–";
+  }
+
+  function FastestCard({ D, rows, sessionKind }) {
+    const timed = rows.filter((row) => /^\d+:\d/.test(row.fastestLap || ""));
+    const fastest = timed.sort((a, b) => a.fastestLap.localeCompare(b.fastestLap))[0];
+    if (!fastest) return null;
+    return (
+      <section className="ax-card wk-fast">
+        <div>
+          <h2>Fastest lap</h2>
+          <p className="wk-fast__big">{fastest.fastestLap}</p>
+          <p className="ax-med">{D.byCode[fastest.code]?.name || fastest.name}</p>
+          <p className="ax-cap">{sessionKind}</p>
+        </div>
+        <Figure code={fastest.code} height={190} style={{ marginTop: 14 }} />
+      </section>
+    );
+  }
+
+  function ChampionshipCard({ D, rows }) {
+    if (!D.standings?.length) return null;
+    return (
+      <Card title="Championship now">
+        <div className="ax-list">
+          {D.standings.slice(0, rows).map((row, index) => (
+            <div key={row.code}><span className="ax-list__n">{row.pos || index + 1}</span><Who code={row.code} /><span className="ax-list__end">{row.pts}</span></div>
+          ))}
+        </div>
+      </Card>
+    );
+  }
+
+  function degreesText(value) {
+    return value == null || value === "" ? "not known" : String(value).replace(/\s*°?\s*C?$/i, "") + "°";
   }
 
   function storylines(D, selectedRace, rows) {
@@ -568,19 +648,19 @@
       const key = raceMatchText(source);
       if (!story.title || seenNewsSources.has(key)) continue;
       seenNewsSources.add(key);
-      stories.push({ icon: "news", tag: source, text: story.title });
+      stories.push({ tag: source, text: story.title });
       if (stories.length >= 2) break;
     }
-    if (D.race?.weather?.cond) {
-      stories.push({ icon: "droplet", tag: "Weather", text: `Latest OpenF1 conditions: ${D.race.weather.cond}. Air ${weatherValue(D.race.weather.air, "n/a")}, track ${weatherValue(D.race.weather.track, "n/a")}.` });
+    if (D.race?.weather?.cond && selectedRace.name === D.race.name) {
+      stories.push({ tag: "Weather", text: `${D.race.weather.cond}. Air ${degreesText(D.race.weather.air)}, track ${degreesText(D.race.weather.track)}.` });
     }
     if (!stories.length) {
-      stories.push({ icon: "timer", tag: "Data", text: "Live weekend data is loading from OpenF1." });
+      stories.push({ tag: "Data", text: "Stories and conditions appear here as the weekend goes on." });
     }
     return stories.slice(0, 4);
   }
 
-  function Recap({ D, selectedRace, selectedRaceSession, rows, onGoLive, dataSource, requestedSessionKind }) {
+  function Recap({ D, selectedRace, selectedRaceSession, rows, onGoLive, requestedSessionKind }) {
     const analyticsSeason = D.seasonSummary?.season || new Date().getFullYear();
     const [analyticsLibrary, setAnalyticsLibrary] = React.useState(null);
     const [libraryLoading, setLibraryLoading] = React.useState(false);
@@ -600,11 +680,8 @@
       window.PW = window.PW || {};
       leaderboardCacheRef.current = window.PW.weekendLeaderboardCache || (window.PW.weekendLeaderboardCache = new Map());
     }
+    const [retryCount, setRetryCount] = React.useState(0);
     const [analyticsState, setAnalyticsState] = React.useState({ key: "", loading: false, data: null, error: "" });
-    const heroSession = selectedRecapSession || selectedRaceSession;
-    const heroCountdownState = sessionCountdownState(heroSession, recapRace);
-    const heroCountdownLabel = heroCountdownState === "done" && heroSession?.kind ? heroSession.kind + " completed" : heroSession?.kind ? heroSession.kind + " starts in" : "Next session";
-    const countdownTarget = heroSession?.startsAt || recapRace.startsAt || selectedRace.startsAt || D.race?.startsAt || "";
     const cachedAnalytics = leaderboardCacheRef.current.get(analyticsKey) || null;
     const selectedAnalytics = (analyticsState.key === analyticsKey ? analyticsState.data : null) || cachedAnalytics;
     const selectedSessionStarted = sessionHasStarted(selectedRecapSession);
@@ -615,10 +692,10 @@
       (analyticsState.key === analyticsKey && analyticsState.loading) ||
       (analyticsRequestReady && analyticsState.key !== analyticsKey && !cachedAnalytics)
     );
-    const resultRows = sessionResultRows(D, selectedAnalytics, rows, selectedRecapSession, { loading: leaderboardLoading });
-    const emptyLeaderboardMessage = analyticsState.error || (/race/.test(raceMatchText(selectedSessionKind || selectedRecapSession?.kind || "")) ? "Waiting for official race results." : "Waiting for selected session results.");
-    const metrics = recapMetrics(selectedAnalytics, resultRows, selectedRecapSession, dataSource);
-    const loadingLabel = resolveLoading ? "Resolving weekend sessions" : "Loading session result";
+    const fallbackRows = analyticsState.error ? [] : rows;
+    const resultRows = sessionResultRows(D, selectedAnalytics, fallbackRows, selectedRecapSession, { loading: leaderboardLoading });
+    const emptyLeaderboardMessage = analyticsState.error || (/race/.test(raceMatchText(selectedSessionKind || selectedRecapSession?.kind || "")) ? "The official race result isn’t out yet." : "The result for this session isn’t out yet.");
+    const loadingLabel = resolveLoading ? "Finding this weekend’s sessions" : "Loading the result";
     const shouldDeferLibrary = !selectedRace.meetingKey && directRound && !selectedAnalytics?.drivers?.length && !analyticsState.error;
 
     React.useEffect(() => {
@@ -649,7 +726,7 @@
           key: analyticsKey,
           loading: resolveLoading,
           data: null,
-          error: selectedSessionStarted && resolveLoading ? "Loading race weekend sessions..." : "",
+          error: selectedSessionStarted && resolveLoading ? "Finding this weekend’s sessions." : "",
         });
         return;
       }
@@ -675,137 +752,79 @@
         leaderboardCacheRef.current.set(analyticsKey, data);
         if (active) setAnalyticsState({ key: analyticsKey, loading: false, data, error: "" });
       }).catch(() => {
-        if (active) setAnalyticsState({ key: analyticsKey, loading: false, data: null, error: "Session result feed unavailable" });
+        if (active) setAnalyticsState({ key: analyticsKey, loading: false, data: null, error: "The result for this session didn’t load." });
       });
       return () => { active = false; };
-    }, [selectedSessionStarted, analyticsSessionKey, selectedSessionKind, analyticsSeason, resolveLoading, directRound, recapRace.name, recapRace.startsAt, selectedRace.rnd, selectedRecapSession?.startsAt, analyticsKey]);
+    }, [selectedSessionStarted, analyticsSessionKey, selectedSessionKind, analyticsSeason, resolveLoading, directRound, recapRace.name, recapRace.startsAt, selectedRace.rnd, selectedRecapSession?.startsAt, analyticsKey, retryCount]);
+
+    const startedSessions = sessions.filter((session) => sessionHasStarted(session));
+    const isRaceResult = /^(race|sprint)$/.test(raceMatchText(selectedSessionKind)) && !leaderboardLoading && Boolean(selectedAnalytics);
+    const isWeekendOver = sessions.length > 0 && sessions.every((session) => session.status === "done");
+    const upcoming = sessions.find((session) => sessionCountdownState(session, recapRace) === "upcoming");
+    const weather = selectedAnalytics?.weather;
+    const source = selectedAnalytics?.source || (resultRows.length ? "Live timing" : "");
+
+    function retryResult() {
+      leaderboardCacheRef.current.delete(analyticsKey);
+      setRetryCount((count) => count + 1);
+    }
 
     return (
-      <>
-        <section className="wk-hero">
-          <div className="wk-hero__eyebrow">
-            <span>Race weekend</span>
-            <span className="wk-hero__round">Round {selectedRace.rnd || D.race?.round || D.seasonSummary?.round || "n/a"}{D.seasonSummary?.totalRounds ? ` of ${D.seasonSummary.totalRounds}` : ""}</span>
-            <Badge tone={heroCountdownState === "live" ? "live" : "outline"}>{heroCountdownState === "live" ? "Session live" : heroCountdownState === "done" ? "Weekend complete" : "Between sessions"}</Badge>
+      <React.Fragment>
+        <section className="ax-card wk-hero">
+          <div className="wk-hero__top">
+            <div className="wk-hero__copy">
+              <h2 className="ax-title wk__title">{recapRace.name || D.race?.name || "Formula 1 weekend"}</h2>
+              <p className="wk-hero__meta">{[roundLabel(D, selectedRace), recapRace.loc || D.race?.loc].filter(Boolean).join(", ")}{isWeekendOver ? ". Weekend finished." : ""}</p>
+            </div>
+            {upcoming && <div className="wk-hero__fact"><span className="ax-cap">{upcoming.kind} starts in</span><Clock small to={upcoming.startsAt} /></div>}
+            <Btn kind="primary" icon="play" onClick={onGoLive}>Watch replay</Btn>
           </div>
-          <h1 className="wk-hero__name">{recapRace.name || D.race?.name || "Formula 1 weekend"}</h1>
-          <div className="wk-hero__circuit"><Icon name="pin" size={15} /> {[recapRace.circuit || D.race?.circuit, recapRace.loc || D.race?.loc].filter(Boolean).join(" · ") || dataSource}</div>
-          <div className="wk-hero__cd">
-            <div>
-              <div className="wk-hero__cdl">{heroCountdownLabel}</div>
-              {heroCountdownState === "done" ? <Badge tone="neutral">Completed</Badge>
-                : heroCountdownState === "live" && countdownTarget ? <Countdown to={countdownTarget} size="md" />
-                : heroCountdownState === "upcoming" && countdownTarget ? <Countdown to={countdownTarget} size="md" />
-                : <Badge tone="outline">{dataSource}</Badge>}
-            </div>
-            <div style={{ marginLeft: "auto" }}>
-              <Button variant="primary" size="md" iconLeft={<Icon name="play" size={15} />} onClick={onGoLive}>{heroCountdownState === "done" ? "Watch replay" : "Watch live"}</Button>
-            </div>
+          <div className="wk-hero__line">
+            {sessions.length ? <Line progress={sessionProgress(sessions)} stops={sessions.map(sessionStop)} /> : <p className="ax-cap">Session times appear here once they’re published.</p>}
           </div>
         </section>
 
-        <div className="wk-steps">
-          {sessions.length ? sessions.map((s) => {
-            const next = s.status === "live" || s.kind === selectedRaceSession?.kind;
-            return (
-              <button type="button" className="wk-step" key={s.kind} data-done={s.status === "done"} data-next={next} data-selected={s.kind === selectedSessionKind} onClick={() => setSelectedSessionKind(s.kind)}>
-                <div className="wk-step__top">
-                  <span className="wk-step__k">{s.kind}</span>
-                  {s.kind === selectedSessionKind ? <Badge tone="accent">Selected</Badge> : s.status === "done" ? <span className="wk-step__check"><Icon name="check" size={13} /></span> : <Badge tone={s.status === "live" ? "live" : "outline"}>{s.status === "live" ? "Live" : next ? "Next" : "Later"}</Badge>}
-                </div>
-                <div className="wk-step__day">{[s.day, s.time].filter(Boolean).join(" · ") || "Time pending"}</div>
-                <div className="wk-step__mid">
-                  <Icon name={s.status === "done" ? "check" : "calendar"} size={15} />
-                  <span className="wk-step__time">{s.time || "n/a"}</span>
-                </div>
-                <div className="wk-step__note">{s.status === "done" ? "Completed" : s.status === "live" ? "Session running" : "Upcoming"}</div>
-              </button>
-            );
-          }) : <div className="wk-step" data-next="true"><div className="wk-step__top"><span className="wk-step__k">Calendar</span><Badge tone="outline">WAIT</Badge></div><div className="wk-step__day">{dataSource}</div><div className="wk-step__note">Session times unavailable.</div></div>}
-        </div>
+        {isRaceResult && resultRows.length >= 3 && (
+          <Podium rows={resultRows.slice(0, 3).map((row) => ({ code: row.code, name: row.name, value: gapText(row.time), note: D.byCode[row.code]?.team || "" }))} />
+        )}
 
-        <div className="wk__cols">
-          <Card padding="tight" title="Session leaderboard" subtitle={[selectedSessionKind || selectedRecapSession?.kind || "Session", selectedAnalytics?.source || (D.timing?.length ? "Live timing fallback" : "Standings fallback")].filter(Boolean).join(" · ")}
-            aside={<Badge tone={analyticsState.loading ? "outline" : selectedAnalytics?.drivers?.length ? "accent" : "outline"}>{analyticsState.loading ? "Loading" : sentenceCase(selectedRecapSession?.status || "recap")}</Badge>}>
+        <div className="wk__cols ax-grid is-even is-stack">
+          <Card title={selectedSessionKind || "Session"} sub={source}
+            aside={startedSessions.length > 1 && <span className="wk-sessions"><Seg label="Session" value={selectedSessionKind} onChange={setSelectedSessionKind} options={startedSessions.map((session) => ({ value: session.kind, label: shortSession(session.kind) }))} /></span>}>
             {leaderboardLoading ? (
               <div className="wk-recap-loading" role="progressbar" aria-label={loadingLabel}>
-                <div className="wk-recap-loading__box">
-                  <div className="wk-recap-loading__top"><span>{loadingLabel}</span><span>{selectedSessionKind || selectedRecapSession?.kind || "Session"}</span></div>
-                  <div className="wk-recap-loading__track" aria-hidden="true"><span className="wk-recap-loading__fill" /></div>
-                </div>
+                {Array.from({ length: 12 }, (_, index) => <Skeleton key={index} height={44} />)}
               </div>
             ) : resultRows.length ? (
               <div className="wk-recap-scroll">
-                <div className="wk-recap-table">
-                  <div className="wk-recap-head">
-                    <span>Pos</span><span>Driver</span><span>Time</span><span>Gap</span><span>Interval</span><span>Laps</span><span>Data</span>
-                  </div>
-                  {resultRows.map((g, index) => (
-                    <div className="wk-recap-row" key={`${g.code}-${index}`} data-leader={index === 0 && !g.placeholder}>
-                      <span className="wk-recap-pos">{g.pos || index + 1}</span>
-                      <DriverTag code={g.code} name={g.name || g.code} number={g.number} team={g.color || "var(--accent)"} compact />
-                      <span className="wk-recap-mono">{g.time}</span>
-                      <span className="wk-recap-mono">{g.gap}</span>
-                      <span className="wk-recap-mono">{g.interval}</span>
-                      <span className="wk-recap-mono">{g.laps}</span>
-                      <span className="wk-recap-meta">{g.detail}</span>
-                    </div>
-                  ))}
-                </div>
+                <ResultTable D={D} rows={resultRows} />
               </div>
-            ) : (
-              <div className="wk-story" style={{ margin: "var(--space-6)" }}><span className="wk-story__ic"><Icon name="trophy" size={16} /></span><div><div className="wk-story__tag">Results</div><div className="wk-story__txt">{emptyLeaderboardMessage}</div></div></div>
-            )}
-            <div className="wk-recap-detail">
-              {metrics.map((metric) => (
-                <div className="wk-recap-stat" key={metric.k}>
-                  <div className="wk-recap-stat__k">{metric.k}</div>
-                  <div className="wk-recap-stat__v">{metric.v}</div>
-                  <div className="wk-recap-stat__n">{metric.n}</div>
-                </div>
-              ))}
-            </div>
+            ) : <Empty center title={emptyLeaderboardMessage} actions={analyticsState.error ? <Btn small icon="refresh" onClick={retryResult}>Try again</Btn> : null}>{analyticsState.error ? "Check your connection and try again." : "It appears here as soon as it’s published."}</Empty>}
           </Card>
 
           <div className="wk__rail">
-            <Card title="Weekend recap" subtitle="Live sources" padding="tight">
-              <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-5)", padding: "var(--space-6)" }}>
-                {storylines(D, selectedRace, rows).map((s, i) => (
-                  <div className="wk-story" key={i}>
-                    <span className="wk-story__ic"><Icon name={s.icon} size={16} /></span>
-                    <div style={{ minWidth: 0 }}>
-                      <div className="wk-story__tag">{s.tag}</div>
-                      <div className="wk-story__txt">{s.text}</div>
-                    </div>
-                  </div>
-                ))}
+            <Card title="So far this weekend">
+              <div className="wk-stories">
+                {storylines(D, selectedRace, rows).map((story, index) => <div key={index}><span className="ax-cap">{story.tag}</span><p>{story.text}</p></div>)}
               </div>
             </Card>
-
-            <Card title="Session plan" subtitle="Weekend schedule" padding="tight">
-              <div className="wk-sr">
-                {sessions.length ? sessions.map((s) => (
-                  <div className="wk-sr__row" key={s.kind}>
-                    <span className="wk-sr__k">{s.kind}</span>
-                    <Icon name={s.status === "done" ? "check" : s.status === "live" ? "radio" : "calendar"} size={14} />
-                    <span className="wk-sr__time">{s.time || "n/a"}</span>
-                    <span className="wk-sr__note">{s.day || s.status}</span>
-                  </div>
-                )) : <div className="wk-sr__row"><span className="wk-sr__k">Feed</span><Icon name="timer" size={14} /><span className="wk-sr__time">n/a</span><span className="wk-sr__note">{dataSource}</span></div>}
-              </div>
-            </Card>
-
-            <Card title="Sunday outlook" subtitle={[D.race?.weatherLoc || selectedRace.loc || D.race?.loc, "OpenF1"].filter(Boolean).join(" · ")}>
-              <WeatherGrid weather={D.race?.weather} />
-            </Card>
+            <FastestCard D={D} rows={resultRows} sessionKind={selectedSessionKind} />
+            <ConditionsCard D={D} selectedRace={selectedRace} weather={weatherHasValues(weather) ? weather : D.race?.weather} title={weatherHasValues(weather) ? "Track conditions" : "Latest conditions"} place={weatherHasValues(weather) ? selectedRace.loc : D.race?.weatherLoc || D.race?.loc} />
+            {!isWeekendOver && <SessionPlan sessions={sessions} />}
+            <ChampionshipCard D={D} rows={resultRows.length < 15 ? 5 : isWeekendOver ? 10 : 8} />
           </div>
         </div>
-      </>
+      </React.Fragment>
     );
   }
 
+  function shortSession(kind) {
+    return String(kind || "").replace(/^Practice (\d)$/, "P$1").replace("Sprint Qualifying", "Sprint quali").replace(/^Sprint Shootout$/, "Shootout");
+  }
+
   function Weekend({ onGoLive }) {
-    const { data: D, dataSource } = window.PW.usePitWall();
+    const { data: D } = window.PW.usePitWall();
     const query = new URLSearchParams(window.location.search || "");
     const requestedRound = query.get("weekendRound") || "";
     const requestedSessionKind = query.get("weekendSession") || "";
@@ -819,7 +838,6 @@
     const liveTimingSignatureRef = React.useRef({ data: null, signature: "" });
     const liveRows = liveSessionTimingRows(D, hasLiveTiming, liveTimingData);
     const recapRows = timingRows(D);
-    const liveDataSource = liveTimingData?.sourceLabel || liveTimingData?.message || dataSource;
     const liveWeather = liveTimingData?.weather && Object.values(liveTimingData.weather).some((value) => value !== "" && value !== null && value !== undefined)
       ? liveTimingData.weather
       : null;
@@ -867,27 +885,19 @@
       };
     }, [hasLiveTiming, selectedRaceSession?.kind]);
 
+    const weekendSessions = selectedRace.sessions?.length ? selectedRace.sessions : (D.sessions || []);
+    const hasRecap = requestedMode === "recap" || weekendSessions.some((session) => sessionHasStarted(session));
     return (
-      <div className="wk">
-        <div className="wk__head">
-          <div>
-            <h2 className="wk__title">{selectedRace.name || D.race?.name || "Formula 1 weekend"}</h2>
-            <div className="wk__sub">
-              <Icon name="pin" size={13} /> {selectedRace.loc || D.race?.loc || dataSource} · Round {selectedRace.rnd || D.race?.round || D.seasonSummary?.round || "n/a"}
-              {mode === "live"
-                ? <><span>·</span><Badge tone={hasLiveTiming ? "live" : "outline"}>{hasLiveTiming ? "SESSION LIVE" : "Not live"}</Badge></>
-                : <><span>·</span><Badge tone="outline">Between sessions</Badge></>}
-            </div>
-          </div>
-          <div className="wk__toggle">
-            <SegmentedControl accent value={mode} onChange={setMode}
-              options={[{ value: "live", label: "Session live" }, { value: "recap", label: "Weekend recap" }]} />
-          </div>
-        </div>
-
-        {mode === "live"
-          ? <LiveTiming D={D} selectedRace={selectedRace} selectedRaceSession={selectedRaceSession} rows={liveRows} onGoLive={onGoLive} dataSource={liveDataSource} raceWeather={liveWeather} sessionClock={liveTimingData?.sessionClock} />
-          : <Recap D={D} selectedRace={selectedRace} selectedRaceSession={selectedRaceSession} rows={recapRows} onGoLive={onGoLive} dataSource={dataSource} requestedSessionKind={requestedSessionKind} />}
+      <div className="ax wk">
+        <TopControls>
+          <Seg label="Weekend view" value={hasRecap ? mode : "live"} onChange={setMode}
+            options={[{ value: "live", label: "Session live" }, { value: "recap", label: "Weekend recap", disabled: !hasRecap }]} />
+        </TopControls>
+        {hasRecap && mode === "recap"
+          ? <Recap D={D} selectedRace={selectedRace} selectedRaceSession={selectedRaceSession} rows={recapRows} onGoLive={onGoLive} requestedSessionKind={requestedSessionKind} />
+          : hasLiveTiming
+            ? <LiveTiming D={D} selectedRace={selectedRace} selectedRaceSession={selectedRaceSession} rows={liveRows} onGoLive={onGoLive} raceWeather={liveWeather} sessionClock={liveTimingData?.sessionClock} messages={liveTimingData?.raceControlMessages} note={liveTimingData?.message} />
+            : <NotLive D={D} selectedRace={selectedRace} onGoLive={onGoLive} />}
       </div>
     );
   }

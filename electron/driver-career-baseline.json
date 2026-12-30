@@ -1,9 +1,9 @@
 {
-  "throughSeason": 2025,
-  "generatedAt": "2026-10-04",
+  "throughSeason": 2026,
+  "generatedAt": "2026-12-30",
   "drivers": {
     "ALB": {
-      "gp": 129,
+      "gp": 152,
       "careerWins": 0,
       "podiums": 2,
       "poles": 0,
@@ -12,7 +12,7 @@
       "bestGridPos": 4
     },
     "ALO": {
-      "gp": 428,
+      "gp": 451,
       "careerWins": 32,
       "podiums": 106,
       "poles": 22,
@@ -21,25 +21,25 @@
       "bestGridPos": 1
     },
     "ANT": {
-      "gp": 24,
-      "careerWins": 0,
-      "podiums": 3,
-      "poles": 0,
-      "fl": 3,
-      "bestFinishPos": 2,
-      "bestGridPos": 2
+      "gp": 47,
+      "careerWins": 10,
+      "podiums": 21,
+      "poles": 7,
+      "fl": 12,
+      "bestFinishPos": 1,
+      "bestGridPos": 1
     },
     "BEA": {
-      "gp": 27,
+      "gp": 50,
       "careerWins": 0,
       "podiums": 0,
       "poles": 0,
       "fl": 0,
       "bestFinishPos": 4,
-      "bestGridPos": 8
+      "bestGridPos": 6
     },
     "BOR": {
-      "gp": 24,
+      "gp": 47,
       "careerWins": 0,
       "podiums": 0,
       "poles": 0,
@@ -48,7 +48,7 @@
       "bestGridPos": 7
     },
     "BOT": {
-      "gp": 247,
+      "gp": 270,
       "careerWins": 10,
       "podiums": 67,
       "poles": 20,
@@ -56,44 +56,62 @@
       "bestFinishPos": 1,
       "bestGridPos": 1
     },
-    "COL": {
-      "gp": 27,
+    "CAM": {
+      "gp": 4,
       "careerWins": 0,
       "podiums": 0,
       "poles": 0,
       "fl": 0,
-      "bestFinishPos": 8,
-      "bestGridPos": 8
+      "bestFinishPos": 15,
+      "bestGridPos": 11
     },
-    "GAS": {
-      "gp": 178,
-      "careerWins": 1,
-      "podiums": 5,
-      "poles": 0,
-      "fl": 3,
-      "bestFinishPos": 1,
-      "bestGridPos": 2
-    },
-    "HAD": {
-      "gp": 24,
+    "COL": {
+      "gp": 50,
       "careerWins": 0,
-      "podiums": 1,
+      "podiums": 0,
       "poles": 0,
       "fl": 0,
-      "bestFinishPos": 3,
-      "bestGridPos": 4
+      "bestFinishPos": 6,
+      "bestGridPos": 7
     },
-    "HAM": {
-      "gp": 380,
-      "careerWins": 105,
-      "podiums": 202,
-      "poles": 104,
-      "fl": 68,
+    "GAS": {
+      "gp": 201,
+      "careerWins": 1,
+      "podiums": 5,
+      "poles": 1,
+      "fl": 3,
       "bestFinishPos": 1,
       "bestGridPos": 1
     },
+    "HAD": {
+      "gp": 44,
+      "careerWins": 0,
+      "podiums": 4,
+      "poles": 1,
+      "fl": 0,
+      "bestFinishPos": 3,
+      "bestGridPos": 1
+    },
+    "HAM": {
+      "gp": 403,
+      "careerWins": 106,
+      "podiums": 209,
+      "poles": 105,
+      "fl": 70,
+      "bestFinishPos": 1,
+      "bestGridPos": 1
+    },
+    "HIR": {
+      "gp": 1,
+      "careerWins": 0,
+      "podiums": 0,
+      "poles": 0,
+      "fl": 0,
+      "bestFinishPos": 10,
+      "bestGridPos": 18
+    },
     "HUL": {
-      "gp": 254,
+      "gp": 277,
       "careerWins": 0,
       "podiums": 1,
       "poles": 1,
@@ -102,34 +120,43 @@
       "bestGridPos": 1
     },
     "LAW": {
-      "gp": 35,
+      "gp": 58,
       "careerWins": 0,
       "podiums": 0,
       "poles": 0,
-      "fl": 0,
+      "fl": 1,
       "bestFinishPos": 5,
       "bestGridPos": 3
     },
     "LEC": {
-      "gp": 173,
-      "careerWins": 8,
-      "podiums": 50,
+      "gp": 196,
+      "careerWins": 9,
+      "podiums": 56,
       "poles": 27,
-      "fl": 11,
+      "fl": 15,
       "bestFinishPos": 1,
       "bestGridPos": 1
     },
+    "LIN": {
+      "gp": 23,
+      "careerWins": 0,
+      "podiums": 0,
+      "poles": 0,
+      "fl": 0,
+      "bestFinishPos": 6,
+      "bestGridPos": 5
+    },
     "NOR": {
-      "gp": 152,
-      "careerWins": 11,
-      "podiums": 44,
-      "poles": 16,
-      "fl": 18,
+      "gp": 175,
+      "careerWins": 14,
+      "podiums": 51,
+      "poles": 20,
+      "fl": 20,
       "bestFinishPos": 1,
       "bestGridPos": 1
     },
     "OCO": {
-      "gp": 180,
+      "gp": 198,
       "careerWins": 1,
       "podiums": 4,
       "poles": 0,
@@ -137,17 +164,8 @@
       "bestFinishPos": 1,
       "bestGridPos": 3
     },
-    "PIA": {
-      "gp": 70,
-      "careerWins": 9,
-      "podiums": 26,
-      "poles": 6,
-      "fl": 9,
-      "bestFinishPos": 1,
-      "bestGridPos": 1
-    },
     "PER": {
-      "gp": 283,
+      "gp": 306,
       "careerWins": 6,
       "podiums": 39,
       "poles": 3,
@@ -155,17 +173,26 @@
       "bestFinishPos": 1,
       "bestGridPos": 1
     },
+    "PIA": {
+      "gp": 93,
+      "careerWins": 9,
+      "podiums": 31,
+      "poles": 6,
+      "fl": 9,
+      "bestFinishPos": 1,
+      "bestGridPos": 1
+    },
     "RUS": {
-      "gp": 152,
-      "careerWins": 5,
-      "podiums": 24,
-      "poles": 8,
-      "fl": 11,
+      "gp": 175,
+      "careerWins": 8,
+      "podiums": 33,
+      "poles": 14,
+      "fl": 13,
       "bestFinishPos": 1,
       "bestGridPos": 1
     },
     "SAI": {
-      "gp": 232,
+      "gp": 255,
       "careerWins": 4,
       "podiums": 29,
       "poles": 6,
@@ -174,7 +201,7 @@
       "bestGridPos": 1
     },
     "STR": {
-      "gp": 191,
+      "gp": 214,
       "careerWins": 0,
       "podiums": 3,
       "poles": 1,
@@ -183,7 +210,7 @@
       "bestGridPos": 1
     },
     "TSU": {
-      "gp": 114,
+      "gp": 117,
       "careerWins": 0,
       "podiums": 0,
       "poles": 0,
@@ -192,11 +219,11 @@
       "bestGridPos": 3
     },
     "VER": {
-      "gp": 233,
-      "careerWins": 71,
-      "podiums": 127,
-      "poles": 48,
-      "fl": 36,
+      "gp": 256,
+      "careerWins": 76,
+      "podiums": 141,
+      "poles": 51,
+      "fl": 39,
       "bestFinishPos": 1,
       "bestGridPos": 1
     }

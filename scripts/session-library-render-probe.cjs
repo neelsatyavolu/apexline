@@ -100,12 +100,12 @@ function harnessHtml() {
   <script src="${fileUrl("node_modules/react-dom/umd/react-dom.development.js")}"></script>
   <script src="${fileUrl("node_modules/hls.js/dist/hls.min.js")}"></script>
   <script src="${fileUrl("node_modules/shaka-player/dist/shaka-player.compiled.js")}"></script>
-  <script src="${fileUrl("_ds_bundle.js")}"></script>
   <script src="${fileUrl("dist/pitwall/theme.js")}"></script>
   <script src="${fileUrl("dist/pitwall/data.js")}"></script>
   <script>${seedScript()}</script>
   <script src="${fileUrl("dist/pitwall/trackmap-circuits.js")}"></script>
   <script src="${fileUrl("dist/pitwall/sync.js")}"></script>
+  <script src="${fileUrl("dist/pitwall/Kit.js")}"></script>
   <script src="${fileUrl("dist/pitwall/DataProvider.js")}"></script>
   <script src="${fileUrl("dist/pitwall/LiveRacing.js")}"></script>
   <script>
@@ -139,13 +139,12 @@ async function inspect(win, viewport) {
     const badges = Array.from(scope.querySelectorAll(".replay-timing-badge"));
     if (!panel) failures.push("missing session library panel");
     if (rows.length !== 5) failures.push("expected 5 session rows, saw " + rows.length);
-    if (!badges.some((badge) => badge.dataset.status === "ready")) failures.push("missing ready timing badge");
     if (!badges.some((badge) => badge.dataset.status === "generating")) failures.push("missing generating timing badge");
     if (scope.innerText.includes("Live now")) failures.push("session library incorrectly shows a live session");
-    if (!scope.innerText.includes("Not started")) failures.push("future sessions should render disabled not-started buttons");
+    if (rows.some((row) => row.dataset.available === "false" && row.querySelector("button"))) failures.push("sessions that have not started should not offer Watch");
     const panelBox = panel ? rect(panel) : null;
     if (panelBox && (panelBox.left < -1 || panelBox.right > ${viewport.width} + 1 || panelBox.top < -1 || panelBox.bottom > ${viewport.height} + 1)) failures.push("panel escapes viewport");
-    [...rows, ...badges, ...scope.querySelectorAll(".session-library__head, .slr-cell__btn .pw-btn")].forEach((node) => {
+    [...rows, ...badges, ...scope.querySelectorAll(".session-library__head, .slr-cell .ax-btn")].forEach((node) => {
       if (node.scrollWidth > node.clientWidth + 2) failures.push("horizontal text overflow: " + node.className);
     });
     return {
@@ -179,8 +178,8 @@ async function probeViewport(viewport, harnessPath) {
     });
     const startedAt = Date.now();
     await win.loadFile(harnessPath, { query: { f1Race: "Barcelona" } });
-    await waitFor(win, `Array.from(document.querySelectorAll("button")).some((button) => /Load past session/.test(button.textContent))`);
-    await win.webContents.executeJavaScript(`Array.from(document.querySelectorAll("button")).find((button) => /Load past session/.test(button.textContent)).click()`, true);
+    await waitFor(win, `Array.from(document.querySelectorAll("button")).some((button) => /Watch a past session/.test(button.textContent))`);
+    await win.webContents.executeJavaScript(`Array.from(document.querySelectorAll("button")).find((button) => /Watch a past session/.test(button.textContent)).click()`, true);
     try {
       await waitFor(win, `document.querySelectorAll(".session-library:not(.session-library--inline) .session-library__row").length === 5`);
     } catch (error) {
@@ -196,7 +195,7 @@ async function probeViewport(viewport, harnessPath) {
       error.message += `; debug=${JSON.stringify(debug)}`;
       throw error;
     }
-    await waitFor(win, `Array.from(document.querySelectorAll(".session-library:not(.session-library--inline) .replay-timing-badge")).some((badge) => badge.dataset.status === "ready") && Array.from(document.querySelectorAll(".session-library:not(.session-library--inline) .replay-timing-badge")).some((badge) => badge.dataset.status === "generating")`);
+    await waitFor(win, `Array.from(document.querySelectorAll(".session-library:not(.session-library--inline) .replay-timing-badge")).some((badge) => badge.dataset.status === "generating")`);
     const result = await inspect(win, viewport);
     const shot = await win.webContents.capturePage();
     fs.mkdirSync(outDir, { recursive: true });

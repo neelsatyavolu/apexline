@@ -1,48 +1,45 @@
 /* ==========================================================================
    Apexline — Typography tokens  (canonical)
-   Display: Saira SemiCondensed · UI/body: Saira · Data: JetBrains Mono
+   One family, Archivo, at 400, 500 and 600. Numbers are tabular everywhere, so
+   timing columns line up without a second (monospaced) face.
    ========================================================================== */
 
 :root {
-  /* ---- Families ---- */
-  --font-display: 'Saira SemiCondensed', 'Saira', system-ui, sans-serif;
-  --font-sans:    'Saira', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono:    'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
-  --font-data:    var(--font-mono);   /* alias: timing/telemetry numerals */
+  --font-sans:    'Archivo', system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-sans);
+  --font-mono:    var(--font-sans);
+  --font-data:    var(--font-sans);
 
   /* ---- Size scale (px) ---- */
-  --text-3xs: 10px;
-  --text-2xs: 11px;
-  --text-xs:  12px;
+  --text-3xs: 11px;
+  --text-2xs: 12px;
+  --text-xs:  12.5px;
   --text-sm:  13px;
   --text-md:  14px;   /* base UI text */
-  --text-lg:  16px;
+  --text-lg:  16px;   /* card titles */
   --text-xl:  18px;
-  --text-2xl: 22px;
+  --text-2xl: 22px;   /* screen title, stat values */
   --text-3xl: 28px;
-  --text-4xl: 36px;
-  --text-5xl: 48px;
-  --text-6xl: 64px;
-  --text-7xl: 84px;   /* hero countdown numerals */
+  --text-4xl: 36px;   /* page headline */
+  --text-5xl: 46px;
+  --text-6xl: 52px;   /* countdown */
+  --text-7xl: 52px;
 
-  /* ---- Weights ---- */
-  --fw-regular:  400;  /* @kind other */
-  --fw-medium:   500;  /* @kind other */
-  --fw-semibold: 600;  /* @kind other */
-  --fw-bold:     600;  /* @kind other */
-  --fw-black:    600;  /* @kind other */
+  --fw-regular:  400;
+  --fw-medium:   500;
+  --fw-semibold: 600;
+  --fw-bold:     600;
+  --fw-black:    600;
 
-  /* ---- Line heights ---- */
-  --lh-none:    1;     /* @kind other */
-  --lh-tight:   1.1;   /* @kind other */
-  --lh-snug:    1.25;  /* @kind other */
-  --lh-normal:  1.5;   /* @kind other */
-  --lh-relaxed: 1.65;  /* @kind other */
+  --lh-none:    1;
+  --lh-tight:   1.1;
+  --lh-snug:    1.25;
+  --lh-normal:  1.45;
+  --lh-relaxed: 1.62;
 
-  /* ---- Letter spacing ---- */
-  --tracking-tighter: -0.02em; /* @kind other */
-  --tracking-tight:   -0.01em; /* @kind other */
-  --tracking-normal:  0em;     /* @kind other */
-  --tracking-wide:    0.02em;  /* @kind other */
-  --tracking-caps:    0.02em;  /* @kind other */
+  --tracking-tighter: -0.03em;
+  --tracking-tight:   -0.015em;
+  --tracking-normal:  0em;
+  --tracking-wide:    0em;
+  --tracking-caps:    0em;
 }

@@ -592,9 +592,7 @@ for (const entry of ["electron", "ui_kits", "tokens", "assets"]) {
 }
 fs.mkdirSync(path.join(appDir, "dist"), { recursive: true });
 copyEntry(path.join(root, "dist/pitwall"), path.join(appDir, "dist/pitwall"));
-for (const entry of ["styles.css", "_ds_bundle.js"]) {
-  copyEntry(path.join(root, entry), path.join(appDir, entry));
-}
+copyEntry(path.join(root, "styles.css"), path.join(appDir, "styles.css"));
 
 fs.mkdirSync(path.join(appDir, "node_modules"), { recursive: true });
 copyPackagedRuntime(path.join(root, "node_modules"), path.join(appDir, "node_modules"));

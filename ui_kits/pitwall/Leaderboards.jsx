@@ -1,162 +1,227 @@
-/* Apexline Leaderboards & Standings. window.PW.Leaderboards */
+/* Apexline Leaderboards. window.PW.Leaderboards */
 (function () {
-  const NS = window.PitWallDesignSystem_698fe6;
-  const { Card, Badge, Icon, SegmentedControl, DriverTag, GapDelta, Avatar, Button, Tag } = NS;
-  const D = window.PW_DATA;
+  const { Card, Seg, SelectBox, TopControls, Portrait, Figure, Podium, TeamLogo, Move, Icon, SkeletonRows, lastSeasonOf, surname } = window.PW.ui;
 
   const STYLE_ID = "pw-lb-styles";
-  if (!document.getElementById(STYLE_ID)) {
-    const el = document.createElement("style");
-    el.id = STYLE_ID;
+  {
+    let el = document.getElementById(STYLE_ID);
+    if (!el) { el = document.createElement("style"); el.id = STYLE_ID; document.head.appendChild(el); }
     el.textContent = `
-    .lb { display: flex; flex-direction: column; gap: var(--space-9); }
-    .lb__toolbar { display: flex; align-items: center; gap: var(--space-6); flex-wrap: wrap; }
-    .lb__filters { margin-left: auto; display: flex; gap: var(--space-4); }
-    .lb__mode { display: inline-flex; align-items: center; gap: var(--space-4); color: var(--text-tertiary); font-size: var(--text-sm); }
-    .lb__grid { display: grid; grid-template-columns: 1.7fr 1fr; gap: var(--space-9); align-items: start; }
-
-    .table { width: 100%; }
-    .table__head { display: grid; grid-template-columns: 56px 1fr 90px 70px 80px; gap: var(--space-6); padding: var(--space-5) var(--space-7); font-size: var(--text-2xs); font-weight: 600; letter-spacing: var(--tracking-caps); color: var(--text-tertiary); border-bottom: 1px solid var(--border-default); }
-    .table__head span:nth-child(3), .table__head span:nth-child(4), .table__head span:nth-child(5) { text-align: right; }
-    .trow { display: grid; grid-template-columns: 56px 1fr 90px 70px 80px; gap: var(--space-6); align-items: center; padding: var(--space-6) var(--space-7); border-bottom: 1px solid var(--border-subtle); transition: background var(--dur-fast) var(--ease-standard); }
-    .trow:hover { background: var(--surface-hover); }
-    .trow[data-focus="true"] { background: var(--accent-quiet); box-shadow: inset 3px 0 0 var(--accent); }
-    .trow__pos { display: flex; align-items: center; gap: var(--space-4); }
-    .trow__posnum { font-family: var(--font-display); font-weight: 600; font-size: var(--text-xl); color: var(--text-strong); width: 26px; }
-    .trow__pts { font-family: var(--font-mono); font-weight: 600; font-size: var(--text-lg); color: var(--text-primary); text-align: right; font-variant-numeric: tabular-nums; }
-    .trow__wins { font-family: var(--font-mono); font-size: var(--text-md); color: var(--text-secondary); text-align: right; }
-    .trow__delta { text-align: right; display: flex; justify-content: flex-end; }
-    .trow--leader { background: var(--accent-soft); }
-    .trow__bar { height: 5px; border-radius: var(--radius-pill); background: var(--_c); margin-top: 5px; }
-
-    .cwrap { display: flex; flex-direction: column; gap: 2px; }
-    .crow { display: grid; grid-template-columns: 40px 1fr 70px; gap: var(--space-6); align-items: center; padding: var(--space-6) var(--space-7); border-radius: var(--radius-sm); }
-    .crow:hover { background: var(--surface-hover); }
-    .crow__id { display: flex; align-items: center; gap: var(--space-6); min-width: 0; }
-    .crow__name { font-weight: 600; color: var(--text-primary); font-size: var(--text-md); }
-    .crow__bar { height: 6px; border-radius: var(--radius-pill); margin-top: 5px; }
-    .crow__pts { font-family: var(--font-mono); font-weight: 600; color: var(--text-primary); text-align: right; }
-    .crow__pos { font-family: var(--font-display); font-weight: 600; font-size: var(--text-lg); color: var(--text-tertiary); text-align: center; }
+    .lb-table th:nth-child(1) { width: 7%; } .lb-table th:nth-child(2) { width: 32%; } .lb-table th:nth-child(4) { width: 10%; }
+    .lb-table th:nth-child(5), .lb-table th:nth-child(6) { width: 9%; }
+    .lb-table tr[data-focus="true"] > * { background: var(--surface-raised); }
+    .lb-table tbody > tr { cursor: pointer; }
+    .lb-table tbody > tr:hover .lb-name { text-decoration: underline; text-decoration-color: var(--line-3); text-underline-offset: 3px; }
+    .lb-name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+    .lb-track { display: block; position: relative; height: 2px; margin-right: 16px; background: var(--line-1); }
+    .lb-track span { position: absolute; inset: 0 auto 0 0; background: var(--line-3); }
+    .lb-track i { position: absolute; top: -4px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; }
+    .lb-side { display: grid; grid-template-columns: minmax(0, 1fr) 380px; }
+    .lb-duo { display: flex; justify-content: space-between; max-width: 460px; margin: 0 auto; align-items: flex-end; border-bottom: 1px solid var(--line-1); }
+    .lb-duo > div { align-self: center; text-align: center; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .lb-h2h > div { display: flex; align-items: center; height: 38px; }
+    .lb-h2h > div + div { border-top: 1px solid var(--line-1); }
+    .lb-h2h b, .lb-h2h em { width: 76px; font-style: normal; font-weight: 500; color: var(--text-2); }
+    .lb-h2h em { text-align: right; }
+    .lb-h2h [data-better="true"] { color: var(--text-1); font-weight: 600; }
+    .lb-h2h span { flex: 1; text-align: center; }
+    .lb-side > .ax-col { align-self: stretch; }
+    .lb-filter { position: sticky; top: 4px; }
+    .lb-teams { margin: 0 -10px -10px; }
+    .lb-pairs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: end; padding: 0 28px; overflow: hidden; }
+    .lb-pairs > div { display: flex; align-items: flex-end; gap: 12px; min-width: 0; }
+    .lb-pairs__figs { display: flex; align-items: flex-end; flex: none; }
+    .lb-pairs__figs > :last-child:not(:first-child) { margin-left: -22px; }
+    .lb-pairs h3 { font-size: 20px; letter-spacing: -0.015em; line-height: 1.2; }
+    .lb-pairs p { margin-top: 8px; font-size: 32px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; }
+    .lb-drivers { display: flex; gap: 18px; }
+    .lb-drivers > span { flex: 0 1 160px; min-width: 0; }
+    @media (max-width: 1240px) { .lb-side { grid-template-columns: minmax(0, 1fr) 330px; } .lb-pairs .ax-figure { zoom: 0.84; } .lb-drivers .ax-portrait { display: none; } }
     `;
-    document.head.appendChild(el);
   }
 
-  function Leaderboards() {
-    const { data: D, dataSource } = window.PW.usePitWall();
+  function PointsTrack({ share, color }) {
+    const at = Math.max(1, Math.min(98, share * 98)) + "%";
+    return <span className="lb-track"><span style={{ width: at }} /><i style={{ left: at, background: color || "var(--text-3)" }} /></span>;
+  }
+
+  function DriversTable({ D, rows, followed, focusCode, hasMoves, onOpen }) {
+    const maxPts = D.standings[0]?.pts || 1;
+    return (
+      <table className="ax-table lb-table">
+        <thead><tr><th>Pos</th><th>Driver</th><th aria-label="Share of the leader’s points" /><th className="is-num">Points</th><th className="is-num">Wins</th>{hasMoves && <th className="is-num">Move</th>}</tr></thead>
+        <tbody>
+          {rows.map((s) => {
+            const d = D.byCode[s.code];
+            return (
+              <tr key={s.code} data-focus={focusCode === s.code} onClick={() => onOpen(s.code)}>
+                <td>{s.pos}</td>
+                <td>
+                  <span className="ax-row" style={{ gap: 11 }}>
+                    <Portrait code={s.code} size={32} />
+                    <span className="lb-name">{d?.name || s.code}</span>
+                    {followed.has(s.code) && <span className="ax-followed" title="You follow this driver" style={{ display: "inline-flex" }}><Icon name="star" size={13} /></span>}
+                  </span>
+                </td>
+                <td><PointsTrack share={s.pts / maxPts} color={d?.color} /></td>
+                <td className="is-num"><b>{s.pts}</b></td>
+                <td className="is-num">{Number(s.wins) ? s.wins : <span className="ax-cap">0</span>}</td>
+                {hasMoves && <td className="is-num"><Move value={s.delta} /></td>}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    );
+  }
+
+  function finishStats(form) {
+    const places = (form || []).map(Number).filter((place) => Number.isFinite(place) && place > 0);
+    if (!places.length) return { average: null, best: null };
+    return { average: places.reduce((sum, place) => sum + place, 0) / places.length, best: Math.min(...places) };
+  }
+
+  function HeadToHead({ D, initial }) {
+    const [pair, setPair] = React.useState(initial);
+    const options = D.standings.map((row) => ({ value: row.code, label: surname(D.byCode[row.code]?.name) || row.code }));
+    const [a, b] = pair.map((code) => ({ row: D.standings.find((item) => item.code === code) || {}, form: finishStats(D.driverForm?.[code]) }));
+    const count = (D.formRounds || []).length;
+    const rows = [
+      ["Points", a.row.pts, b.row.pts, 1],
+      ["Championship", a.row.pos, b.row.pos, -1],
+      ["Wins", Number(a.row.wins) || 0, Number(b.row.wins) || 0, 1],
+      ["Average finish", a.form.average, b.form.average, -1],
+      ["Best recent finish", a.form.best, b.form.best, -1],
+    ].filter(([, left, right]) => left != null && right != null);
+    const show = (value) => Number.isInteger(value) ? value : value.toFixed(1);
+    return (
+      <Card title="Head to head" sub={count ? `Form over the last ${count} rounds` : ""}>
+        <div className="lb-duo">
+          <Figure code={pair[0]} height={250} />
+          <div>
+            <SelectBox label="First driver" value={pair[0]} options={options.filter((o) => o.value !== pair[1])} onChange={(code) => setPair([code, pair[1]])} style={{ width: 142 }} />
+            <span className="ax-cap">against</span>
+            <SelectBox label="Second driver" value={pair[1]} options={options.filter((o) => o.value !== pair[0])} onChange={(code) => setPair([pair[0], code])} style={{ width: 142 }} />
+          </div>
+          <Figure code={pair[1]} height={250} />
+        </div>
+        <div className="lb-h2h" style={{ marginTop: 6 }}>
+          {rows.map(([label, left, right, direction]) => (
+            <div key={label}>
+              <b data-better={(left - right) * direction > 0}>{show(left)}</b>
+              <span className="ax-cap">{label}</span>
+              <em data-better={(right - left) * direction > 0}>{show(right)}</em>
+            </div>
+          ))}
+        </div>
+      </Card>
+    );
+  }
+
+  function TeamFilter({ D, value, onChange }) {
+    return (
+      <Card title="Teams" sub="Filter the table" className="lb-filter">
+        <div className="lb-teams">
+          <button type="button" className="ax-item" data-on={!value} aria-pressed={!value} onClick={() => onChange(null)}>All teams<span className="ax-cap">{D.standings.length} drivers</span></button>
+          {D.constructors.map((team) => (
+            <button type="button" className="ax-item" key={team.abbr} data-on={value === team.abbr} aria-pressed={value === team.abbr} onClick={() => onChange(value === team.abbr ? null : team.abbr)}>
+              <TeamLogo team={team} size={28} />{team.name}<span className="ax-cap">{team.pts}</span>
+            </button>
+          ))}
+        </div>
+      </Card>
+    );
+  }
+
+  function teamDrivers(D, abbr) {
+    return D.standings.filter((row) => D.byCode[row.code]?.abbr === abbr);
+  }
+
+  function ConstructorsView({ D, title, onOpen }) {
+    const maxPts = Math.max(1, ...D.constructors.map((team) => team.pts || 0));
+    return (
+      <div className="ax-col">
+        <section className="ax-card lb-pairs">
+          {D.constructors.slice(0, 3).map((team, index) => (
+            <div key={team.abbr}>
+              <span className="lb-pairs__figs" style={{ marginTop: index ? 46 : 24 }}>
+                {teamDrivers(D, team.abbr).slice(0, 2).map((row, i) => <Figure key={row.code} code={row.code} height={(index ? 300 : 330) - i * 8} />)}
+              </span>
+              <div style={{ paddingBottom: 26, minWidth: 0 }}><span className="ax-cap">{index + 1}</span><h3>{team.name}</h3><p>{team.pts}</p><span className="ax-cap">points</span></div>
+            </div>
+          ))}
+        </section>
+        <Card title={title}>
+          <table className="ax-table lb-table">
+            <thead><tr><th>Pos</th><th style={{ width: "24%" }}>Team</th><th style={{ width: "36%" }}>Drivers</th><th aria-label="Share of the leader’s points" style={{ width: "23%" }} /><th className="is-num" style={{ width: "10%" }}>Points</th></tr></thead>
+            <tbody>
+              {D.constructors.map((team) => (
+                <tr key={team.abbr} onClick={() => onOpen(team.abbr)}>
+                  <td>{team.pos}</td>
+                  <td><span className="ax-row"><TeamLogo team={team} size={36} /><span className="lb-name">{team.name}</span></span></td>
+                  <td>
+                    <span className="lb-drivers">
+                      {teamDrivers(D, team.abbr).slice(0, 2).map((row) => (
+                        <span className="ax-row" key={row.code} style={{ gap: 9 }}><Portrait code={row.code} size={32} /><span className="ax-ell"><b>{surname(D.byCode[row.code]?.name)}</b><small>{row.pts}</small></span></span>
+                      ))}
+                    </span>
+                  </td>
+                  <td><PointsTrack share={(team.pts || 0) / maxPts} color={team.color} /></td>
+                  <td className="is-num"><b>{team.pts}</b></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      </div>
+    );
+  }
+
+  function Leaderboards({ onNavigate = () => {} }) {
+    const { data: D, profile } = window.PW.usePitWall();
     const [view, setView] = React.useState("drivers");
     const [teamFilter, setTeamFilter] = React.useState(null);
-    const [showH2H, setShowH2H] = React.useState(false);
     const [focusCode] = React.useState(() => {
       const code = localStorage.getItem("pw-search-focus");
       if (code) localStorage.removeItem("pw-search-focus");
       return code;
     });
     const seasonSummary = D.seasonSummary || {};
-    const teamTags = D.constructors.map((team) => [team.abbr, team.name, team.color]).slice(0, 8);
-    const rawDriverRows = teamFilter ? D.standings.filter((s) => D.byCode[s.code]?.abbr === teamFilter) : D.standings;
-    const driverRows = focusCode && rawDriverRows.some((s) => s.code === focusCode)
-      ? [...rawDriverRows.filter((s) => s.code === focusCode), ...rawDriverRows.filter((s) => s.code !== focusCode)]
-      : rawDriverRows;
-    const constructorRows = teamFilter ? D.constructors.filter((c) => c.abbr === teamFilter) : D.constructors;
-    const maxPts = D.standings[0]?.pts || 1;
-    const maxCpts = Math.max(1, ...D.constructors.map((c) => c.pts || 0));
+    const roundsDone = D.schedule.filter((race) => race.status === "done").length || seasonSummary.round;
+    const title = lastSeasonOf(D) ? `Final ${lastSeasonOf(D)} standings` : roundsDone ? `After round ${roundsDone}` : `${seasonSummary.season || ""} standings`.trim();
+    const rows = teamFilter ? teamDrivers(D, teamFilter) : D.standings;
+    const hasMoves = D.standings.some((row) => row.delta);
+    const wins = (row) => Number(row.wins) ? `points, ${row.wins} ${Number(row.wins) === 1 ? "win" : "wins"}` : "points";
+
+    function open(screen, key, value) {
+      localStorage.setItem(key, value);
+      onNavigate(screen);
+    }
 
     return (
       <div className="lb">
-        <div className="lb__toolbar">
-          <SegmentedControl value={view} onChange={setView} accent options={[
-            { value: "drivers", label: "Drivers" },
-            { value: "constructors", label: "Constructors" },
-          ]} />
-          <Badge tone="outline">{seasonSummary.season || new Date().getFullYear()} · Round {seasonSummary.round || "—"} · {dataSource}</Badge>
-          {teamFilter && <span className="lb__mode"><Icon name="filter" size={13} /> {D.constructors.find((c) => c.abbr === teamFilter)?.name}</span>}
-          <div className="lb__filters">
-            <Button variant="secondary" size="sm" iconLeft={<Icon name="filter" size={14} />}>{seasonSummary.season || "Season"}</Button>
-            <Button variant={showH2H ? "quiet" : "ghost"} size="sm" onClick={() => setShowH2H(!showH2H)} iconLeft={<Icon name="chart" size={14} />}>Head-to-head</Button>
+        <TopControls><Seg label="Championship" value={view} onChange={setView} options={[{ value: "drivers", label: "Drivers" }, { value: "constructors", label: "Constructors" }]} /></TopControls>
+        {!D.standings.length ? (
+          <Card title="Waiting for the standings" sub="They load with the live data"><SkeletonRows rows={10} portrait /></Card>
+        ) : view === "constructors" ? (
+          <ConstructorsView D={D} title={title} onOpen={(abbr) => open("teams", "pw-team-focus", abbr)} />
+        ) : (
+          <div className="ax-col">
+            {D.standings.length > 2 && <Podium rows={D.standings.slice(0, 3).map((row) => ({ code: row.code, value: row.pts, note: wins(row) }))} />}
+            <div className="ax-grid lb-side is-stack">
+              <div className="ax-col">
+                <Card title={title} sub={teamFilter ? D.constructors.find((team) => team.abbr === teamFilter)?.name : ""}>
+                  <DriversTable D={D} rows={rows} followed={new Set(profile.favoriteDrivers)} focusCode={focusCode} hasMoves={hasMoves} onOpen={(code) => open("drivers", "pw-search-focus", code)} />
+                </Card>
+                {teamFilter && rows.length > 1 && <HeadToHead key={teamFilter} D={D} initial={[rows[0].code, rows[1].code]} />}
+              </div>
+              <div className="ax-col">
+                {!teamFilter && D.standings.length > 1 && <HeadToHead D={D} initial={[D.standings[0].code, D.standings[1].code]} />}
+                <TeamFilter D={D} value={teamFilter} onChange={setTeamFilter} />
+              </div>
+            </div>
           </div>
-        </div>
-
-        <div className="lb__grid">
-          {view === "drivers" ? (
-            <Card padding="none">
-              <div className="table">
-                <div className="table__head"><span>Pos</span><span>Driver</span><span>Points</span><span>Wins</span><span>Move</span></div>
-                {driverRows.map((s) => {
-                  const d = D.byCode[s.code];
-                  return (
-                    <div className={"trow" + (s.pos === 1 ? " trow--leader" : "")} key={s.code} data-focus={focusCode === s.code}>
-                      <div className="trow__pos"><span className="trow__posnum">{s.pos}</span></div>
-                      <div>
-                        <DriverTag code={s.code} name={d?.name || s.code} number={d?.num} team={d?.color || "var(--accent)"} />
-                        <div className="trow__bar" style={{ "--_c": d?.color || "var(--accent)", width: (s.pts / maxPts * 100) + "%" }} />
-                      </div>
-                      <span className="trow__pts">{s.pts}</span>
-                      <span className="trow__wins">{s.wins}</span>
-                      <span className="trow__delta">
-                        {Number.isFinite(s.delta) && s.delta !== 0 ? <GapDelta value={Math.abs(s.delta)} trend={s.delta > 0 ? "gain" : "loss"} size="sm" /> : <span style={{ color: "var(--text-tertiary)", fontFamily: "var(--font-mono)" }}>–</span>}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </Card>
-          ) : (
-            <Card padding="tight">
-              <div className="cwrap">
-                {constructorRows.map((c) => (
-                  <div className="crow" key={c.abbr}>
-                    <span className="crow__pos">{c.pos}</span>
-                    <div>
-                      <div className="crow__id">
-                        <Avatar initials={c.abbr} square ring={c.color || "var(--accent)"} src={c.logo} size="sm" />
-                        <span className="crow__name">{c.name}</span>
-                      </div>
-                      <div className="crow__bar" style={{ background: c.color, width: (c.pts / maxCpts * 100) + "%" }} />
-                    </div>
-                    <span className="crow__pts">{c.pts}</span>
-                  </div>
-                ))}
-              </div>
-            </Card>
-          )}
-
-          {/* Right rail: head-to-head + gaps */}
-          <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-9)" }}>
-            <Card title={showH2H ? "Head-to-head" : "Title fight"} subtitle={showH2H ? "Selected comparison" : "Top 2 · points gap"}>
-              <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                {(showH2H && driverRows.length >= 2 ? driverRows.slice(0, 2) : D.standings.slice(0, 2)).map((s, i) => {
-                  const d = D.byCode[s.code] || {};
-                  const driverImage = d.remoteImage || d.image;
-                  return (
-                    <div key={s.code} style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                      <Avatar initials={s.code} number={d.num} ring={d.color || "var(--accent)"} src={driverImage} />
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontWeight: 600, color: "var(--text-primary)" }}>{d.name || s.code}</div>
-                        <div style={{ fontSize: 12, color: "var(--text-tertiary)" }}>{d.team}</div>
-                      </div>
-                      <div style={{ textAlign: "right" }}>
-                        <div style={{ fontFamily: "var(--font-mono)", fontWeight: 600, fontSize: 22, color: i === 0 ? "var(--accent)" : "var(--text-primary)" }}>{s.pts}</div>
-                      </div>
-                    </div>
-                  );
-                })}
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "10px 0 2px", borderTop: "1px solid var(--border-subtle)" }}>
-                  <span style={{ fontSize: 12, color: "var(--text-tertiary)", letterSpacing: "0.01em" }}>Gap</span>
-                  <span style={{ fontFamily: "var(--font-mono)", fontSize: 16, fontWeight: 600, color: "var(--text-primary)", fontVariantNumeric: "tabular-nums" }}>{D.standings.length > 1 ? (D.standings[0].pts - D.standings[1].pts) + " pts" : "—"}</span>
-                </div>
-              </div>
-            </Card>
-
-            <Card title="Filter by team" padding="default">
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                <Tag selected={!teamFilter} onClick={() => setTeamFilter(null)}>All</Tag>
-                {teamTags.map(([abbr, label, swatch]) => (
-                  <Tag key={abbr} swatch={swatch} selected={teamFilter === abbr} onClick={() => setTeamFilter(abbr)}>{label}</Tag>
-                ))}
-              </div>
-            </Card>
-          </div>
-        </div>
+        )}
       </div>
     );
   }

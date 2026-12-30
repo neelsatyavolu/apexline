@@ -98,11 +98,11 @@ function harnessHtml() {
   <script src="${fileUrl("node_modules/react-dom/umd/react-dom.development.js")}"></script>
   <script src="${fileUrl("node_modules/hls.js/dist/hls.min.js")}"></script>
   <script src="${fileUrl("node_modules/shaka-player/dist/shaka-player.compiled.js")}"></script>
-  <script src="${fileUrl("_ds_bundle.js")}"></script>
   <script src="${fileUrl("dist/pitwall/theme.js")}"></script>
   <script src="${fileUrl("dist/pitwall/data.js")}"></script>
   <script>${seedScript()}</script>
   <script src="${fileUrl("dist/pitwall/sync.js")}"></script>
+  <script src="${fileUrl("dist/pitwall/Kit.js")}"></script>
   <script src="${fileUrl("dist/pitwall/DataProvider.js")}"></script>
   <script src="${fileUrl("dist/pitwall/LiveRacing.js")}"></script>
   <script>

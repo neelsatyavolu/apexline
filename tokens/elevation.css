@@ -1,54 +1,50 @@
 /* ============================================================
-   Apexline — Radius, elevation & effect tokens
-   Dark UI: shadows are deep + soft; "elevation" reads mostly
-   through surface lightness + hairline borders, with glow
-   reserved for live/accent states.
+   Apexline — Radius and elevation tokens
+   Depth comes from planes. Shadows are only for things that
+   float: menus, dialogs, toasts.
    ============================================================ */
 
 :root {
   /* ---- Corner radius ---- */
   --radius-none: 0px;
-  --radius-xs:   3px;    /* chips, tags, data cells */
-  --radius-sm:   5px;    /* buttons, inputs */
-  --radius-md:   8px;    /* cards, panels */
-  --radius-lg:   12px;   /* large cards, modals */
-  --radius-xl:   16px;   /* hero containers */
-  --radius-2xl:  22px;
+  --radius-xs:   6px;    /* chips, data cells */
+  --radius-sm:   9px;    /* buttons, inputs */
+  --radius-md:   12px;   /* panes, banners */
+  --radius-lg:   16px;   /* cards */
+  --radius-xl:   16px;
+  --radius-2xl:  16px;
   --radius-pill: 999px;
-  --radius-window: 10px; /* macOS window corner */
+  --radius-window: 10px;
 
-  /* ---- Shadows (dark-tuned, cool) ---- */
-  --shadow-xs:   0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-sm:   0 2px 6px rgba(0, 0, 0, 0.45);
-  --shadow-md:   0 6px 18px rgba(0, 0, 0, 0.5);
-  --shadow-lg:   0 16px 40px rgba(0, 0, 0, 0.55);
-  --shadow-xl:   0 28px 70px rgba(0, 0, 0, 0.62);
-  --shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.6),
-                    0 0 0 1px rgba(255, 255, 255, 0.06);
+  /* ---- Shadows: floating surfaces only ---- */
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 18px 48px rgba(0, 0, 0, 0.55);
+  --shadow-xl: var(--shadow-lg);
+  --shadow-popover: var(--shadow-lg);
 
-  /* ---- Inset / hairline highlights ---- */
-  --inset-top-light: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  --inset-hairline:  inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --inset-top-light: none;
+  --inset-hairline:  none;
 
-  /* ---- Glow (live / accent / signal) ---- */
-  --glow-accent:  0 0 0 1px var(--accent-border);
-  --glow-live:    0 0 0 1px rgba(255, 59, 59, 0.45);
-  --glow-fastest: 0 0 0 1px rgba(177, 75, 255, 0.5);
-  --glow-soft:    0 0 0 0 transparent;
+  /* ---- Rings that replaced glows ---- */
+  --glow-accent:  0 0 0 2px var(--accent);
+  --glow-live:    none;
+  --glow-fastest: none;
+  --glow-soft:    none;
 
   /* ---- Focus ring ---- */
-  --ring-width: 2px;  /* @kind spacing */
-  --ring-offset: 2px; /* @kind spacing */
+  --ring-width: 2px;
+  --ring-offset: 2px;
   --ring: 0 0 0 var(--ring-width) var(--bg-app),
           0 0 0 calc(var(--ring-width) + 2px) var(--focus-ring);
 
   /* ---- Backdrop blur ---- */
-  --blur-sm: 8px;  /* @kind spacing */
-  --blur-md: 16px; /* @kind spacing */
-  --blur-lg: 28px; /* @kind spacing */
+  --blur-sm: 8px;
+  --blur-md: 16px;
+  --blur-lg: 28px;
+}
 
-  /* ---- Decorative ---- */
-  --grid-line: rgba(255, 255, 255, 0.04);   /* faint telemetry grid */
-  --scanline:  rgba(47, 125, 255, 0.06);
-  --noise-opacity: 0.025; /* @kind other */
+:root[data-mode="light"] {
+  --shadow-lg: 0 0 0 1px rgba(15, 15, 20, 0.06), 0 18px 44px rgba(15, 15, 20, 0.16);
 }

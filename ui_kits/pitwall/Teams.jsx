@@ -1,58 +1,27 @@
-/* Apexline Teams — selectable constructor profiles, F1-site style. window.PW.Teams */
+/* Apexline Teams. window.PW.Teams */
 (function () {
-  const NS = window.PitWallDesignSystem_698fe6;
-  const { Card, Badge, Icon, Avatar, StatTile } = NS;
+  const { Card, Dot, Figure, TeamLogo, Who, Stats, Facts, Empty, lastSeasonOf } = window.PW.ui;
 
-  const STYLE_ID = "pw-teams-styles";
-  if (!document.getElementById(STYLE_ID)) {
-    const el = document.createElement("style");
-    el.id = STYLE_ID;
+  const STYLE_ID = "pw-tm-styles";
+  {
+    let el = document.getElementById(STYLE_ID);
+    if (!el) { el = document.createElement("style"); el.id = STYLE_ID; document.head.appendChild(el); }
     el.textContent = `
-    .tm { display: grid; grid-template-columns: 300px 1fr; gap: var(--space-9); align-items: start; }
-
-    .tm .tm-rail { display: flex; flex-direction: column; gap: var(--space-6); }
-    .tm .tm-rail__list { display: flex; flex-direction: column; gap: 2px; }
-    .tm-row { display: grid; grid-template-columns: 24px 30px 1fr auto; align-items: center; gap: var(--space-6); padding: var(--space-5) var(--space-6); border-radius: var(--radius-sm); cursor: pointer; border: 1px solid transparent; position: relative; transition: background var(--dur-fast) var(--ease-standard); }
-    .tm-row:hover { background: var(--surface-hover); }
-    .tm-row[data-active="true"] { background: var(--surface-raised); border-color: var(--border-default); }
-    .tm-row[data-active="true"]::before { content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px; border-radius: var(--radius-pill); background: var(--_c); }
-    .tm-row__pos { font-family: var(--font-display); font-weight: 600; font-size: var(--text-md); color: var(--text-tertiary); text-align: center; }
-    .tm-row__name { font-weight: 600; color: var(--text-primary); font-size: var(--text-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .tm-row__pts { font-family: var(--font-mono); font-weight: 600; font-size: var(--text-sm); color: var(--text-secondary); }
-
-    .tm-detail { display: flex; flex-direction: column; gap: var(--space-9); min-width: 0; }
-    .tm-hero { position: relative; overflow: hidden; border-radius: var(--radius-lg); border: 1px solid var(--border-default); background: var(--bg-sunken); min-height: 200px; display: flex; align-items: center; }
-    .tm-hero__wash { position: absolute; inset: 0; background: linear-gradient(105deg, color-mix(in srgb, var(--_c) 40%, transparent), transparent 64%); }
-    .tm-hero__bar { position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--_c); }
-    .tm-hero__body { position: relative; z-index: 2; padding: var(--space-9) var(--space-10); display: flex; flex-direction: column; gap: var(--space-6); flex: 1; }
-    .tm-hero__crumb { display: flex; align-items: center; gap: var(--space-5); }
-    .tm-hero__name { font-family: var(--font-display); font-weight: 600; font-size: clamp(30px, 3.4vw, 46px); line-height: 1; color: var(--text-strong); letter-spacing: -0.01em; }
-    .tm-hero__full { font-size: var(--text-md); color: var(--text-tertiary); }
-    .tm-hero__logo { position: absolute; right: var(--space-10); top: 50%; transform: translateY(-50%); height: 84px; width: auto; z-index: 1; opacity: 0.96; filter: drop-shadow(0 6px 24px rgba(0,0,0,0.5)); }
-
-    .tm-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-6); }
-    .tm-cols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-9); align-items: start; }
-    .tm-info { display: flex; flex-direction: column; }
-    .tm-info__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); padding: var(--space-6) 0; border-top: 1px solid var(--border-subtle); }
-    .tm-info__row:first-child { border-top: 0; }
-    .tm-info__k { font-size: var(--text-sm); color: var(--text-tertiary); }
-    .tm-info__v { font-size: var(--text-sm); font-weight: 600; color: var(--text-primary); text-align: right; }
-    .tm-blurb { font-size: var(--text-md); line-height: 1.55; color: var(--text-secondary); max-width: 62ch; text-wrap: pretty; }
-
-    .tm-driver { display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: var(--space-6); padding: var(--space-6); border-radius: var(--radius-sm); cursor: pointer; transition: background var(--dur-fast) var(--ease-standard); }
-    .tm-driver:hover { background: var(--surface-hover); }
-    .tm-driver__name { font-weight: 600; color: var(--text-primary); font-size: var(--text-md); }
-    .tm-driver__meta { font-size: var(--text-2xs); color: var(--text-tertiary); }
-    .tm-driver__pts { text-align: right; }
-    .tm-driver__ptsval { font-family: var(--font-mono); font-weight: 600; font-size: var(--text-lg); color: var(--text-primary); }
-    .tm-driver__ptslab { font-size: var(--text-2xs); color: var(--text-tertiary); letter-spacing: var(--tracking-caps); }
-    .tm-empty { padding: var(--space-10); color: var(--text-tertiary); font-size: var(--text-sm); text-align: center; }
+    .team-rail .ax-item { min-height: 62px; }
+    .team-rail__n { width: 18px; flex: none; }
+    .tm-hero { display: flex; align-items: stretch; gap: 24px; padding: 0 32px; overflow: hidden; }
+    .tm-hero__copy { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 32px 0; }
+    .tm-hero__copy h2 { font-size: 46px; letter-spacing: -0.035em; line-height: 1.02; }
+    .tm-hero__logo { align-self: flex-start; max-width: 110px; max-height: 52px; margin-bottom: 22px; }
+    .tm-hero__pair { display: flex; align-items: flex-end; gap: 8px; }
+    .tm-hero__pair button { appearance: none; -webkit-appearance: none; display: block; padding: 0; border: 0; background: none; cursor: pointer; }
+    .tm-cols { display: grid; grid-template-columns: 1fr 1fr; }
+    @media (max-width: 1240px) { .tm-hero__pair .ax-figure { zoom: 0.88; } .tm-hero__copy h2 { font-size: 36px; } .tm-hero { gap: 12px; } }
     `;
-    document.head.appendChild(el);
   }
 
-  function Teams({ onNavigate }) {
-    const { data: D, dataSource } = window.PW.usePitWall();
+  function Teams({ onNavigate = () => {} }) {
+    const { data: D } = window.PW.usePitWall();
     const teams = D.teamProfiles || [];
     const profiles = D.driverProfiles || {};
     const [sel, setSel] = React.useState(() => {
@@ -60,112 +29,63 @@
       if (focus) localStorage.removeItem("pw-team-focus");
       return focus && teams.some((t) => t.abbr === focus) ? focus : (teams[0] && teams[0].abbr);
     });
-
     const t = teams.find((x) => x.abbr === sel) || teams[0] || {};
-
-    if (!t.abbr) {
-      return <div className="tm-empty">Constructor data is waiting for live data.</div>;
-    }
-
+    if (!t.abbr) return <Card><Empty center title="No teams yet">They load with the live data.</Empty></Card>;
     const roster = (t.drivers || []).map((c) => profiles[c]).filter(Boolean);
-    const career = [
-      { label: "World titles", value: t.titles },
-      { label: "Race wins", value: t.careerWins },
-      { label: "Pole positions", value: t.poles },
-      { label: "Fastest laps", value: t.fl },
-    ];
 
     function openDriver(code) {
       localStorage.setItem("pw-search-focus", code);
-      if (onNavigate) onNavigate("drivers");
+      onNavigate("drivers");
     }
 
     return (
-      <div className="tm">
-        {/* Rail */}
-        <div className="tm-rail">
-          <Badge tone="outline">{teams.length} constructors · {dataSource}</Badge>
-          <Card padding="tight">
-            <div className="tm-rail__list">
-              {teams.map((row) => (
-                <div className="tm-row" key={row.abbr} data-active={row.abbr === sel} style={{ "--_c": row.color }} onClick={() => setSel(row.abbr)}>
-                  <span className="tm-row__pos">{row.seasonPos}</span>
-                  <Avatar initials={row.abbr} src={row.logo} ring={row.color} square size="sm" />
-                  <span className="tm-row__name">{row.name}</span>
-                  <span className="tm-row__pts">{row.seasonPts}</span>
-                </div>
+      <div className="ax-grid ax-split">
+        <section className="ax-card ax-rail-list team-rail" aria-label="Teams">
+          {teams.map((row, index) => (
+            <button type="button" className="ax-item" key={row.abbr} data-on={row.abbr === t.abbr} aria-current={row.abbr === t.abbr ? "true" : undefined} onClick={() => setSel(row.abbr)}>
+              <span className="ax-cap team-rail__n">{row.seasonPos || index + 1}</span>
+              <TeamLogo team={row} size={34} />
+              <span className="ax-med">{row.name}</span>
+              <span className="ax-cap">{row.seasonPts}</span>
+            </button>
+          ))}
+        </section>
+        <div className="ax-col">
+          <section className="ax-card tm-hero">
+            <div className="tm-hero__copy">
+              {t.logo && <img className="tm-hero__logo ax-logo-img" src={t.logo} alt="" />}
+              <h2>{t.name}</h2>
+              <p className="ax-row ax-dim" style={{ gap: 9, marginTop: 12 }}><Dot color={t.color} />{t.full}</p>
+              {t.blurb && <p className="ax-dim" style={{ maxWidth: "44ch", marginTop: 14 }}>{t.blurb}</p>}
+              <Stats style={{ marginTop: "auto", paddingTop: 28 }} items={[
+                { label: lastSeasonOf(D) ? `${lastSeasonOf(D)} finish` : "Championship", value: t.seasonPos ? "P" + t.seasonPos : "" },
+                { label: "Points", value: t.seasonPts },
+                { label: "First entry", value: t.firstEntry },
+                { label: "Best finish", value: t.bestFinish },
+              ]} />
+            </div>
+            <div className="tm-hero__pair">
+              {roster.slice(0, 2).map((d, index) => (
+                <button type="button" key={d.code} aria-label={"Open " + d.name} onClick={() => openDriver(d.code)}><Figure code={d.code} height={index ? 400 : 415} style={{ marginTop: index ? 37 : 22 }} /></button>
               ))}
             </div>
-          </Card>
-        </div>
-
-        {/* Detail */}
-        <div className="tm-detail">
-          <div className="tm-hero" style={{ "--_c": t.color }}>
-            <div className="tm-hero__wash" />
-            <div className="tm-hero__bar" />
-            <div className="tm-hero__body">
-              <div className="tm-hero__crumb">
-                {t.seasonPos && <Badge tone="accent">P{t.seasonPos} in constructors</Badge>}
-                <Badge tone="outline">{t.power}</Badge>
-              </div>
-              <div className="tm-hero__name">{t.name}</div>
-              <div className="tm-hero__full">{t.full}</div>
-            </div>
-            {t.logo && <img className="tm-hero__logo" src={t.logo} alt={t.name} />}
-          </div>
-
-          <p className="tm-blurb">{t.blurb}</p>
-
-          {/* Season strip */}
-          <div className="tm-grid">
-            <StatTile label="Championship" value={t.seasonPos ? "P" + t.seasonPos : "—"} display accent />
-            <StatTile label="Points 2026" value={t.seasonPts} />
-            <StatTile label="First entry" value={t.firstEntry} display />
-            <StatTile label="Best finish" value={t.bestFinish} display />
-          </div>
-
-          <div className="tm-cols">
-            {/* Team info */}
-            <Card title="Team profile" subtitle="Constructor details">
-              <div className="tm-info">
-                <div className="tm-info__row"><span className="tm-info__k">Full name</span><span className="tm-info__v">{t.full}</span></div>
-                <div className="tm-info__row"><span className="tm-info__k">Base</span><span className="tm-info__v">{t.base}</span></div>
-                <div className="tm-info__row"><span className="tm-info__k">Team principal</span><span className="tm-info__v">{t.chief}</span></div>
-                <div className="tm-info__row"><span className="tm-info__k">Technical chief</span><span className="tm-info__v">{t.techChief}</span></div>
-                <div className="tm-info__row"><span className="tm-info__k">Power unit</span><span className="tm-info__v">{t.power}</span></div>
-                <div className="tm-info__row"><span className="tm-info__k">Chassis</span><span className="tm-info__v">{t.chassis}</span></div>
-              </div>
-            </Card>
-
-            {/* Career */}
-            <Card title="Constructor honours" subtitle="All-time record">
-              <div className="tm-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-                {career.map((c) => (
-                  <StatTile key={c.label} label={c.label} value={c.value} />
-                ))}
-              </div>
-            </Card>
-          </div>
-
-          {/* Roster */}
-          <Card title="2026 driver line-up" subtitle="Tap a driver to open their profile" padding="tight">
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-4)" }}>
-              {roster.map((d) => (
-                <div className="tm-driver" key={d.code} style={{ "--_c": d.color }} onClick={() => openDriver(d.code)}>
-                  <Avatar initials={d.code} src={d.remoteImage || d.image} ring={d.color} number={d.num} size="lg" />
-                  <span>
-                    <div className="tm-driver__name">{d.name}</div>
-                    <div className="tm-driver__meta">{d.nat} · #{d.num} · P{d.seasonPos} championship</div>
-                  </span>
-                  <span className="tm-driver__pts">
-                    <div className="tm-driver__ptsval">{d.seasonPts}</div>
-                    <div className="tm-driver__ptslab">pts</div>
-                  </span>
+          </section>
+          <div className="ax-grid is-even tm-cols">
+            <Card title="Profile" sub={D.gridSeason ? `${D.gridSeason} season` : ""}><Facts rows={[["Full name", t.full], ["Base", t.base], ["Team principal", t.chief], ["Technical chief", t.techChief], ["Power unit", t.power], ["Chassis", t.chassis || "Not announced"]]} /></Card>
+            <div className="ax-col">
+              <Card title="Drivers">
+                <div className="ax-list">
+                  {roster.map((d) => (
+                    <button type="button" key={d.code} onClick={() => openDriver(d.code)}>
+                      <Who code={d.code} driver={d} size={34} sub={[d.num && `Number ${d.num}`, d.seasonPos && `P${d.seasonPos} in ${lastSeasonOf(D) || "the championship"}`].filter(Boolean).join(", ")} />
+                      <span className="ax-list__end">{d.seasonPts}</span>
+                    </button>
+                  ))}
                 </div>
-              ))}
+              </Card>
+              <Card title="Honours" sub="Through 2026"><Stats items={[{ label: "World titles", value: t.titles }, { label: "Wins", value: t.careerWins }, { label: "Poles", value: t.poles }, { label: "Podiums", value: t.podiums }]} /></Card>
             </div>
-          </Card>
+          </div>
         </div>
       </div>
     );

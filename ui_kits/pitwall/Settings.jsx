@@ -1,8 +1,7 @@
-/* Apexline Settings. window.PW.Settings */
+/* Apexline Settings. window.PW.Settings
+   One page: the list on the left jumps to a section and follows the scroll. */
 (function () {
-  const NS = window.PitWallDesignSystem_698fe6;
-  const { Card, Badge, Icon, Switch, Input, Button, SegmentedControl, Avatar, Tabs } = NS;
-  const D = window.PW_DATA;
+  const { Btn, IconBtn, Seg, SelectBox, Switch, Who, TeamLogo, Empty } = window.PW.ui;
   const AI_MODEL_STORAGE = "pw-ai-model";
   const SYNC_STORAGE_KEY = "pw-sync-settings";
   const DEFAULT_WORLD_SYNC_TARGET = 36;
@@ -47,96 +46,63 @@
     { value: "medium", label: "Medium" },
     { value: "low", label: "Low" },
   ];
-  const { THEME_OPTIONS, applyThemePreference } = window.PW_THEME;
+  const { THEME_OPTIONS, HIGHLIGHT_OPTIONS, normalizeAppearance, applyAppearance } = window.PW_THEME;
+  let requestedSection = "";
 
   const STYLE_ID = "pw-set-styles";
   {
     let el = document.getElementById(STYLE_ID);
     if (!el) { el = document.createElement("style"); el.id = STYLE_ID; document.head.appendChild(el); }
     el.textContent = `
-    .set { display: grid; grid-template-columns: 200px 1fr; gap: var(--space-10); align-items: start; }
-    .set__nav { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 0; }
-    .set__navitem { display: flex; align-items: center; gap: var(--space-6); padding: var(--space-6) var(--space-7); border-radius: var(--radius-sm); color: var(--text-secondary); font-size: var(--text-md); font-weight: 500; cursor: pointer; }
-    .set__navitem:hover { background: var(--surface-hover); color: var(--text-primary); }
-    .set__navitem[data-active="true"] { background: var(--accent-quiet); color: var(--text-strong); }
-    .set__col { display: flex; flex-direction: column; gap: var(--space-9); max-width: 720px; }
-    .pw-seg--models { flex-wrap: wrap; max-width: 100%; }
-    .row { display: flex; align-items: center; gap: var(--space-7); padding: var(--space-7) 0; border-bottom: 1px solid var(--border-subtle); }
-    .row:last-child { border-bottom: 0; }
-    .row__txt { flex: 1; min-width: 0; }
-    .row__t { font-size: var(--text-md); font-weight: 500; color: var(--text-primary); }
-    .row__s { font-size: var(--text-sm); color: var(--text-tertiary); margin-top: 2px; line-height: 1.4; }
-    .provider { display: flex; align-items: center; gap: var(--space-6); padding: var(--space-7); border-radius: var(--radius-md); border: 1px solid var(--border-subtle); background: var(--surface-raised); }
-    .provider__logo { width: 38px; height: 38px; border-radius: var(--radius-sm); display: grid; place-items: center; flex: none; color: var(--provider-logo-fg, #fff); background: var(--provider-logo-bg, #111827); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); }
-    .provider__logo svg { width: 24px; height: 24px; display: block; fill: currentColor; }
-    .provider__logo--codex { --provider-logo-bg: #fff; --provider-logo-fg: #0f172a; }
-    .provider__logo--grok { --provider-logo-bg: #050505; --provider-logo-fg: #fff; }
-    .f1-login { overflow: hidden; border-radius: var(--radius-md); background: #1a1a1d; border: 1px solid var(--border-subtle); }
-    .f1-login__main { padding: var(--space-9); }
-    .f1-login__top { display: flex; align-items: center; gap: var(--space-7); margin-bottom: var(--space-8); }
-    .f1-login__logo { width: 104px; height: 54px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; gap: 8px; background: #242427; font-family: var(--font-display); font-weight: 600; color: #fff; flex: none; }
-    .f1-login__logo span:first-child { color: #ff1717; font-style: italic; }
-    .f1-login__copy { flex: 1; min-width: 0; }
-    .f1-login__title { color: var(--text-primary); font-size: var(--text-lg); font-weight: 600; }
-    .f1-login__sub { color: var(--text-tertiary); font-size: var(--text-sm); margin-top: 2px; }
-    .f1-login__status { margin-left: auto; display: flex; align-items: center; gap: var(--space-4); }
-    .f1-login__fields { display: grid; gap: var(--space-7); }
-    .friends-add-form { align-items: end; }
-    .f1-login__actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-5); margin-top: var(--space-8); }
-    .f1-login__note { margin-top: var(--space-6); color: var(--text-tertiary); font-size: var(--text-sm); min-height: 20px; }
-    .ai-flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-5); }
-    .ai-step { padding: var(--space-7); border-radius: var(--radius-md); background: var(--surface-raised); border: 1px solid var(--border-subtle); position: relative; }
-    .ai-step__n { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--accent); font-weight: 600; }
-    .ai-step__t { font-size: var(--text-md); font-weight: 600; color: var(--text-primary); margin: 6px 0 4px; }
-    .ai-step__d { font-size: var(--text-sm); color: var(--text-tertiary); line-height: 1.4; }
-    .ai-step__arrow { position: absolute; right: -13px; top: 50%; transform: translateY(-50%); color: var(--border-strong); z-index: 2; }
-    .profile-photo { display: flex; align-items: center; gap: var(--space-7); min-width: 260px; }
-    .profile-photo__body { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
-    .profile-photo__actions { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
-    .profile-photo__input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-    .profile-photo__msg { font-size: var(--text-2xs); color: var(--text-tertiary); min-height: 16px; }
-
-    /* Favorites */
-    .fav-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-9); align-items: start; }
-    .fav-col__hd { display: flex; align-items: center; gap: var(--space-5); margin-bottom: var(--space-6); }
-    .fav-col__hd h4 { font-size: var(--text-md); font-weight: 600; color: var(--text-primary); margin: 0; }
-    .fav-col__count { margin-left: auto; font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--text-tertiary); }
-    .fav-ranked { display: flex; flex-direction: column; gap: var(--space-4); margin-bottom: var(--space-8); }
-    .fav-rank { display: flex; align-items: center; gap: var(--space-6); padding: var(--space-5) var(--space-6); border-radius: var(--radius-md); background: var(--surface-raised); border: 1px solid var(--border-subtle); }
-    .fav-rank[data-drag="true"] { cursor: grab; }
-    .fav-rank__num { display: grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: var(--radius-sm); background: var(--accent-quiet); color: var(--text-accent); font-family: var(--font-display); font-weight: 600; font-size: var(--text-sm); }
-    .fav-rank__num[data-gold="true"] { background: #e0b23a; color: #3a2a05; }
-    .fav-rank__id { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-    .fav-rank__name { font-size: var(--text-md); font-weight: 600; color: var(--text-primary); line-height: 1.2; }
-    .fav-rank__sub { font-size: var(--text-2xs); color: var(--text-tertiary); }
-    .fav-rank__ctrls { display: flex; align-items: center; gap: 2px; }
-    .fav-rank__btn { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: var(--radius-xs); color: var(--text-tertiary); cursor: pointer; border: 0; background: transparent; transition: var(--tr-control); }
-    .fav-rank__btn:hover { background: var(--surface-hover); color: var(--text-primary); }
-    .fav-rank__btn[disabled] { opacity: 0.25; pointer-events: none; }
-    .fav-rank__btn--remove:hover { background: var(--danger-quiet); color: var(--danger); }
-    .fav-empty { padding: var(--space-9); border-radius: var(--radius-md); border: 1px dashed var(--border-default); text-align: center; color: var(--text-tertiary); font-size: var(--text-sm); }
-    .fav-pool__label { font-size: var(--text-2xs); font-weight: 600; letter-spacing: var(--tracking-caps); color: var(--text-tertiary); margin-bottom: var(--space-5); }
-    .fav-pool { display: flex; flex-wrap: wrap; gap: var(--space-4); }
-    .fav-chip { display: inline-flex; align-items: center; gap: var(--space-4); height: 30px; padding: 0 var(--space-5) 0 var(--space-4); border-radius: var(--radius-pill); background: var(--surface-card); border: 1px solid var(--border-default); color: var(--text-secondary); font-family: var(--font-sans); font-size: var(--text-sm); font-weight: 500; cursor: pointer; transition: var(--tr-control); }
-    .fav-chip:hover { background: var(--surface-hover); border-color: var(--accent-border); color: var(--text-primary); }
-    .fav-chip__swatch { width: 9px; height: 9px; border-radius: 3px; flex: none; }
-    .fav-chip__add { color: var(--text-tertiary); display: inline-flex; }
+    .set { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 16px; align-items: start; }
+    .set__nav { position: sticky; top: 0; display: flex; flex-direction: column; gap: 2px; }
+    .set__nav .ax-item { color: var(--text-2); }
+    .set__nav .ax-item[data-on="true"] { background: var(--surface-card); color: var(--text-1); font-weight: 500; }
+    .set__col { display: flex; flex-direction: column; gap: 16px; min-width: 0; max-width: 980px; }
+    .set__col > section { padding: 22px 24px 14px; scroll-margin-top: 12px; }
+    .set__col > section > h2 { margin-bottom: 8px; font-size: 18px; letter-spacing: -0.01em; }
+    .set-row { display: flex; align-items: center; gap: 24px; min-height: 66px; padding: 10px 0; }
+    .set-row + .set-row, .set-form + .set-row, .set-row + .set-form { border-top: 1px solid var(--line-1); }
+    .set-row > div:first-child, .set-row__text { flex: 1; min-width: 0; }
+    .set-row > .ax-field { flex: 1; }
+    .set-row__text b { display: block; font-weight: 500; }
+    .set-row__text .ax-cap { display: block; margin-top: 2px; text-wrap: pretty; }
+    .set-form { display: flex; align-items: flex-end; gap: 12px; padding: 14px 0; }
+    .set-form .ax-field { flex: 1; }
+    .set-note { margin: 4px 0 10px !important; }
+    .provider__logo { display: grid; place-items: center; width: 34px; height: 34px; margin-right: -10px; border-radius: 9px; background: var(--surface-raised); flex: none; }
+    .provider__logo svg { width: 19px; height: 19px; fill: currentColor; }
+    .set-avatar { display: grid; place-items: center; width: 48px; height: 48px; overflow: hidden; border-radius: 50%; background: var(--surface-raised); font-weight: 600; flex: none; }
+    .set-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .set-code { font: 500 16px/1 var(--font-mono); letter-spacing: 0.04em; user-select: all; }
+    .fav-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px; padding-bottom: 8px; }
+    .fav-rank { display: flex; align-items: center; gap: 12px; min-height: 54px; }
+    .fav-rank + .fav-rank { border-top: 1px solid var(--line-1); }
+    .fav-rank > .ax-who { flex: 1; min-width: 0; }
+    .fav-rank__ctrls { display: flex; }
+    .fav-grid .ax-select { margin-top: 12px; }
+    .set-swatches { display: flex; gap: 12px; }
+    .set-swatches button { width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: var(--swatch); cursor: pointer; }
+    .set-swatches button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--surface-card), 0 0 0 5px var(--text-1); }
+    @media (max-width: 1000px) { .set { grid-template-columns: minmax(0, 1fr); } .set__nav { display: none; } .fav-grid { grid-template-columns: minmax(0, 1fr); } }
     `;
   }
 
   const SECTIONS = [
-    { id: "ai", label: "AI providers", icon: "radio" },
-    { id: "favorites", label: "Favorites", icon: "star" },
-    { id: "friends", label: "Friends", icon: "user" },
-    { id: "account", label: "Account", icon: "user" },
-    { id: "appearance", label: "Appearance", icon: "layers" },
-    { id: "notifications", label: "Notifications", icon: "bell" },
-    { id: "updates", label: "Updates", icon: "arrowDown" },
-    { id: "privacy", label: "Privacy", icon: "key" },
-    { id: "layouts", label: "Layout defaults", icon: "grid" },
+    { id: "ai", label: "AI" },
+    { id: "favorites", label: "Favorites" },
+    { id: "friends", label: "Friends" },
+    { id: "account", label: "F1 TV and profile" },
+    { id: "appearance", label: "Appearance" },
+    { id: "layouts", label: "Live racing" },
+    { id: "notifications", label: "Notifications" },
+    { id: "updates", label: "Updates" },
+    { id: "privacy", label: "Privacy" },
   ];
+  const HIGHLIGHT_SWATCHES = { magenta: "var(--highlight-magenta)", blue: "var(--highlight-blue)", purple: "var(--highlight-purple)", orange: "var(--highlight-orange)" };
   const DEFAULT_PREFS = {
     theme: "dark",
+    highlight: "magenta",
     reduceMotion: false,
     defaultPreset: "Intelligent",
     rememberLayout: true,
@@ -178,31 +144,6 @@
     }
   }
 
-  function RankList({ items, onMove, onRemove, kind }) {
-    if (items.length === 0) {
-      return <div className="fav-empty">No {kind} picked yet — add some below.</div>;
-    }
-    return (
-      <div className="fav-ranked">
-        {items.map((it, i) => (
-          <div className="fav-rank" key={it.key}>
-            <span className="fav-rank__num" data-gold={i === 0}>{i + 1}</span>
-            {it.avatar}
-            <span className="fav-rank__id">
-              <span className="fav-rank__name">{it.name}</span>
-              <span className="fav-rank__sub">{it.sub}</span>
-            </span>
-            <span className="fav-rank__ctrls">
-              <button className="fav-rank__btn" disabled={i === 0} aria-label="Move up" onClick={() => onMove(i, -1)}><Icon name="arrowUp" size={15} /></button>
-              <button className="fav-rank__btn" disabled={i === items.length - 1} aria-label="Move down" onClick={() => onMove(i, 1)}><Icon name="arrowDown" size={15} /></button>
-              <button className="fav-rank__btn fav-rank__btn--remove" aria-label="Remove" onClick={() => onRemove(it.key)}><Icon name="close" size={15} /></button>
-            </span>
-          </div>
-        ))}
-      </div>
-    );
-  }
-
   function ProviderLogo({ provider }) {
     if (provider === "grok") {
       return (
@@ -222,9 +163,63 @@
     );
   }
 
+  function initialsOf(name) {
+    return String(name || "").trim().split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase() || "–";
+  }
+
+  function Row({ title, note, children, lead }) {
+    return <div className="set-row">{lead}<div className="set-row__text"><b>{title}</b>{note && <span className="ax-cap">{note}</span>}</div>{children}</div>;
+  }
+
+  function Section({ id, title, children }) {
+    return <section className="ax-card" id={`settings-${id}`} data-section={id}><h2>{title}</h2>{children}</section>;
+  }
+
+  function Field({ label, ...rest }) {
+    return <label className="ax-field"><span className="ax-cap">{label}</span><input className="ax-input" {...rest} /></label>;
+  }
+
+  function RankList({ items, onMove, onRemove, empty }) {
+    if (!items.length) return <Empty>{empty}</Empty>;
+    return items.map((item, index) => (
+      <div className="fav-rank" key={item.key}>
+        <span className="ax-list__n">{index + 1}</span>
+        {item.body}
+        <span className="fav-rank__ctrls">
+          <IconBtn icon="arrowUp" label={`Move ${item.name} up`} disabled={index === 0} onClick={() => onMove(index, -1)} />
+          <IconBtn icon="arrowDown" label={`Move ${item.name} down`} disabled={index === items.length - 1} onClick={() => onMove(index, 1)} />
+          <IconBtn icon="close" label={`Remove ${item.name}`} onClick={() => onRemove(item.key)} />
+        </span>
+      </div>
+    ));
+  }
+
+  // Marks the section in view, and opens at the one another screen asked for.
+  function useSections() {
+    const [active, setActive] = React.useState(requestedSection || "ai");
+    const rootRef = React.useRef(null);
+    const jump = (id, behavior = "smooth") => {
+      setActive(id);
+      rootRef.current?.querySelector(`[data-section="${id}"]`)?.scrollIntoView({ behavior: document.documentElement.dataset.reduceMotion === "true" ? "auto" : behavior, block: "start" });
+    };
+    React.useEffect(() => {
+      if (requestedSection) jump(requestedSection, "auto");
+      requestedSection = "";
+      const seen = new Map();
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => seen.set(entry.target.dataset.section, entry.isIntersecting));
+        const first = SECTIONS.find((section) => seen.get(section.id));
+        if (first) setActive(first.id);
+      }, { rootMargin: "-90px 0px -55% 0px" });
+      rootRef.current?.querySelectorAll("[data-section]").forEach((node) => observer.observe(node));
+      return () => observer.disconnect();
+    }, []);
+    return { active, jump, rootRef };
+  }
+
   function Settings() {
     const { data: D, profile, updateProfile, refreshConnections } = window.PW.usePitWall();
-    const [sec, setSec] = React.useState("ai");
+    const { active, jump, rootRef } = useSections();
     const [model, setModel] = React.useState(() => normalizeSavedAiModel(localStorage.getItem(AI_MODEL_STORAGE)) || DEFAULT_AI_MODEL);
     const [userName, setUserName] = React.useState(profile.name || "");
     const [profileImageUrl, setProfileImageUrl] = React.useState(profile.profileImageUrl || "");
@@ -247,7 +242,8 @@
 
     const [appPrefs, setAppPrefs] = React.useState(() => {
       try {
-        const saved = { ...DEFAULT_PREFS, ...(JSON.parse(localStorage.getItem("pw-settings") || "{}")) };
+        const stored = JSON.parse(localStorage.getItem("pw-settings") || "{}");
+        const saved = { ...DEFAULT_PREFS, ...stored, ...normalizeAppearance(stored) };
         const videoQuality = normalizeVideoQualitySetting(profile.videoQuality || saved.videoQuality);
         return { ...saved, defaultPreset: normalizePresetName(saved.defaultPreset), videoQuality, f1LiveLatency: clampSyncLatency(saved.f1LiveLatency) };
       }
@@ -270,7 +266,7 @@
     const [socialIdentity, setSocialIdentity] = React.useState(null);
     const [socialFriends, setSocialFriends] = React.useState([]);
     const [friendCodeInput, setFriendCodeInput] = React.useState("");
-    const [friendStatus, setFriendStatus] = React.useState("Friends sync when the Apexline social backend is reachable.");
+    const [friendStatus, setFriendStatus] = React.useState("Share it to watch together.");
     const [updateStatus, setUpdateStatus] = React.useState({ status: "idle", currentVersion: "", update: null, message: "" });
     const [updateBusy, setUpdateBusy] = React.useState(false);
     const [f1LiveLatencyDraft, setF1LiveLatencyDraft] = React.useState(() => String(appPrefs.f1LiveLatency));
@@ -291,7 +287,7 @@
 
     React.useEffect(() => {
       localStorage.setItem("pw-settings", JSON.stringify(appPrefs));
-      applyThemePreference(appPrefs.theme);
+      applyAppearance(appPrefs);
     }, [appPrefs]);
 
     React.useEffect(() => {
@@ -340,11 +336,11 @@
           const identity = await window.pitwall.social.bootstrap({ profile });
           if (cancelled) return;
           setSocialIdentity(identity);
-          setFriendStatus(identity?.offline ? "Social backend is offline; your local friend code is ready." : "Friends ready.");
+          setFriendStatus(identity?.offline ? "Friends are offline right now. Your code still works later." : "Share it to watch together.");
           const list = await window.pitwall.social.friends({ userId: identity.userId }).catch(() => null);
           if (!cancelled && Array.isArray(list?.friends)) setSocialFriends(list.friends);
         } catch (error) {
-          if (!cancelled) setFriendStatus(error?.message || "Friends are unavailable.");
+          if (!cancelled) setFriendStatus(error?.message || "Friends didn’t load. Try Refresh.");
         }
       }
       loadSocial();
@@ -368,7 +364,7 @@
       try {
         const list = await window.pitwall.social.friends({ userId: socialIdentity.userId });
         setSocialFriends(Array.isArray(list?.friends) ? list.friends : []);
-        setFriendStatus("Friends refreshed.");
+        setFriendStatus("Friends are up to date.");
       } catch (error) {
         setFriendStatus(error?.message || "Could not refresh friends.");
       }
@@ -408,7 +404,7 @@
         const nextProfileImageUrl = String(reader.result || "");
         setProfileImageUrl(nextProfileImageUrl);
         profilePersistenceRef.current.persistNow({ profileImageUrl: nextProfileImageUrl });
-        setProfileImageMessage("Profile photo updated.");
+        setProfileImageMessage("Photo updated.");
       };
       reader.onerror = () => setProfileImageMessage("Could not read that image.");
       reader.readAsDataURL(file);
@@ -440,11 +436,11 @@
     function f1TvLoginMessage(status) {
       if (status.playbackTokenExpired) return "Your F1 TV sign-in has expired. Sign in again to play streams.";
       if (status.subscriptionActive === false) return "F1 TV is signed in, but the subscription is not active for playback. Activate it, then sign in again.";
-      if (status.authenticated) return "F1 TV playback token connected.";
+      if (status.authenticated) return "Signed in and ready to stream.";
       if (/subscription is not active|inactive|entitlement|rights/i.test(String(status.credentialError || ""))) return `F1 TV subscription is not active: ${status.credentialError}`;
       if (status.credentialError) return `F1 TV email/password sign-in did not return a playback token: ${status.credentialError}`;
       if (status.browserSession) return "Browser signed in. The playback token is still missing, so use email/password sign-in for streams.";
-      return "Sign-in window closed before a playback token was detected.";
+      return "The sign-in window closed before F1 TV finished. Try again.";
     }
 
     function updateApi() {
@@ -454,15 +450,15 @@
     async function checkForUpdates() {
       const updates = updateApi();
       if (!updates?.check) {
-        setUpdateStatus({ status: "unavailable", currentVersion: "", update: null, message: "Open Apexline as the macOS app to check for updates." });
+        setUpdateStatus({ status: "unavailable", currentVersion: "", update: null, message: "Updates only work in the installed app." });
         return;
       }
       setUpdateBusy(true);
       try {
         const status = await updates.check();
-        setUpdateStatus(status || { status: "unavailable", currentVersion: "", update: null, message: "Update feed did not return a status." });
+        setUpdateStatus(status || { status: "unavailable", currentVersion: "", update: null, message: "The update check gave no answer. Try again." });
       } catch {
-        setUpdateStatus({ status: "error", currentVersion: "", update: null, message: "Could not reach the Vercel update feed." });
+        setUpdateStatus({ status: "error", currentVersion: "", update: null, message: "Couldn’t check for updates. Check your connection." });
       } finally {
         setUpdateBusy(false);
       }
@@ -472,12 +468,12 @@
       const url = updateStatus.update?.url;
       if (!url) return;
       setUpdateBusy(true);
-      setUpdateStatus((current) => ({ ...current, message: "Downloading update. Apexline will restart when installation is ready." }));
+      setUpdateStatus((current) => ({ ...current, installError: "", message: "Downloading. Apexline restarts when it’s ready." }));
       try {
         await updateApi()?.install?.(url);
-        setUpdateStatus((current) => ({ ...current, message: "Installing update and restarting Apexline." }));
+        setUpdateStatus((current) => ({ ...current, message: "Installing, then restarting." }));
       } catch (error) {
-        setUpdateStatus((current) => ({ ...current, message: error?.message || "Could not install the update." }));
+        setUpdateStatus((current) => ({ ...current, installError: error?.message || "Could not install the update." }));
         setUpdateBusy(false);
       }
     }
@@ -527,12 +523,12 @@
     async function connectOAuthProvider(provider) {
       const auth = aiAuth();
       if (!auth?.authStart) {
-        setKeyStatus("Open the macOS app to connect OAuth providers");
+        setKeyStatus("Connecting an AI only works in the desktop app.");
         return;
       }
       setOauthBusy(provider);
       setOauthCode("");
-      setKeyStatus(`Opening ${providerLabel(provider)} sign-in… paste the code from the browser if asked.`);
+      setKeyStatus(`Opening ${providerLabel(provider)} sign-in in your browser.`);
       try {
         const status = await auth.authStart(provider);
         setOauthStatus(status || { codexConnected: false, grokConnected: false });
@@ -551,19 +547,19 @@
     async function submitOAuthCode(provider) {
       const auth = aiAuth();
       if (!auth?.authSubmitCode) {
-        setKeyStatus("Open the macOS app to paste an OAuth code");
+        setKeyStatus("Codes only work in the desktop app.");
         return;
       }
       const code = oauthCode.trim();
       if (!code) {
-        setKeyStatus("Paste the authorization code from the browser first");
+        setKeyStatus("Paste the code from the browser first.");
         return;
       }
       setOauthCodeBusy(true);
-      setKeyStatus(`Submitting ${providerLabel(provider)} code…`);
+      setKeyStatus(`Submitting ${providerLabel(provider)} code.`);
       try {
         await auth.authSubmitCode(provider, code);
-        setKeyStatus("Code accepted — finishing sign-in…");
+        setKeyStatus("Code accepted. Finishing sign-in.");
       } catch (error) {
         setKeyStatus(error.message || `Could not submit ${providerLabel(provider)} code`);
         setOauthCodeBusy(false);
@@ -593,11 +589,11 @@
     async function signInF1Tv(mode) {
       const auth = f1TvAuth();
       if (!auth) {
-        setF1Message("Open Apexline as the macOS app to connect F1 TV.");
+        setF1Message("F1 TV sign-in only works in the desktop app.");
         return;
       }
       setF1Busy(true);
-      setF1Message(mode === "embedded" ? "Opening F1 TV login..." : "Requesting F1 TV playback token...");
+      setF1Message(mode === "embedded" ? "Opening the F1 TV sign-in." : "Signing in to F1 TV. This can take a few seconds.");
       try {
         const status = await window.pitwall.f1tv.login({
           mode,
@@ -625,7 +621,7 @@
       try {
         const status = await auth.logout();
         setF1Status(status);
-        setF1Message("F1 TV session cleared.");
+        setF1Message("Signed out.");
         refreshConnections();
       } catch {
         setF1Message("Could not clear the F1 TV session.");
@@ -655,349 +651,147 @@
     const moveTeam = move(favTeams, persistFavoriteTeams);
     const f1SignedIn = Boolean(f1Status.authenticated);
     const f1BrowserSignedIn = Boolean(!f1SignedIn && f1Status.browserSession);
-    const f1BadgeLabel = f1SignedIn ? "Ready" : f1BrowserSignedIn ? "Browser signed in" : "Offline";
-    const f1BadgeTone = f1SignedIn ? "success" : f1BrowserSignedIn ? "warning" : "neutral";
     const f1Note = f1SignedIn
-      ? "F1 TV playback token is stored in Keychain and ready for streams."
+      ? "Signed in and ready to stream."
       : f1BrowserSignedIn
-        ? "F1 TV browser is signed in, but the playback token is still missing. Use email/password sign-in so Apexline can load streams."
-        : "No F1 TV playback token connected. MultiViewer uses its own app profile.";
+        ? "The browser is signed in, but the playback token is still missing. Sign in here with your email and password to play streams."
+        : "Sign in to watch live and replays. MultiViewer uses its own app profile, so sign in here too.";
+    const hasModels = aiModelOptions.length > 0;
+    const modelOptions = !hasModels ? [{ value: model, label: Object.keys(oauthStatus).some((key) => key.endsWith("Connected") && oauthStatus[key]) ? "No models listed" : "Connect an AI first" }]
+      : aiModelOptions.some((option) => option.value === model) ? aiModelOptions : [{ value: model, label: model.split(":")[1] }, ...aiModelOptions];
+    const driverPool = D.drivers.filter((driver) => !favDrivers.includes(driver.code));
+    const teamPool = D.constructors.filter((team) => !favTeams.includes(team.abbr));
+    const driverItems = favDrivers.filter((code) => D.byCode[code]).map((code) => ({ key: code, name: D.byCode[code].name, body: <Who code={code} /> }));
+    const teamItems = favTeams.map((abbr) => D.constructors.find((team) => team.abbr === abbr)).filter(Boolean).map((team) => ({
+      key: team.abbr, name: team.name,
+      body: <span className="ax-who"><TeamLogo team={team} size={32} /><span className="ax-ell"><b>{team.name}</b><small>{team.pos ? `P${team.pos} in the standings` : "Team"}</small></span></span>,
+    }));
+    const hasUpdate = Boolean(updateStatus.update);
+    const provider = (id, note) => {
+      const isConnected = Boolean(oauthStatus[`${id}Connected`]);
+      return (
+        <Row lead={<ProviderLogo provider={id} />} title={providerLabel(id)} note={isConnected ? "Connected. Your session stays in the macOS Keychain." : note}>
+          <Btn small kind={isConnected ? "ghost" : undefined} disabled={oauthBusy === id} onClick={() => (isConnected ? disconnectOAuthProvider(id) : connectOAuthProvider(id))}>{isConnected ? "Disconnect" : oauthBusy === id ? "Connecting" : "Connect"}</Btn>
+        </Row>
+      );
+    };
+
     return (
-      <div className="set">
-        <nav className="set__nav">
-          {SECTIONS.map((s) => (
-            <div className="set__navitem" key={s.id} data-active={sec === s.id} onClick={() => setSec(s.id)}>
-              <Icon name={s.icon} size={16} />{s.label}
-            </div>
-          ))}
+      <div className="ax set" ref={rootRef}>
+        <nav className="set__nav" aria-label="Settings sections">
+          {SECTIONS.map((section) => <button type="button" className="ax-item" key={section.id} data-on={active === section.id} aria-current={active === section.id ? "true" : undefined} onClick={() => jump(section.id)}>{section.label}</button>)}
         </nav>
-
         <div className="set__col">
-          {sec === "ai" && (
-            <>
-              <Card title="AI provider" subtitle="Apexline uses your own accounts. OAuth sessions stay in the macOS Keychain.">
-                <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                  <div className="provider">
-                    <ProviderLogo provider="codex" />
-                    <div style={{ flex: 1 }}>
-                      <div className="row__t">ChatGPT (Codex)</div>
-                      <div className="row__s">{oauthStatus.codexConnected ? "Connected · Codex OAuth" : "Not connected"}</div>
-                    </div>
-                    <Badge tone={oauthStatus.codexConnected ? "success" : "neutral"} dot>{oauthStatus.codexConnected ? "Active" : "OAuth"}</Badge>
-                    <Button variant={oauthStatus.codexConnected ? "ghost" : "secondary"} disabled={oauthBusy === "codex"} onClick={() => oauthStatus.codexConnected ? disconnectOAuthProvider("codex") : connectOAuthProvider("codex")}>{oauthStatus.codexConnected ? "Disconnect" : "Connect"}</Button>
-                  </div>
-                  <div className="provider">
-                    <ProviderLogo provider="grok" />
-                    <div style={{ flex: 1 }}>
-                      <div className="row__t">Grok</div>
-                      <div className="row__s">{oauthStatus.grokConnected ? "Connected · xAI OAuth" : "Not connected"}</div>
-                    </div>
-                    <Badge tone={oauthStatus.grokConnected ? "success" : "neutral"} dot>{oauthStatus.grokConnected ? "Active" : "OAuth"}</Badge>
-                    <Button variant={oauthStatus.grokConnected ? "ghost" : "secondary"} disabled={oauthBusy === "grok"} onClick={() => oauthStatus.grokConnected ? disconnectOAuthProvider("grok") : connectOAuthProvider("grok")}>{oauthStatus.grokConnected ? "Disconnect" : "Connect"}</Button>
-                  </div>
-                  {oauthBusy && (
-                    <div className="friends-add-form" style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 10, alignItems: "end" }}>
-                      <Input
-                        label="Authorization code"
-                        value={oauthCode}
-                        placeholder="Paste code or full callback URL from the browser"
-                        onChange={(e) => setOauthCode(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            submitOAuthCode(oauthBusy);
-                          }
-                        }}
-                      />
-                      <Button variant="secondary" disabled={oauthCodeBusy || !oauthCode.trim()} onClick={() => submitOAuthCode(oauthBusy)}>
-                        {oauthCodeBusy ? "Submitting…" : "Submit code"}
-                      </Button>
-                    </div>
-                  )}
-                  {keyStatus && <Badge tone="success">{keyStatus}</Badge>}
-                </div>
-              </Card>
+          <Section id="ai" title="AI">
+            {provider("codex", "Use your own ChatGPT account for Copilot and battle calls.")}
+            {provider("grok", "Use your own Grok account instead, or as well.")}
+            {oauthBusy && (
+              <form className="set-form" onSubmit={(event) => { event.preventDefault(); submitOAuthCode(oauthBusy); }}>
+                <Field label="Code from the browser, if it shows one" value={oauthCode} placeholder="Paste the code or the whole address" onChange={(event) => setOauthCode(event.target.value)} />
+                <Btn type="submit" kind="primary" disabled={oauthCodeBusy || !oauthCode.trim()}>{oauthCodeBusy ? "Checking" : "Use code"}</Btn>
+              </form>
+            )}
+            {keyStatus && <p className="ax-cap set-note" role="status">{keyStatus}</p>}
+            <Row title="Model" note="Used for battles, strategy and projections. Apexline works out the numbers itself and sends only those, never raw timing.">
+              <SelectBox label="Model" value={model} onChange={setModel} options={modelOptions} disabled={!hasModels} />
+            </Row>
+          </Section>
 
-              <Card title="Preferred model" subtitle="Used for battle detection, strategy & projections">
-                <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
-                  <SegmentedControl className="pw-seg--models" value={model} onChange={setModel} accent options={aiModelOptions} />
-                  <span style={{ fontSize: 13, color: "var(--text-tertiary)" }}>
-                    Structured JSON output mode · teaching system prompt enabled.
-                  </span>
-                </div>
-              </Card>
-
-              <Card title="How Apexline's AI works" subtitle="Hybrid: the app computes the precise numbers, the model reasons about strategy">
-                <div className="ai-flow">
-                  {[
-                    { n: "01", t: "Telemetry in", d: "OpenF1 stream: gaps, sectors, tyres, DRS." },
-                    { n: "02", t: "App computes", d: "Swift calculates deltas, deg rates, projections." },
-                    { n: "03", t: "Prompt + JSON", d: "Structured data + F1 system prompt → your model." },
-                    { n: "04", t: "Insights out", d: "JSON + commentary drives alerts & onboard pairs." },
-                  ].map((s, i) => (
-                    <div className="ai-step" key={i}>
-                      <span className="ai-step__n">{s.n}</span>
-                      <div className="ai-step__t">{s.t}</div>
-                      <div className="ai-step__d">{s.d}</div>
-                      {i < 3 && <span className="ai-step__arrow"><Icon name="chevronRight" size={16} /></span>}
-                    </div>
-                  ))}
-                </div>
-                <div className="row">
-                  <div className="row__txt"><div className="row__t">Auto-apply intelligent onboard pairs</div><div className="row__s">When a battle is detected, load both onboards into Battle Mode automatically.</div></div>
-                  <Switch defaultChecked />
-                </div>
-                <div className="row">
-                  <div className="row__txt"><div className="row__t">Stream telemetry to model</div><div className="row__s">Send computed (not raw) data on a 5-second cadence during live sessions.</div></div>
-                  <Switch defaultChecked />
-                </div>
-              </Card>
-            </>
-          )}
-
-          {sec === "favorites" && (() => {
-            const driverPool = D.drivers.filter((d) => !favDrivers.includes(d.code));
-            const teamPool = D.constructors.filter((c) => !favTeams.includes(c.abbr));
-            const driverItems = favDrivers.map((code) => {
-              const d = D.byCode[code];
-              if (!d) return null;
-              return { key: code, name: d.name, sub: d.team + " · #" + d.num,
-                avatar: <Avatar initials={d.code} number={d.num} ring={d.color} src={d.remoteImage || d.image} size="md" /> };
-            }).filter(Boolean);
-            const teamItems = favTeams.map((abbr) => {
-              const c = D.constructors.find((x) => x.abbr === abbr);
-              if (!c) return null;
-              return { key: abbr, name: c.name, sub: "Constructor · P" + c.pos,
-                avatar: <Avatar initials={c.abbr} square ring={c.color} src={c.logo} size="md" /> };
-            }).filter(Boolean);
-            return (
-              <Card title="Favorites" subtitle="Rank your drivers and teams. Highlights, news and the dashboard prioritize your top picks — #1 leads everywhere.">
-                <div className="fav-grid">
-                  {/* Drivers */}
-                  <div>
-                    <div className="fav-col__hd">
-                      <Icon name="user" size={16} />
-                      <h4>Drivers</h4>
-                      <span className="fav-col__count">{favDrivers.length} ranked</span>
-                    </div>
-                    <RankList items={driverItems} kind="drivers" onMove={moveDriver}
-                      onRemove={(k) => persistFavoriteDrivers(favDrivers.filter((c) => c !== k))} />
-                    {driverPool.length > 0 && (
-                      <>
-                        <div className="fav-pool__label">Add a driver</div>
-                        <div className="fav-pool">
-                          {driverPool.map((d) => (
-                            <button className="fav-chip" key={d.code} onClick={() => persistFavoriteDrivers([...favDrivers, d.code])}>
-                              <span className="fav-chip__swatch" style={{ background: d.color }} />
-                              {d.code}
-                              <span className="fav-chip__add"><Icon name="plus" size={13} /></span>
-                            </button>
-                          ))}
-                        </div>
-                      </>
-                    )}
-                  </div>
-
-                  {/* Teams */}
-                  <div>
-                    <div className="fav-col__hd">
-                      <Icon name="trophy" size={16} />
-                      <h4>Teams</h4>
-                      <span className="fav-col__count">{favTeams.length} ranked</span>
-                    </div>
-                    <RankList items={teamItems} kind="teams" onMove={moveTeam}
-                      onRemove={(k) => persistFavoriteTeams(favTeams.filter((a) => a !== k))} />
-                    {teamPool.length > 0 && (
-                      <>
-                        <div className="fav-pool__label">Add a team</div>
-                        <div className="fav-pool">
-                          {teamPool.map((c) => (
-                            <button className="fav-chip" key={c.abbr} onClick={() => persistFavoriteTeams([...favTeams, c.abbr])}>
-                              <span className="fav-chip__swatch" style={{ background: c.color }} />
-                              {c.name}
-                              <span className="fav-chip__add"><Icon name="plus" size={13} /></span>
-                            </button>
-                          ))}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-              </Card>
-            );
-          })()}
-
-          {sec === "friends" && (
-            <Card title="Friends" subtitle="Add Apexline friends for Watch Party chat and synced sessions.">
-              <div className="row" style={{ paddingTop: 0 }}>
-                <div className="row__txt">
-                  <div className="row__t">Your friend code</div>
-                  <div className="row__s">Share this with people you want to watch live races or replays with.</div>
-                </div>
-                <div className="profile-photo__body">
-                  <div className="f1-login__title">{socialIdentity?.friendCode || "Pending"}</div>
-                  <div className="profile-photo__msg">{friendStatus}</div>
-                </div>
+          <Section id="favorites" title="Favorites">
+            <p className="ax-cap set-note">Your first pick leads the dashboard, news and onboards.</p>
+            <div className="fav-grid">
+              <div>
+                <RankList items={driverItems} empty="No drivers yet." onMove={moveDriver} onRemove={(code) => persistFavoriteDrivers(favDrivers.filter((item) => item !== code))} />
+                {driverPool.length > 0 && <SelectBox label="Add a driver" value="" onChange={(code) => code && persistFavoriteDrivers([...favDrivers, code])} options={[{ value: "", label: "Add a driver" }, ...driverPool.map((driver) => ({ value: driver.code, label: driver.name }))]} />}
               </div>
-              <div className="row">
-                <div className="row__txt">
-                  <div className="row__t">Add friend</div>
-                  <div className="row__s">Friend identities are Apexline-local and separate from F1 TV or AI accounts.</div>
-                </div>
-                <div className="f1-login__fields friends-add-form" style={{ gridTemplateColumns: "minmax(0, 1fr) auto" }}>
-                  <Input label="Friend code" value={friendCodeInput} placeholder="AB12CD34" onChange={(e) => setFriendCodeInput(e.target.value.toUpperCase())} />
-                  <Button variant="secondary" onClick={addFriendByCode}>Add</Button>
-                </div>
+              <div>
+                <RankList items={teamItems} empty="No teams yet." onMove={moveTeam} onRemove={(abbr) => persistFavoriteTeams(favTeams.filter((item) => item !== abbr))} />
+                {teamPool.length > 0 && <SelectBox label="Add a team" value="" onChange={(abbr) => abbr && persistFavoriteTeams([...favTeams, abbr])} options={[{ value: "", label: "Add a team" }, ...teamPool.map((team) => ({ value: team.abbr, label: team.name }))]} />}
               </div>
-              <div className="row">
-                <div className="row__txt">
-                  <div className="row__t">Accepted friends</div>
-                  <div className="row__s">{socialFriends.length ? `${socialFriends.length} friend${socialFriends.length === 1 ? "" : "s"} available for Watch Party invites.` : "No friends added yet."}</div>
-                </div>
-                <Button variant="ghost" onClick={refreshFriends}>Refresh</Button>
-              </div>
-              {socialFriends.map((item, index) => (
-                <div className="row" key={item.friend?.userId || index}>
-                  <div className="row__txt">
-                    <div className="row__t">{item.friend?.displayName || "Apexline fan"}</div>
-                    <div className="row__s">{item.status || "accepted"}</div>
-                  </div>
-                  <Button variant="ghost" disabled>Remove</Button>
-                </div>
-              ))}
-            </Card>
-          )}
+            </div>
+          </Section>
 
-          {sec === "account" && (
-            <Card title="F1 TV account" subtitle="Required to watch live streams. The sign-in session stays inside this Mac app.">
-              <div className="row" style={{ paddingTop: 0 }}>
-                <div className="row__txt">
-                  <div className="row__t">Your name</div>
-                  <div className="row__s">Used for greetings and local personalization only.</div>
-                </div>
-                <Input label="Display name" value={userName} placeholder="Enter your name" onChange={(event) => {
-                  const name = event.target.value;
-                  setUserName(name);
-                  profilePersistenceRef.current.scheduleName(name);
-                }} />
-              </div>
-              <div className="row">
-                <div className="row__txt">
-                  <div className="row__t">Profile picture</div>
-                  <div className="row__s">Shown in the Apexline sidebar and stored with this local app profile.</div>
-                </div>
-                <div className="profile-photo">
-                  <Avatar initials={(userName || "PW").trim().slice(0, 2).toUpperCase()} src={profileImageUrl} size="lg" />
-                  <div className="profile-photo__body">
-                    <div className="profile-photo__actions">
-                      <input id="profile-image-input" className="profile-photo__input" ref={profileImageInputRef} type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" onChange={selectProfileImage} />
-                      <Button variant="secondary" onClick={() => profileImageInputRef.current?.click()}>Choose photo</Button>
-                      {profileImageUrl && <Button variant="ghost" onClick={() => {
-                        setProfileImageUrl("");
-                        profilePersistenceRef.current.persistNow({ profileImageUrl: "" });
-                        setProfileImageMessage("Profile photo cleared.");
-                      }}>Clear photo</Button>}
-                    </div>
-                    <div className="profile-photo__msg">{profileImageMessage || "PNG, JPG, GIF, WebP, or SVG under 2 MB."}</div>
-                  </div>
-                </div>
-              </div>
-              <div className="f1-login">
-                <div className="f1-login__main">
-                  <div className="f1-login__top">
-                    <div className="f1-login__logo"><span>F1</span><b>TV</b></div>
-                    <div className="f1-login__copy">
-                      <div className="f1-login__title">F1 TV</div>
-                      <div className="f1-login__sub">Sign in with your F1 TV account. MultiViewer uses its own app profile, so sign in here too.</div>
-                    </div>
-                    <div className="f1-login__status">
-                      {(f1SignedIn || f1BrowserSignedIn) && <Button variant="ghost" disabled={f1Busy} onClick={signOutF1Tv}>Sign out</Button>}
-                      <Badge tone={f1BadgeTone} dot>{f1BadgeLabel}</Badge>
-                    </div>
-                  </div>
-                  {!f1SignedIn && (
-                    <>
-                      <div className="f1-login__fields">
-                        <Input label="Email" value={f1Email} placeholder="Email" onChange={(e) => setF1Email(e.target.value)} />
-                        <Input label="Password" type="password" value={f1Password} placeholder="Password" onChange={(e) => setF1Password(e.target.value)} />
-                      </div>
-                      <div className="f1-login__actions">
-                        <Button variant="secondary" disabled={f1Busy} onClick={() => signInF1Tv("credentials")}>{f1Busy ? "Opening..." : "SIGN IN"}</Button>
-                      </div>
-                    </>
-                  )}
-                  <div className="f1-login__note">{f1Message || f1Note}</div>
-                </div>
-              </div>
-              <div className="row"><div className="row__txt"><div className="row__t">Unofficial companion app</div><div className="row__s">Apexline requires an active F1 TV subscription. Not affiliated with Formula 1.</div></div></div>
-            </Card>
-          )}
+          <Section id="friends" title="Friends">
+            <Row title="Your code" note={friendStatus}>
+              <span className="set-code">{socialIdentity?.friendCode || "–"}</span>
+              <Btn small icon="copy" disabled={!socialIdentity?.friendCode} onClick={() => navigator.clipboard?.writeText(socialIdentity.friendCode).then(() => setFriendStatus("Code copied."), () => setFriendStatus("Select the code to copy it."))}>Copy</Btn>
+            </Row>
+            <form className="set-form" onSubmit={(event) => { event.preventDefault(); addFriendByCode(); }}>
+              <Field label="Add a friend" value={friendCodeInput} placeholder="Their code" onChange={(event) => setFriendCodeInput(event.target.value.toUpperCase())} />
+              <Btn type="submit" disabled={!friendCodeInput.trim()}>Add</Btn>
+            </form>
+            <Row title={socialFriends.length ? `${socialFriends.length} friend${socialFriends.length === 1 ? "" : "s"}` : "No friends yet"} note={socialFriends.length ? "You can invite them to a watch party." : "Add someone to watch races together on the same second."}>
+              <Btn small kind="ghost" icon="refresh" onClick={refreshFriends}>Refresh</Btn>
+            </Row>
+            {socialFriends.map((item, index) => <Row key={item.friend?.userId || index} title={item.friend?.displayName || "Apexline fan"} note={item.status && item.status !== "accepted" ? "Waiting for them to accept" : "Friend"} />)}
+          </Section>
 
-          {sec === "appearance" && (
-            <Card title="Appearance" subtitle="Theme & display">
-              <div className="row"><div className="row__txt"><div className="row__t">Theme</div><div className="row__s">Changes primary actions, accents, borders, and focus color.</div></div>
-                <SegmentedControl value={appPrefs.theme} onChange={(value) => setPref("theme", value)} options={THEME_OPTIONS} /></div>
-              <div className="row"><div className="row__txt"><div className="row__t">Reduce motion</div><div className="row__s">Minimize pulses and transitions.</div></div><Switch checked={appPrefs.reduceMotion} onChange={(value) => setPref("reduceMotion", value)} /></div>
-            </Card>
-          )}
+          <Section id="account" title="F1 TV and profile">
+            <Row title="F1 TV" note={<span role="status">{f1Message || f1Note}</span>}>
+              {(f1SignedIn || f1BrowserSignedIn) && <Btn small kind="ghost" disabled={f1Busy} onClick={signOutF1Tv}>Sign out</Btn>}
+            </Row>
+            {!f1SignedIn && (
+              <form className="set-form f1-login" onSubmit={(event) => { event.preventDefault(); signInF1Tv("credentials"); }}>
+                <Field label="F1 TV email" type="email" autoComplete="username" value={f1Email} onChange={(event) => setF1Email(event.target.value)} />
+                <Field label="Password" type="password" autoComplete="current-password" value={f1Password} onChange={(event) => setF1Password(event.target.value)} />
+                <Btn type="submit" kind="primary" disabled={f1Busy}>{f1Busy ? "Signing in" : "Sign in"}</Btn>
+              </form>
+            )}
+            <div className="set-row">
+              <span className="set-avatar">{profileImageUrl ? <img src={profileImageUrl} alt="" /> : initialsOf(userName)}</span>
+              <Field label="Display name" value={userName} placeholder="Your name" onChange={(event) => {
+                const name = event.target.value;
+                setUserName(name);
+                profilePersistenceRef.current.scheduleName(name);
+              }} />
+              <span className="ax-row" style={{ alignSelf: "flex-end", gap: 6 }}>
+                <input id="profile-image-input" hidden ref={profileImageInputRef} type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" onChange={selectProfileImage} />
+                <Btn onClick={() => profileImageInputRef.current?.click()}>Choose photo</Btn>
+                {profileImageUrl && <Btn kind="ghost" onClick={() => {
+                  setProfileImageUrl("");
+                  profilePersistenceRef.current.persistNow({ profileImageUrl: "" });
+                  setProfileImageMessage("Photo removed.");
+                }}>Clear photo</Btn>}
+              </span>
+            </div>
+            {profileImageMessage && <p className="ax-cap set-note" role="status">{profileImageMessage}</p>}
+            <p className="ax-cap set-note">Apexline is an unofficial companion app and needs an active F1 TV subscription.</p>
+          </Section>
 
-          {sec === "notifications" && (
-            <Card title="Notifications" subtitle="What Apexline pings you about">
-              {[
-                ["lightsOut", "Race reminders", "5 minutes before selected race starts"],
-              ].map((r) => (
-                <div className="row" key={r[0]}><div className="row__txt"><div className="row__t">{r[1]}</div><div className="row__s">{r[2]}</div></div><Switch checked={appPrefs.notifications[r[0]]} onChange={(value) => setNotification(r[0], value)} /></div>
-              ))}
-            </Card>
-          )}
+          <Section id="appearance" title="Appearance">
+            <Row title="Theme" note="Live racing stays dark, so the video reads best."><Seg label="Theme" value={appPrefs.theme} onChange={(value) => setPref("theme", value)} options={THEME_OPTIONS} /></Row>
+            <Row title="Highlight" note="The one bright color: live, now, focus and your driver.">
+              <span className="set-swatches">{HIGHLIGHT_OPTIONS.map((option) => <button type="button" key={option.value} title={option.label} aria-label={option.label} aria-pressed={appPrefs.highlight === option.value} style={{ "--swatch": HIGHLIGHT_SWATCHES[option.value] }} onClick={() => setPref("highlight", option.value)} />)}</span>
+            </Row>
+            <Row title="Reduce motion" note="Everything appears in its final place."><Switch label="Reduce motion" checked={appPrefs.reduceMotion} onChange={(value) => setPref("reduceMotion", value)} /></Row>
+          </Section>
 
-          {sec === "updates" && (
-            <Card title="Updates" subtitle="Checks the public Vercel release feed without exposing the private source repo.">
-              <div className="row" style={{ paddingTop: 0 }}>
-                <div className="row__txt">
-                  <div className="row__t">Installed version</div>
-                  <div className="row__s">{updateStatus.currentVersion ? "Version " + updateStatus.currentVersion : "Version is available in the packaged macOS app."}</div>
-                </div>
-                <Badge tone={updateStatus.status === "available" ? "warning" : updateStatus.status === "current" ? "success" : "neutral"} dot>
-                  {updateStatus.status === "available" ? "Update" : updateStatus.status === "current" ? "Current" : "Feed"}
-                </Badge>
-              </div>
-              <div className="row">
-                <div className="row__txt">
-                  <div className="row__t">{updateStatus.update ? "Version " + updateStatus.update.version + " available" : "Vercel update feed"}</div>
-                  <div className="row__s">{updateStatus.message || "Apexline checks for a newer signed or manually installed macOS build."}</div>
-                </div>
-                <Button variant="ghost" disabled={updateBusy} onClick={checkForUpdates}>{updateBusy ? "Checking..." : "Check"}</Button>
-                {updateStatus.update && <Button variant="secondary" disabled={updateBusy} onClick={installUpdateAndRestart}>Install & Restart</Button>}
-              </div>
-              {updateStatus.update?.notes && (
-                <div className="row">
-                  <div className="row__txt">
-                    <div className="row__t">Release notes</div>
-                    <div className="row__s">{updateStatus.update.notes}</div>
-                  </div>
-                </div>
-              )}
-            </Card>
-          )}
+          <Section id="layouts" title="Live racing">
+            <Row title="Start with" note="The layout you see when you open Live racing."><Seg label="Start with" value={appPrefs.defaultPreset} onChange={(value) => setPref("defaultPreset", value)} options={[{ value: "Intelligent", label: "Intelligent" }, { value: "Battle Mode", label: "Battle" }, { value: "Data Overload", label: "Data" }]} /></Row>
+            <Row title="Remember my layout" note="Bring back panes and sizes next time."><Switch label="Remember my layout" checked={appPrefs.rememberLayout} onChange={(value) => setPref("rememberLayout", value)} /></Row>
+            <Row title="Video quality" note="Max needs a very strong connection. High suits 200 Mbps and up, Medium about 100, Low about 50."><Seg label="Video quality" value={appPrefs.videoQuality} onChange={(value) => setPref("videoQuality", value)} options={VIDEO_QUALITY_OPTIONS} /></Row>
+            <Row title="Delay behind live" note="Other streams keep their own offset from this.">
+              <label className="ax-row" style={{ gap: 8 }}><input className="ax-input" type="number" min="8" max="90" step="0.5" aria-label="Seconds behind live" style={{ width: 84 }} value={f1LiveLatencyDraft} onChange={(event) => setF1LiveLatencyDraft(event.target.value)} onBlur={(event) => commitF1LiveLatency(event.target.value)} onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()} /><span className="ax-cap">seconds</span></label>
+            </Row>
+            <Row title="Telemetry on every pane" note="Speed, gear, throttle and gap."><Switch label="Telemetry on every pane" checked={appPrefs.telemetryDefault} onChange={(value) => setPref("telemetryDefault", value)} /></Row>
+          </Section>
 
-          {sec === "privacy" && (
-            <Card title="Privacy" subtitle="What Apexline sends about itself">
-              <div className="row"><div className="row__txt"><div className="row__t">Share anonymous usage stats</div><div className="row__s">Sends a daily ping with a random install ID, app version and OS version. No personal data.</div></div><Switch checked={usageStatsEnabled} onChange={changeUsageStats} /></div>
-            </Card>
-          )}
+          <Section id="notifications" title="Notifications">
+            <Row title="Race reminders" note="Five minutes before the races you picked in Schedule."><Switch label="Race reminders" checked={appPrefs.notifications?.lightsOut !== false} onChange={(value) => setNotification("lightsOut", value)} /></Row>
+          </Section>
 
-          {sec === "layouts" && (
-            <Card title="Layout defaults" subtitle="Your starting Live Racing layout">
-              <div className="row"><div className="row__txt"><div className="row__t">Default preset</div><div className="row__s">Applied when you enter Live Racing.</div></div>
-                <SegmentedControl value={appPrefs.defaultPreset} onChange={(value) => setPref("defaultPreset", value)} options={[{ value: "Intelligent", label: "Intelligent" }, { value: "Battle Mode", label: "Battle" }, { value: "Data Overload", label: "Data" }]} /></div>
-              <div className="row"><div className="row__txt"><div className="row__t">Remember last layout</div><div className="row__s">Restore your panes, sidebars & sizes next session.</div></div><Switch checked={appPrefs.rememberLayout} onChange={(value) => setPref("rememberLayout", value)} /></div>
-              <div className="row"><div className="row__txt"><div className="row__t">Video quality</div><div className="row__s">Max for very strong connections, High for 200 Mbps+, Medium for around 100 Mbps, Low for around 50 Mbps.</div></div>
-                <SegmentedControl value={appPrefs.videoQuality} onChange={(value) => setPref("videoQuality", value)} options={VIDEO_QUALITY_OPTIONS} /></div>
-              <div className="row"><div className="row__txt"><div className="row__t">F1 Live sync latency</div><div className="row__s">Baseline delay behind live edge. Other stream targets keep their relative offset when this changes.</div></div><Input label="Seconds" type="number" value={f1LiveLatencyDraft} onChange={(e) => setF1LiveLatencyDraft(e.target.value)} onBlur={(e) => commitF1LiveLatency(e.target.value)} /></div>
-              <div className="row"><div className="row__txt"><div className="row__t">Telemetry overlay by default</div><div className="row__s">Show speed, gear, throttle, and gap on every new pane.</div></div><Switch checked={appPrefs.telemetryDefault} onChange={(value) => setPref("telemetryDefault", value)} /></div>
-            </Card>
-          )}
+          <Section id="updates" title="Updates">
+            <Row title={hasUpdate ? `Version ${updateStatus.update.version} is ready` : updateStatus.currentVersion ? `Version ${updateStatus.currentVersion}` : "Apexline"}
+              note={<span role="status">{updateStatus.installError ? updateStatus.installError : hasUpdate && !updateBusy ? `${updateStatus.currentVersion ? `You have ${updateStatus.currentVersion}. ` : ""}Installing restarts the app.` : updateStatus.message || "Looking for a newer version."}</span>}>
+              {(!hasUpdate || updateStatus.installError) && <Btn small disabled={updateBusy} onClick={checkForUpdates}>{updateBusy ? "Checking" : "Check now"}</Btn>}
+              {hasUpdate && <Btn small kind="primary" disabled={updateBusy} onClick={installUpdateAndRestart}>{updateBusy ? "Installing" : updateStatus.installError ? "Try again" : "Install and restart"}</Btn>}
+            </Row>
+            {updateStatus.update?.notes && <Row title="What’s new" note={updateStatus.update.notes} />}
+          </Section>
+
+          <Section id="privacy" title="Privacy">
+            <Row title="Anonymous usage stats" note="One ping a day: a random ID, the app version and the macOS version."><Switch label="Anonymous usage stats" checked={usageStatsEnabled} onChange={changeUsageStats} /></Row>
+          </Section>
         </div>
       </div>
     );
@@ -1005,4 +799,6 @@
 
   window.PW = window.PW || {};
   window.PW.Settings = Settings;
+  // Other screens call this just before switching to Settings.
+  window.PW.openSettings = (section) => { requestedSection = section; };
 })();

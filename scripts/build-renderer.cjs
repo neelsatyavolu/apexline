@@ -6,6 +6,7 @@ const root = path.resolve(__dirname, "..");
 const srcDir = path.join(root, "ui_kits/pitwall");
 const outDir = path.join(root, "dist/pitwall");
 const screens = [
+  "Kit",
   "DataProvider",
   "AppShell",
   "Dashboard",
@@ -29,13 +30,6 @@ fs.copyFileSync(path.join(srcDir, "social.js"), path.join(outDir, "social.js"));
 fs.copyFileSync(path.join(srcDir, "theme.js"), path.join(outDir, "theme.js"));
 fs.copyFileSync(path.join(srcDir, "trackmap-circuits.js"), path.join(outDir, "trackmap-circuits.js"));
 
-// _ds_bundle.js also carries stale demo copies of every ui_kits/pitwall screen
-// (~145 KB) that are parsed and evaluated on the startup path, then deleted.
-// Ship only the design-system components; the real screens load from dist.
-const DS_STALE_SCREEN_MODULE = /\/\/ (ui_kits\/pitwall\/[A-Za-z]+\.jsx)\ntry \{ \(\(\) => \{\n[\s\S]*?\} catch \(e\) \{ __ds_ns\.__errors\.push\(\{ path: "\1", error: String\(\(e && e\.message\) \|\| e\) \}\); \}\n/g;
-const dsBundle = fs.readFileSync(path.join(root, "_ds_bundle.js"), "utf8");
-fs.writeFileSync(path.join(outDir, "ds_bundle.js"), dsBundle.replace(DS_STALE_SCREEN_MODULE, ""));
-
 for (const name of screens) {
   const sourcePath = path.join(srcDir, `${name}.jsx`);
   const outPath = path.join(outDir, `${name}.js`);
@@ -44,7 +38,7 @@ for (const name of screens) {
   fs.writeFileSync(outPath, code + "\n");
 }
 
-const initialScreenScripts = ["DataProvider", "AppShell", "Dashboard"]
+const initialScreenScripts = ["Kit", "DataProvider", "AppShell", "Dashboard"]
   .map((name) => `<script src="${name}.js"></script>`)
   .join("\n");
 const html = `<!-- Built Apexline renderer. Source: ui_kits/pitwall/index.html -->
@@ -56,39 +50,25 @@ const html = `<!-- Built Apexline renderer. Source: ui_kits/pitwall/index.html -
 <title>Apexline</title>
 <link rel="stylesheet" href="../../styles.css">
 <style>
-  html, body { margin: 0; height: 100%; background: #07090d; }
+  html, body { margin: 0; height: 100%; background: var(--bg-0, #0f0f11); }
   #root { height: 100vh; }
-  .startup-load { min-height: 100vh; display: grid; place-items: center; padding: 32px; background: #07090d; color: #e8edf5; }
-  .startup-load__panel { width: min(400px, 100%); text-align: center; }
-  .startup-load__mark { width: 56px; height: 56px; margin: 0 auto 18px; border-radius: 16px; display: block; }
-  .startup-load__kicker { color: #e80020; font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
-  .startup-load__title { margin: 10px 0 8px; font-size: 28px; line-height: 1.05; }
-  .startup-load__copy { margin: 0 auto; max-width: 34ch; color: #9aa4b5; font-size: 14px; line-height: 1.45; }
-  .startup-load__bar { position: relative; height: 3px; margin: 22px auto 0; overflow: hidden; border-radius: 99px; background: rgba(255,255,255,.08); }
-  .startup-load__bar span { position: absolute; inset: 0 auto 0 0; width: 38%; border-radius: inherit; background: #e80020; animation: pwStartupLoad 1.05s ease-in-out infinite; }
-  @keyframes pwStartupLoad { 0% { transform: translateX(-105%); } 55%,100% { transform: translateX(260%); } }
-  ::-webkit-scrollbar { width: 11px; height: 11px; }
-  ::-webkit-scrollbar-thumb { background: var(--ink-600); border-radius: 99px; border: 3px solid transparent; background-clip: content-box; }
-  ::-webkit-scrollbar-thumb:hover { background: var(--ink-500); background-clip: content-box; }
-  ::-webkit-scrollbar-track { background: transparent; }
+  .startup-load { min-height: 100vh; display: grid; place-items: center; padding: 32px; background: var(--bg-0, #0f0f11); color: var(--text-1, #f4f4f5); }
+  .startup-load__panel { text-align: center; }
+  .startup-load__mark { width: 56px; height: 56px; margin: 0 auto 18px; display: block; }
 </style>
+<script src="theme.js"></script>
 </head>
 <body>
 <div id="root">
   <div class="startup-load" aria-busy="true">
     <section class="startup-load__panel">
       <img class="startup-load__mark" src="../../assets/logo-mark.svg" alt="" />
-      <div class="startup-load__kicker">Apexline</div>
-      <h1 class="startup-load__title">Loading live F1 data</h1>
-      <p class="startup-load__copy">Race, standings, and news stay hidden until this snapshot is fresh.</p>
-      <div class="startup-load__bar"><span></span></div>
+      <div>Loading live F1 data</div>
     </section>
   </div>
 </div>
 <script src="../../node_modules/react/umd/react.production.min.js"></script>
 <script src="../../node_modules/react-dom/umd/react-dom.production.min.js"></script>
-<script src="ds_bundle.js"></script>
-<script src="theme.js"></script>
 <script src="data.js"></script>
 <script src="sync.js"></script>
 <script src="social.js"></script>
@@ -110,9 +90,11 @@ ${initialScreenScripts}
     copilot: "Copilot.js",
     settings: "Settings.js",
   };
-  const SCREEN_GLOBALS = {
+  const loadedScreenScripts = new Set(["dashboard"]);
+  const TITLES = {
+    dashboard: "Dashboard",
     weekend: "Weekend",
-    trackmap: "TrackMap",
+    trackmap: "Track map",
     leaderboards: "Leaderboards",
     drivers: "Drivers",
     teams: "Teams",
@@ -121,27 +103,6 @@ ${initialScreenScripts}
     analytics: "Analytics",
     copilot: "Copilot",
     settings: "Settings",
-  };
-  // _ds_bundle.js historically stamped demo screen components onto window.PW.
-  // Those capture window.PW_DATA at bundle-eval time (before data.js) and must
-  // never short-circuit the real dist/pitwall screen scripts.
-  window.PW = window.PW || {};
-  for (const globalName of [...Object.values(SCREEN_GLOBALS), "LiveRacing"]) {
-    delete window.PW[globalName];
-  }
-  const loadedScreenScripts = new Set(["dashboard"]);
-  const TITLES = {
-    dashboard: { t: "Dashboard", c: "Live F1 overview" },
-    weekend: { t: "Weekend", c: "Race weekend" },
-    trackmap: { t: "Track Map", c: "Circuit & live positions" },
-    leaderboards: { t: "Leaderboards", c: "2026 Championship" },
-    drivers: { t: "Drivers", c: "2026 grid" },
-    teams: { t: "Teams", c: "Constructors" },
-    schedule: { t: "Schedule", c: "2026 Season" },
-    news: { t: "News", c: "Live feed" },
-    analytics: { t: "Analytics", c: "Deep dives" },
-    copilot: { t: "AI Copilot", c: "Race intelligence" },
-    settings: { t: "Settings", c: "" },
   };
   function loadRuntimeScript(source) {
     if (runtimeScriptPromises.has(source)) return runtimeScriptPromises.get(source);
@@ -197,8 +158,8 @@ ${initialScreenScripts}
     render() {
       if (!this.state.error) return this.props.children;
       return React.createElement("div", { className: "pw-screen-loading", role: "alert" },
-        React.createElement("span", null, "This screen hit an error."),
-        React.createElement("button", { type: "button", onClick: () => this.setState({ error: null }) }, "Reload screen"),
+        React.createElement("span", null, "Something went wrong on this screen."),
+        React.createElement("button", { type: "button", onClick: () => this.setState({ error: null }) }, "Try again"),
         this.props.onExit ? React.createElement("button", { type: "button", onClick: this.props.onExit }, "Back to dashboard") : null,
       );
     }
@@ -216,7 +177,7 @@ ${initialScreenScripts}
           if (!cancelled) setLoadedScreen(screen);
         })
         .catch(() => {
-          if (!cancelled) setLoadError("Unable to load this screen.");
+          if (!cancelled) setLoadError("This screen didn’t load.");
         });
       return () => {
         cancelled = true;
@@ -227,10 +188,11 @@ ${initialScreenScripts}
       if (result && result.teamAbbr) localStorage.setItem("pw-team-focus", result.teamAbbr);
       if (result && result.screen) setScreen(result.screen);
     }
-    const meta = TITLES[screen] || { t: "", c: "" };
+    const title = TITLES[screen] || "";
+    window.PW_THEME.setLiveScreen(screen === "live");
     if (loadedScreen !== screen) {
       const loading = React.createElement("div", { className: "pw-screen-loading", role: "status" },
-        React.createElement("span", null, loadError || "Loading " + (meta.t || "screen") + "…"),
+        React.createElement("span", null, loadError || "Loading " + (title ? title.toLowerCase() : "live racing") + "…"),
         loadError ? React.createElement("button", { type: "button", onClick: () => setLoadAttempt((attempt) => attempt + 1) }, "Retry") : null,
         screen === "live" ? React.createElement("button", { type: "button", onClick: () => setScreen("dashboard") }, "Back to dashboard") : null,
       );
@@ -238,8 +200,7 @@ ${initialScreenScripts}
       return React.createElement(AppShell, {
         active: screen,
         onNavigate: setScreen,
-        title: meta.t,
-        crumb: meta.c,
+        title,
         onGoLive: () => setScreen("live"),
         onSearchResult: handleSearchResult,
       }, loading);
@@ -265,8 +226,7 @@ ${initialScreenScripts}
     return React.createElement(AppShell, {
       active: screen,
       onNavigate: setScreen,
-      title: meta.t,
-      crumb: meta.c,
+      title,
       onGoLive: () => setScreen("live"),
       onSearchResult: handleSearchResult,
     }, Screen ? React.createElement(ScreenErrorBoundary, { key: screen }, React.createElement(Screen, { onNavigate: setScreen, onGoLive: () => setScreen("live") })) : null);

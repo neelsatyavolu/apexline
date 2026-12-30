@@ -1,14 +1,14 @@
 {
-  "currentRelease": "1.1.29",
+  "currentRelease": "1.2.0",
   "releases": [
     {
-      "version": "1.1.29",
+      "version": "1.2.0",
       "updateTo": {
-        "version": "1.1.29",
-        "pub_date": "2026-12-28T03:29:30.405Z",
-        "notes": "Security update for a networking library Apexline uses. No visible changes.",
-        "name": "Apexline 1.1.29",
-        "url": "https://apexline.io/updates/darwin/arm64/Apexline-1.1.29-mac-arm64.zip"
+        "version": "1.2.0",
+        "pub_date": "2026-12-30T20:47:36.023Z",
+        "notes": "Apexline has a new look, and it's ready for the 2027 season.\n\n- Every screen is redesigned, with light and dark themes and a choice of highlight color.\n- The 2027 calendar, drivers, teams and circuits are in. Last season's final standings stay until the first race.\n- Reopening the app is faster, and it refreshes when your Mac wakes or comes back online.\n- Your saved data stays on screen when you're offline.\n- Recent form loads again on driver pages.",
+        "name": "Apexline 1.2.0",
+        "url": "https://apexline.io/updates/darwin/arm64/Apexline-1.2.0-mac-arm64.zip"
       }
     }
   ]

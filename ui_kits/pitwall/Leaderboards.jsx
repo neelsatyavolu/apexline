@@ -28,15 +28,16 @@
     .lb-side > .ax-col { align-self: stretch; }
     .lb-filter { position: sticky; top: 4px; }
     .lb-teams { margin: 0 -10px -10px; }
-    .lb-pairs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: end; padding: 0 28px; overflow: hidden; }
-    .lb-pairs > div { display: flex; align-items: flex-end; gap: 12px; min-width: 0; }
-    .lb-pairs__figs { display: flex; align-items: flex-end; flex: none; }
-    .lb-pairs__figs > :last-child:not(:first-child) { margin-left: -22px; }
-    .lb-pairs h3 { font-size: 20px; letter-spacing: -0.015em; line-height: 1.2; }
-    .lb-pairs p { margin-top: 8px; font-size: 32px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; }
+    .lb-pairs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .lb-pairs > section { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; padding: 0 10px 0 20px; overflow: hidden; }
+    .lb-pairs__text { align-self: stretch; padding: 20px 0; }
+    .lb-pairs__figs { display: flex; align-items: flex-end; flex: none; margin-top: 18px; }
+    .lb-pairs__figs > :last-child:not(:first-child) { margin-left: -34px; }
+    .lb-pairs h3 { margin-top: 2px; font-size: 20px; letter-spacing: -0.02em; line-height: 1.2; }
+    .lb-pairs p { margin-top: 14px; font-size: 30px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; }
     .lb-drivers { display: flex; gap: 18px; }
     .lb-drivers > span { flex: 0 1 160px; min-width: 0; }
-    @media (max-width: 1240px) { .lb-side { grid-template-columns: minmax(0, 1fr) 330px; } .lb-pairs .ax-figure { zoom: 0.84; } .lb-drivers .ax-portrait { display: none; } }
+    @media (max-width: 1240px) { .lb-side { grid-template-columns: minmax(0, 1fr) 330px; } .lb-pairs .ax-figure { zoom: 0.7; } .lb-drivers .ax-portrait { display: none; } }
     `;
   }
 
@@ -97,13 +98,13 @@
     return (
       <Card title="Head to head" sub={count ? `Form over the last ${count} rounds` : ""}>
         <div className="lb-duo">
-          <Figure code={pair[0]} height={250} />
+          <Figure code={pair[0]} height={112} />
           <div>
             <SelectBox label="First driver" value={pair[0]} options={options.filter((o) => o.value !== pair[1])} onChange={(code) => setPair([code, pair[1]])} style={{ width: 142 }} />
             <span className="ax-cap">against</span>
             <SelectBox label="Second driver" value={pair[1]} options={options.filter((o) => o.value !== pair[0])} onChange={(code) => setPair([pair[0], code])} style={{ width: 142 }} />
           </div>
-          <Figure code={pair[1]} height={250} />
+          <Figure code={pair[1]} height={112} />
         </div>
         <div className="lb-h2h" style={{ marginTop: 6 }}>
           {rows.map(([label, left, right, direction]) => (
@@ -141,16 +142,16 @@
     const maxPts = Math.max(1, ...D.constructors.map((team) => team.pts || 0));
     return (
       <div className="ax-col">
-        <section className="ax-card lb-pairs">
+        <div className="lb-pairs">
           {D.constructors.slice(0, 3).map((team, index) => (
-            <div key={team.abbr}>
-              <span className="lb-pairs__figs" style={{ marginTop: index ? 46 : 24 }}>
-                {teamDrivers(D, team.abbr).slice(0, 2).map((row, i) => <Figure key={row.code} code={row.code} height={(index ? 300 : 330) - i * 8} />)}
+            <section className="ax-card" key={team.abbr}>
+              <div className="lb-pairs__text"><span className="ax-cap">{index + 1}</span><h3>{team.name}</h3><p>{team.pts}</p><span className="ax-cap">points</span></div>
+              <span className="lb-pairs__figs">
+                {teamDrivers(D, team.abbr).slice(0, 2).map((row) => <Figure key={row.code} code={row.code} height={170} />)}
               </span>
-              <div style={{ paddingBottom: 26, minWidth: 0 }}><span className="ax-cap">{index + 1}</span><h3>{team.name}</h3><p>{team.pts}</p><span className="ax-cap">points</span></div>
-            </div>
+            </section>
           ))}
-        </section>
+        </div>
         <Card title={title}>
           <table className="ax-table lb-table">
             <thead><tr><th>Pos</th><th style={{ width: "24%" }}>Team</th><th style={{ width: "36%" }}>Drivers</th><th aria-label="Share of the leader’s points" style={{ width: "23%" }} /><th className="is-num" style={{ width: "10%" }}>Points</th></tr></thead>

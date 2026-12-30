@@ -1295,7 +1295,7 @@
               <p className="ax-med">{f.recordHolder}</p>
               <p className="ax-cap">{f.recordYear}</p>
             </div>
-            <Figure code={recordCode} height={224} style={{ marginTop: 18 }} />
+            <Figure code={recordCode} height={190} style={{ marginTop: 18 }} />
           </section>
         )}
         <Card title="Corners">

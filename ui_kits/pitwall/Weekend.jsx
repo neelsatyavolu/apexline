@@ -527,7 +527,7 @@
           <h3 className="wk-fast__name">{driver.name || leader.code}</h3>
           <p className="ax-cap">{leader.pts} points{second ? `, ${leader.pts - second.pts} ahead` : ""}</p>
         </div>
-        <Figure code={leader.code} height={216} style={{ marginTop: 20 }} />
+        <Figure code={leader.code} height={196} style={{ marginTop: 20 }} />
       </section>
     );
   }
@@ -607,7 +607,7 @@
   }
 
   function FastestCard({ D, rows, sessionKind }) {
-    const timed = rows.filter((row) => /^\d+:\d/.test(row.fastestLap || ""));
+    const timed = rows.filter((row) => /^\d+:\d\d\.\d/.test(row.fastestLap || ""));
     const fastest = timed.sort((a, b) => a.fastestLap.localeCompare(b.fastestLap))[0];
     if (!fastest) return null;
     return (
@@ -618,7 +618,7 @@
           <p className="ax-med">{D.byCode[fastest.code]?.name || fastest.name}</p>
           <p className="ax-cap">{sessionKind}</p>
         </div>
-        <Figure code={fastest.code} height={190} style={{ marginTop: 14 }} />
+        <Figure code={fastest.code} height={160} style={{ marginTop: 14 }} />
       </section>
     );
   }

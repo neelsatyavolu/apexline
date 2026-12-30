@@ -16,8 +16,8 @@
     .cop-hero__copy > p { max-width: 68ch; margin: 10px 0 26px; color: var(--text-2); text-wrap: pretty; }
     .cop-hero__copy > p:last-child { margin-bottom: 0; }
     .cop-hero__figures { display: flex; align-items: flex-end; padding-top: 24px; }
-    .cop-start { min-height: max(440px, calc(100vh - 108px)); padding: 0 56px; }
-    .cop-start.is-short { min-height: 340px; }
+    .cop-start { min-height: 380px; padding: 0 56px; }
+    .cop-start.is-short { min-height: 270px; }
     .cop-cards { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 16px; }
     @media (max-width: 1800px) { .cop-cards[data-n="4"] { --n: 2 !important; } }
     @media (max-width: 1000px) { .cop-cards { --n: 1 !important; } }
@@ -329,7 +329,7 @@
     return (
       <section className={cx("ax-card cop-hero cop-start", isShort && "is-short")}>
         <div className="cop-hero__copy"><h2 className="ax-title">{title}</h2><p style={{ maxWidth: "46ch" }}>{body}</p>{action}</div>
-        <div className="cop-hero__figures">{codes.slice(0, 2).map((code) => <Figure key={code} code={code} height={isShort ? 310 : 520} />)}</div>
+        <div className="cop-hero__figures">{codes.slice(0, 2).map((code) => <Figure key={code} code={code} height={isShort ? 230 : 320} />)}</div>
       </section>
     );
   }
@@ -424,7 +424,7 @@
             {proj.summary && <p>{proj.summary}</p>}
             {charted.length > 1 && model.totalRounds > model.roundsDone && <TitleChart rows={charted} roundsDone={model.roundsDone} totalRounds={model.totalRounds} />}
           </div>
-          <div className="cop-hero__figures"><Figure code={leader.code} height={420} /></div>
+          <div className="cop-hero__figures"><Figure code={leader.code} height={300} /></div>
         </section>
         <Card title="Projected final order" sub={[updated && `Updated ${updated}`, proj.confidence > 0 && `${pct(proj.confidence)} sure`].filter(Boolean).join(", ")}>
           <table className="ax-table cop-table">
@@ -502,7 +502,7 @@
             ))}
             <p className="ax-cap" style={{ margin: "10px 0 0" }}>Bright is points now. The dot is the projected total.</p>
           </div>
-          <div className="cop-hero__figures">{leader.roster.slice(0, 2).map((driver) => <Figure key={driver.code} code={driver.code} height={390} />)}</div>
+          <div className="cop-hero__figures">{leader.roster.slice(0, 2).map((driver) => <Figure key={driver.code} code={driver.code} height={230} />)}</div>
         </section>
         <Card title="Share of all points" sub="Projected, end of season">
           <div className="share">
@@ -667,7 +667,7 @@
             <Stats items={stats} />
           </div>
           {isNext ? <div style={{ alignSelf: "center", padding: "24px 0" }}><Circuit race={race} width={360} height={200} strokeWidth={3} dot={6} /></div>
-            : <div className="cop-hero__figures">{(winners.length ? winners : model.drivers).slice(0, 2).map((pick) => <Figure key={pick.code} code={pick.code} height={330} />)}</div>}
+            : <div className="cop-hero__figures">{(winners.length ? winners : model.drivers).slice(0, 2).map((pick) => <Figure key={pick.code} code={pick.code} height={220} />)}</div>}
         </section>
         <StrategyCard page={page} race={race} facts={facts} />
         <div className="cop-cards" data-n={cards.length} style={{ "--n": cards.length }}>{cards.map((card, index) => <React.Fragment key={index}>{card}</React.Fragment>)}</div>

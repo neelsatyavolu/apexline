@@ -78,6 +78,7 @@
   };
   const PHOTO_BOX_DEFAULT = [95, 16, 645, 2015, 380];
   const PORTRAIT_CROP = { width: 540, height: 660, headroom: 18 };
+  const FIGURE_CROP = { width: 590, height: 690 };
 
   function cx() {
     return Array.from(arguments).filter(Boolean).join(" ");
@@ -197,22 +198,22 @@
     );
   }
 
-  // Full-length figure, feet on the bottom edge. Set it flush with the bottom of
-  // its card.
+  // The portrait's waist-up crop at large sizes, cut out with no tile. Set it flush
+  // with the bottom of its card, which hides the cut at the waist.
   function Figure({ code, height, style }) {
     const driver = driverByCode(code);
     const [failedUrl, setFailedUrl] = React.useState("");
-    const { url, box } = photoSource(driver, height > 460 ? 720 : 480);
+    const { url, box } = photoSource(driver, height > 200 ? 720 : 480);
     if (!url || url === failedUrl) return null;
-    const [left, top, right, bottom] = box || [0, 0, PHOTO_WIDTH, 0];
-    const scale = box ? height / (bottom - top) : 0;
-    const width = height * 0.317;
+    const [left, top, right] = box || [0, 0, PHOTO_WIDTH];
+    const scale = height / FIGURE_CROP.height;
+    const width = Math.round(FIGURE_CROP.width * scale);
     const imageStyle = box
       ? { width: PHOTO_WIDTH * scale, left: width / 2 - ((left + right) / 2) * scale, top: -top * scale }
       : { width: "100%", height: "100%", objectFit: "contain", objectPosition: "50% 100%" };
     return (
       <span className="ax-figure" style={{ width, height, ...style }}>
-        <img src={url} alt={`${driver.name}, full length in race suit`} decoding="async" style={imageStyle} onError={() => setFailedUrl(url)} />
+        <img src={url} alt={`${driver.name}, in race suit`} decoding="async" style={imageStyle} onError={() => setFailedUrl(url)} />
       </span>
     );
   }
@@ -256,28 +257,29 @@
   // Three on the podium, first place a little larger.
   function Podium({ rows }) {
     return (
-      <section className="ax-card ax-podium">
+      <div className="ax-podium">
         {rows.map((row, index) => {
           const name = String(row.name || driverByCode(row.code).name || row.code);
           return (
-            <div key={row.code} data-first={index === 0}>
-              <Figure code={row.code} height={index ? 300 : 350} style={{ marginTop: index ? 24 : 22 }} />
+            <section className="ax-card" key={row.code}>
               <div className="ax-podium__text">
                 <span className="ax-cap">{index + 1}</span>
                 <h3>{name.split(" ")[0]}<br />{name.split(" ").slice(1).join(" ")}</h3>
                 <p>{row.value}</p>
                 <span className="ax-cap">{row.note}</span>
               </div>
-            </div>
+              <Figure code={row.code} height={210} style={{ marginTop: 18 }} />
+            </section>
           );
         })}
-      </section>
+      </div>
     );
   }
 
-  function Stats({ items, columns = 4, style }) {
+  // `isClose` keeps the numbers together beside a photo instead of spreading them over a wide card.
+  function Stats({ items, columns = 4, isClose, style }) {
     return (
-      <div className="ax-stats" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, ...style }}>
+      <div className={cx("ax-stats", isClose && "is-close")} style={{ gridTemplateColumns: isClose ? `repeat(${columns}, minmax(max-content, 150px))` : `repeat(${columns}, minmax(0, 1fr))`, ...style }}>
         {items.map((item) => (
           <div key={item.label}>
             <span className="ax-cap">{item.label}</span>

@@ -12276,7 +12276,9 @@ function racecraftForDriver(number, result, positions, overtakes, pitStops) {
   };
 }
 
-function summarizeAnalyticsDrivers(raw, fallbackDrivers) {
+// Practice and qualifying results are lap times. A race or sprint result is the whole
+// race, so it never stands in for a fastest lap.
+function summarizeAnalyticsDrivers(raw, fallbackDrivers, isRace) {
   const openDrivers = Array.isArray(raw.drivers) ? raw.drivers : [];
   const drivers = parseOpenDrivers(openDrivers, fallbackDrivers, []);
   const byNumber = new Map(openDrivers.map((driver) => [Number(driver.driver_number), {
@@ -12333,7 +12335,7 @@ function summarizeAnalyticsDrivers(raw, fallbackDrivers) {
       resultDuration: sessionResultDuration(result.duration),
       gapToLeader: sessionResultGap(result.gap_to_leader),
       laps: finiteNumber(result.number_of_laps) ?? cleanLaps.length,
-      fastestLap: minMetric(cleanLaps, "lap_duration") ?? sessionResultDuration(result.duration),
+      fastestLap: minMetric(cleanLaps, "lap_duration") ?? (isRace ? null : positiveDuration(result.duration)),
       avgLap: average(paceLaps.map((row) => finiteNumber(row.lap_duration))),
       sectors: {
         s1: minMetric(cleanLaps, "duration_sector_1"),
@@ -12550,7 +12552,7 @@ async function buildAnalyticsSessionData(sessionInfo, options = {}) {
       year: sessionInfo.year || options.season || "",
     },
     weather: parseWeather(raw.weather || []),
-    drivers: summarizeAnalyticsDrivers(raw, seasonDriverLookup(fallback, sessionInfo.year || options.season)),
+    drivers: summarizeAnalyticsDrivers(raw, seasonDriverLookup(fallback, sessionInfo.year || options.season), sessionInfo.session_type === "Race"),
     counts: Object.fromEntries(Object.entries(raw).map(([key, rows]) => [key, rows.length])),
   };
   if (!hasPublishedRows) {
@@ -12617,7 +12619,7 @@ async function buildAnalyticsSessionLeaderboardData(sessionInfo, options = {}) {
       year: sessionInfo.year || options.season || "",
     },
     weather: parseWeather(raw.weather || []),
-    drivers: summarizeAnalyticsDrivers(raw, seasonDriverLookup(fallback, sessionInfo.year || options.season)),
+    drivers: summarizeAnalyticsDrivers(raw, seasonDriverLookup(fallback, sessionInfo.year || options.season), sessionInfo.session_type === "Race"),
     counts: Object.fromEntries(Object.entries(raw).map(([key, rows]) => [key, rows.length])),
   };
   if (!hasPublishedRows && !triedTimingFallback) {

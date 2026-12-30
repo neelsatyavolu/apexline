@@ -34,8 +34,10 @@ Archivo at 400, 500 and 600, bundled in `assets/fonts/`. Sentence case everywher
 
 ## Drivers
 
-- Large spots use `Figure`: the whole driver, head to toe, standing on the card's bottom edge.
-- Small spots use `Portrait`: a waist-up tile. Never crop to just a head.
+- Drivers are always shown waist up. Never head to toe, and never just a head.
+- Rows, lists and pickers use `Portrait`: the crop on a small tile.
+- Heroes use `Figure`: the same crop, larger, cut out and flush with the card's bottom edge. 130 to 390 px tall, with the numbers kept together beside it (`Stats isClose`).
+- Check photo cards at 1840 px wide as well as 1120 and 1440.
 
 ## Motion
 

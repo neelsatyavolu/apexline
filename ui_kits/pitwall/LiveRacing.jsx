@@ -88,12 +88,13 @@
     .live__body .live__center { grid-column: 1; grid-row: 1; }
     .live__body .live__timing { grid-column: 2; grid-row: 1; }
     .live__preload { position: relative; flex: 1; min-height: 0; padding: 0 8px 8px; }
-    .live__idle { height: 100%; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 32px; padding: 0 clamp(24px, 5vw, 96px) 0 clamp(32px, 5vw, 96px); border-radius: 14px; background: var(--surface-card); overflow: hidden; }
+    .live__idle { height: 100%; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); column-gap: 32px; padding: 0 clamp(24px, 5vw, 96px) 0 clamp(32px, 5vw, 96px); border-radius: 14px; background: var(--surface-card); overflow: hidden; }
     .live__idlecopy { align-self: center; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
     .live__idlecopy h2 { margin: 0; font-size: clamp(32px, 3.4vw, 52px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; text-wrap: balance; }
     .live__idlecopy p { margin: 0; max-width: 52ch; text-wrap: balance; color: var(--text-2); font-size: 16px; }
     .live__idleactions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-    .live__idledrivers { align-self: stretch; display: flex; align-items: flex-end; min-height: 0; }
+    .live__idledrivers { align-self: stretch; display: flex; align-items: flex-end; justify-content: flex-end; min-width: 0; min-height: 0; }
+    .live__idledrivers > * + * { margin-left: -5%; }
     .live__body[data-layout="custom"] { grid-template-columns: minmax(0, 1fr); }
     .live__body[data-layout="theater"] { grid-template-columns: minmax(0, 1fr); }
     .live__body[data-layout="focus"][data-sidecar="true"] { grid-template-columns: minmax(0, 1fr) var(--sidecar-w, 300px) var(--timing-sidebar-w, 340px); }
@@ -4033,34 +4034,34 @@
   }
 
   const ONBOARD_AUTO_VALUE = "__auto__";
-  function useMeasuredHeight() {
+  function useMeasuredSize() {
     const ref = React.useRef(null);
-    const [height, setHeight] = React.useState(0);
+    const [size, setSize] = React.useState({ width: 0, height: 0 });
     React.useEffect(() => {
       const node = ref.current;
       if (!node || typeof ResizeObserver === "undefined") return undefined;
-      const observer = new ResizeObserver(([entry]) => setHeight(Math.round(entry.contentRect.height)));
+      const observer = new ResizeObserver(([entry]) => setSize({ width: Math.round(entry.contentRect.width), height: Math.round(entry.contentRect.height) }));
       observer.observe(node);
       return () => observer.disconnect();
     }, []);
-    return [ref, height];
+    return [ref, size];
   }
   function IdleDrivers({ codes }) {
-    const [ref, height] = useMeasuredHeight();
-    const sizes = [0.83, 0.9, 0.8];
+    const [ref, { width, height }] = useMeasuredSize();
+    const tallest = Math.min(height * 0.7, (width / codes.length) * 1.45);
+    const sizes = [0.9, 1, 0.9];
     return (
       <div className="live__idledrivers" ref={ref}>
-        {height > 200 && codes.map((code, index) => <Figure key={code} code={code} height={Math.round(height * sizes[index])} />)}
+        {height > 200 && codes.map((code, index) => <Figure key={code} code={code} height={Math.round(tallest * sizes[index])} />)}
       </div>
     );
   }
-  // Shown until the onboard plays. Tall panes fit the whole driver; shallow ones crop at the waist.
+  // Shown until the onboard plays.
   function PosterDriver({ code }) {
-    const [ref, height] = useMeasuredHeight();
-    const shallow = height < 300;
+    const [ref, { height }] = useMeasuredSize();
     return (
-      <span className="pane__driverimg" ref={ref} data-shallow={String(shallow)}>
-        {height > 40 && <Figure code={code} height={shallow ? Math.round(height * 1.9) : height} />}
+      <span className="pane__driverimg" ref={ref}>
+        {height > 40 && <Figure code={code} height={Math.min(height, 300)} />}
       </span>
     );
   }

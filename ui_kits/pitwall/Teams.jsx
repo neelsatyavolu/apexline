@@ -13,10 +13,10 @@
     .tm-hero__copy { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 32px 0; }
     .tm-hero__copy h2 { font-size: 46px; letter-spacing: -0.035em; line-height: 1.02; }
     .tm-hero__logo { align-self: flex-start; max-width: 110px; max-height: 52px; margin-bottom: 22px; }
-    .tm-hero__pair { display: flex; align-items: flex-end; gap: 8px; }
+    .tm-hero__pair { display: flex; align-items: flex-end; }
     .tm-hero__pair button { appearance: none; -webkit-appearance: none; display: block; padding: 0; border: 0; background: none; cursor: pointer; }
     .tm-cols { display: grid; grid-template-columns: 1fr 1fr; }
-    @media (max-width: 1240px) { .tm-hero__pair .ax-figure { zoom: 0.88; } .tm-hero__copy h2 { font-size: 36px; } .tm-hero { gap: 12px; } }
+    @media (max-width: 1240px) { .tm-hero__pair .ax-figure { zoom: 0.72; } .tm-hero__copy h2 { font-size: 36px; } .tm-hero { gap: 12px; } }
     `;
   }
 
@@ -56,8 +56,8 @@
               {t.logo && <img className="tm-hero__logo ax-logo-img" src={t.logo} alt="" />}
               <h2>{t.name}</h2>
               <p className="ax-row ax-dim" style={{ gap: 9, marginTop: 12 }}><Dot color={t.color} />{t.full}</p>
-              {t.blurb && <p className="ax-dim" style={{ maxWidth: "44ch", marginTop: 14 }}>{t.blurb}</p>}
-              <Stats style={{ marginTop: "auto", paddingTop: 28 }} items={[
+              {t.blurb && <p className="ax-dim" style={{ maxWidth: "52ch", marginTop: 12 }}>{t.blurb}</p>}
+              <Stats isClose style={{ marginTop: "auto", paddingTop: 26 }} items={[
                 { label: lastSeasonOf(D) ? `${lastSeasonOf(D)} finish` : "Championship", value: t.seasonPos ? "P" + t.seasonPos : "" },
                 { label: "Points", value: t.seasonPts },
                 { label: "First entry", value: t.firstEntry },
@@ -66,7 +66,7 @@
             </div>
             <div className="tm-hero__pair">
               {roster.slice(0, 2).map((d, index) => (
-                <button type="button" key={d.code} aria-label={"Open " + d.name} onClick={() => openDriver(d.code)}><Figure code={d.code} height={index ? 400 : 415} style={{ marginTop: index ? 37 : 22 }} /></button>
+                <button type="button" key={d.code} aria-label={"Open " + d.name} onClick={() => openDriver(d.code)}><Figure code={d.code} height={290} style={{ marginTop: 22 }} /></button>
               ))}
             </div>
           </section>

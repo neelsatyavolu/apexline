@@ -17,7 +17,7 @@
     .hero__copy { flex: 1 1 290px; min-width: 0; }
     .hero__meta { margin-top: 8px !important; color: var(--text-2); }
     .hero__label { margin: 34px 0 8px !important; }
-    .hero__actions { display: flex; gap: 8px; margin-top: 26px; }
+    .hero__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
     .hero__line { margin-top: 30px; }
     .hero--figure { padding: 0 24px 0 28px; overflow: hidden; }
     .hero--figure .hero__top { align-items: flex-end; }
@@ -26,18 +26,24 @@
     .hero__lap { font-size: 44px; font-weight: 600; letter-spacing: -0.035em; line-height: 1; }
     .hero__lap small { margin-left: 7px; font-size: 18px; font-weight: 400; letter-spacing: 0; color: var(--text-3); }
     .you { padding: 0 28px 0 12px; overflow: hidden; }
-    .you__row { display: flex; align-items: flex-end; gap: 20px; }
-    .you__body { flex: 1; min-width: 0; align-self: center; padding: 24px 0; }
+    .you__row { display: flex; align-items: flex-end; gap: 20px; container-type: inline-size; }
+    .you__body { flex: 1; min-width: 0; align-self: center; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 18px 24px; padding: 20px 0; }
+    .you__body > .ax-stats { grid-row: 2; grid-column: 1 / -1; }
+    @container (max-width: 480px) { .you__body { grid-template-columns: minmax(0, 1fr); } .you__body > .ax-stats { grid-row: auto; } }
+    @container (min-width: 860px) { .you__body { grid-template-columns: minmax(0, 1fr) minmax(330px, 1.3fr) auto; } .you__body > .ax-stats { grid-row: 1; grid-column: 2; } }
     .you__name { font-size: 28px; letter-spacing: -0.02em; line-height: 1.15; }
-    .you__form { display: flex; align-items: center; gap: 14px; margin-top: 22px; }
-    .picks { padding: 24px 28px 0; overflow: hidden; }
-    .picks__grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 20px; }
-    .picks__driver { appearance: none; -webkit-appearance: none; display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; padding: 0; border: 0; border-radius: 10px 10px 0 0; background: none; color: inherit; font: inherit; font-weight: 500; cursor: pointer; }
+    .you__form { display: flex; flex-direction: column; gap: 8px; }
+    .picks { padding: 24px 28px; }
+    .picks__grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin: 14px -10px -10px; }
+    .picks__driver { appearance: none; -webkit-appearance: none; display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; padding: 10px 4px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; font-weight: 500; cursor: pointer; }
     .picks__driver:hover { background: var(--surface-raised); }
-    .dash__col:last-child > .ax-card:has(> .ax-list) { flex: 1 1 auto; display: flex; flex-direction: column; }
-    .dash__col:last-child > .ax-card:has(> .ax-list) ~ .ax-card:not(:has(> .ax-list)) { flex: none; }
-    .dash__col:last-child .ax-list { flex: 1; display: flex; flex-direction: column; }
-    .dash__col:last-child .ax-list > * { flex: 1; }
+    .dash__col > .ax-card:has(> .ax-list) { flex: 1 1 auto; display: flex; flex-direction: column; }
+    .dash__col > .ax-card:has(> .ax-list) ~ .ax-card:not(:has(> .ax-list)) { flex: none; }
+    .dash__col .ax-list { flex: 1; display: flex; flex-direction: column; }
+    .dash__col .ax-list > * { flex: 1 1 auto; max-height: 96px; }
+    .dash__lead { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    @media (max-width: 1759px) { .dash__lead[data-pair="true"] ~ .ax-card .ax-list > :nth-child(n+6) { display: none; } }
+    @media (min-width: 1760px) { .dash__lead[data-pair="true"] { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } .dash__lead[data-pair="true"] .you__row { height: 100%; } .dash__lead[data-pair="true"] .hero__top { height: 100%; } }
     .dash__when { white-space: nowrap; }
     @media (max-width: 1240px) { .dash { grid-template-columns: minmax(0, 1fr) 340px; } }
     `;
@@ -160,7 +166,7 @@
             </div>
           </div>
           {leaders[0]
-            ? <Figure code={leaders[0].code} height={400} style={{ margin: "22px 16px 0 0" }} />
+            ? <Figure code={leaders[0].code} height={330} style={{ marginTop: 22 }} />
             : <Circuit race={race} width={330} height={236} pad={12} strokeWidth={3} dot={7} style={{ alignSelf: "center" }} />}
         </div>
       </section>
@@ -177,16 +183,17 @@
         <div className="hero__top">
           <div className="hero__copy">
             <h2 className="ax-title">{name}<br />is world champion</h2>
-            <p className="hero__meta" style={{ maxWidth: "42ch" }}>
-              {champion.pts} points{wins ? ` and ${wins} ${wins === 1 ? "win" : "wins"}` : ""} across {D.schedule.length} rounds
-              {second && gap > 0 ? `, ${gap} clear of ${D.byCode[second.code]?.name || second.code}` : ""}.
-            </p>
+            <Stats isClose columns={3} style={{ marginTop: 22 }} items={[
+              { label: "Points", value: champion.pts },
+              { label: `Wins in ${D.schedule.length} rounds`, value: wins },
+              ...(second && gap > 0 ? [{ label: `Clear of ${surname(D.byCode[second.code]?.name || second.code)}`, value: gap }] : []),
+            ]} />
             <div className="hero__actions">
               <Btn kind="primary" onClick={() => onNavigate("leaderboards")}>See the season</Btn>
               <Btn icon="play" onClick={() => onNavigate("live")}>Watch a past race</Btn>
             </div>
           </div>
-          <Figure code={champion.code} height={420} style={{ margin: "22px 24px 0 0" }} />
+          <Figure code={champion.code} height={270} style={{ marginTop: 20 }} />
         </div>
       </section>
     );
@@ -211,12 +218,14 @@
     return (
       <section className="ax-card you">
         <div className="you__row">
-          <Figure code={code} height={300} style={{ marginTop: 22 }} />
+          <Figure code={code} height={200} style={{ marginTop: 18 }} />
           <div className="you__body">
-            <span className="ax-cap">Your driver</span>
-            <h2 className="you__name">{driver.name}</h2>
-            <p className="ax-dim" style={{ margin: "2px 0 22px" }}>{driver.team}{driver.num ? `, number ${driver.num}` : ""}</p>
-            <Stats columns={3} items={[
+            <div>
+              <span className="ax-cap">Your driver</span>
+              <h2 className="you__name">{driver.name}</h2>
+              <p className="ax-dim" style={{ marginTop: 2 }}>{driver.team}{driver.num ? `, number ${driver.num}` : ""}</p>
+            </div>
+            <Stats isClose columns={3} items={[
               { label: lastSeasonOf(D) ? `${lastSeasonOf(D)} finish` : "Championship", value: standing ? "P" + (standing.pos || index + 1) : "" },
               { label: "Points", value: standing?.pts },
               ahead
@@ -250,8 +259,8 @@
         <div className="picks__grid">
           {codes.map((code) => (
             <button type="button" className="picks__driver" key={code} aria-label={"Follow " + (D.byCode[code]?.name || code)} onClick={() => onPick(code)}>
+              <Portrait code={code} size={78} />
               <span>{surname(D.byCode[code]?.name || code)}</span>
-              <Figure code={code} height={270} />
             </button>
           ))}
         </div>
@@ -259,13 +268,13 @@
     );
   }
 
-  function LatestNews({ D, onNavigate }) {
+  function LatestNews({ D, count, onNavigate }) {
     const { refreshData } = window.PW.usePitWall();
     return (
       <Card title="Latest" aside={<Btn kind="ghost" small iconRight="chevronRight" onClick={() => onNavigate("news")}>All news</Btn>}>
         {D.news.length ? (
           <div className="ax-list">
-            {D.news.slice(0, 5).map((story, index) => (
+            {D.news.slice(0, count).map((story, index) => (
               <button type="button" key={story.id || index} onClick={() => openStory(story, onNavigate)}>
                 <span className="ax-ell" style={{ flex: 1 }}><b>{story.title}</b></span>
                 <span className="ax-cap dash__when">{story.tag === "Breaking" && <span className="ax-warn">Breaking, </span>}{[story.source, story.time].filter(Boolean).join(", ")}</span>
@@ -328,6 +337,8 @@
     const nextSession = dashboardNextSession(D);
     const isLive = String(nextSession?.session?.status || "").toLowerCase() === "live";
     const favoriteCode = profile.favoriteDrivers.find((code) => D.byCode[code]);
+    // On wide windows the champion and your driver share a row, which leaves room for more news.
+    const isPair = !isLive && dashboardSeasonOver(D) && Boolean(favoriteCode);
     const weather = D.race.weather || {};
     const hasWeather = [weather.air, weather.track, weather.rain, weather.wind].some((value) => value != null && value !== "");
     return (
@@ -339,13 +350,15 @@
           </div>
         )}
         <div className="dash__col ax-col">
-          {isLive ? <HeroLive D={D} nextSession={nextSession} onNavigate={onNavigate} />
-            : dashboardSeasonOver(D) ? <HeroSeasonOver D={D} onNavigate={onNavigate} />
-            : <HeroNext D={D} nextSession={nextSession} onNavigate={onNavigate} />}
-          {favoriteCode
-            ? <YourDriver D={D} code={favoriteCode} />
-            : <PickDriver D={D} onNavigate={onNavigate} onPick={(code) => updateProfile({ favoriteDrivers: [code] })} />}
-          <LatestNews D={D} onNavigate={onNavigate} />
+          <div className="dash__lead" data-pair={isPair}>
+            {isLive ? <HeroLive D={D} nextSession={nextSession} onNavigate={onNavigate} />
+              : dashboardSeasonOver(D) ? <HeroSeasonOver D={D} onNavigate={onNavigate} />
+              : <HeroNext D={D} nextSession={nextSession} onNavigate={onNavigate} />}
+            {favoriteCode
+              ? <YourDriver D={D} code={favoriteCode} />
+              : <PickDriver D={D} onNavigate={onNavigate} onPick={(code) => updateProfile({ favoriteDrivers: [code] })} />}
+          </div>
+          <LatestNews D={D} count={isPair ? 10 : 5} onNavigate={onNavigate} />
         </div>
         <div className="dash__col ax-col">
           <TitleRace D={D} onNavigate={onNavigate} />

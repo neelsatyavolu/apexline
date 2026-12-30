@@ -5208,6 +5208,13 @@ const analyticsSandbox = vm.runInNewContext(`(() => {
   ].map((name) => extractNamedFunction(mainProcess, name)).join("\n")}
   return { summarizeAnalyticsDrivers };
 })()`);
+const raceWithoutLaps = analyticsSandbox.summarizeAnalyticsDrivers({
+  drivers: [{ driver_number: 44, name_acronym: "HAM", full_name: "Lewis Hamilton", team_name: "Ferrari" }],
+  laps: [],
+  sessionResult: [{ driver_number: 44, position: 1, duration: 5256.635 }],
+}, [], true);
+assert.equal(raceWithoutLaps[0].fastestLap, null, "A race's total time is not a fastest lap");
+assert.equal(raceWithoutLaps[0].resultDuration, 5256.635, "The race time should still be shown as the result");
 const qualifyingSummaryRows = analyticsSandbox.summarizeAnalyticsDrivers({
   drivers: [
     { driver_number: 44, name_acronym: "HAM", full_name: "Lewis Hamilton", team_name: "Ferrari" },
@@ -6897,6 +6904,7 @@ assert.match(source["LiveRacing.jsx"], /aria-label="Replay position"/, "Replay r
 assert.match(source["LiveRacing.jsx"], /handleSurfaceClick/, "F1 TV player surface clicks should toggle playback without using the control bar");
 assert.match(source["LiveRacing.jsx"], /\.pane__replaybar \{[\s\S]*opacity: 0[\s\S]*pointer-events: none[\s\S]*\.pane--bc:hover \.pane__replaybar[\s\S]*\.pane--bc:focus-within \.pane__replaybar[\s\S]*opacity: 1[\s\S]*pointer-events: auto/, "Replay scrub controls should auto-hide and reveal only while hovering or focusing the broadcast player");
 assert.ok(source["Weekend.jsx"], "Weekend screen should exist");
+assert.doesNotMatch(source["Kit.jsx"], /full length/, "Drivers are shown waist up, never head to toe");
 assert.match(source["Weekend.jsx"], /usePitWall/, "Weekend screen should use runtime PitWall data");
 assert.match(source["Weekend.jsx"], /battlePairs/, "Weekend screen should surface deterministic battle pairs");
 assert.match(source["Weekend.jsx"], /selectedRace\.sessions|D\.sessions/, "Weekend screen should render live calendar sessions");

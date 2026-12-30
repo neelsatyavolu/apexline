@@ -19,12 +19,10 @@
     .an__two { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     .an__three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 
-    .an-start { display: flex; align-items: flex-end; gap: 24px; min-height: max(420px, calc(100vh - 236px)); padding: 0 48px; overflow: hidden; }
+    .an-start { display: flex; align-items: flex-end; gap: 24px; min-height: 360px; padding: 0 48px; overflow: hidden; }
     .an-start__copy { flex: 1; min-width: 0; align-self: center; padding: 36px 0; }
     .an-start__copy p { max-width: 44ch; margin: 10px 0 24px; color: var(--text-2); text-wrap: pretty; }
     .an-start__figures { display: flex; align-items: flex-end; gap: 10px; padding-right: 24px; }
-    .an-solo { grid-template-columns: 230px minmax(0, 1fr); }
-    .an-solo__photo { display: flex; align-items: flex-end; justify-content: center; padding: 20px 0 0; overflow: hidden; }
     .an-lineup { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; padding: 0 20px; overflow: hidden; }
     .an-lineup > div { display: flex; align-items: flex-end; gap: 8px; min-width: 0; }
     .an-lineup > div > div { min-width: 0; padding-bottom: 22px; }
@@ -55,7 +53,7 @@
     .an-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .an-presets .ax-h { margin-right: auto; }
     .an-insight { margin: 14px 0 0; padding-top: 14px; border-top: 1px solid var(--line-1); color: var(--text-2); text-wrap: pretty; }
-    @media (max-width: 1240px) { .an-start { padding: 0 28px; } .stint { grid-template-columns: 92px minmax(0, 1fr); } }
+    @media (max-width: 1240px) { .an-start { padding: 0 28px; } .an-start__figures { gap: 0; padding-right: 0; } .an-start__figures .ax-figure { zoom: 0.8; } .stint { grid-template-columns: 92px minmax(0, 1fr); } }
     `;
   }
 
@@ -458,9 +456,9 @@
       <Card title={areTeammates ? "Teammates" : "Head to head"} sub={areTeammates && withFigures ? left.team : ""}>
         {withFigures ? (
           <div className="compare__top">
-            <Figure code={left.code} height={220} />
+            <Figure code={left.code} height={140} />
             <div className="compare__lead"><b>{verdict.leader ? surname(verdict.leader.name) : "All square"}</b>{verdict.metrics.length > 0 && <p className="ax-cap">{verdict.leader ? `leads ${verdict.count} of ${verdict.metrics.length}` : `${verdict.count} each`}</p>}</div>
-            <Figure code={right.code} height={220} />
+            <Figure code={right.code} height={140} />
           </div>
         ) : (
           <div className="compare__faces">
@@ -540,16 +538,16 @@
   function SoloTop({ row, kpis }) {
     const start = num(row.racecraft?.startPosition);
     return (
-      <div className="an-solo ax-grid is-even">
-        <section className="ax-card an-solo__photo"><Figure code={row.code} height={430} /></section>
-        <div className="ax-col">
-          <Card>
-            <h2 className="ax-title" style={{ fontSize: 30 }}>{row.name}</h2>
+      <div className="ax-col">
+        <section className="ax-card an-team">
+          <div>
+            <h2 className="ax-title">{row.name}</h2>
             <p className="ax-dim" style={{ margin: "4px 0 20px" }}>{[row.position && `P${row.position}`, start && `from P${start} on the grid`, row.team].filter(Boolean).join(", ")}</p>
             <Stats items={kpis.map((kpi) => ({ ...kpi, note: kpi.unit }))} />
-          </Card>
-          <LapPace rows={[row]} height={224} />
-        </div>
+          </div>
+          <Figure code={row.code} height={210} style={{ marginTop: 20 }} />
+        </section>
+        <LapPace rows={[row]} height={224} />
       </div>
     );
   }
@@ -559,7 +557,7 @@
       <section className="ax-card an-lineup">
         {rows.map((row) => (
           <div key={row.code}>
-            <Figure code={row.code} height={rows.length > 4 ? 210 : 240} style={{ marginTop: 18 }} />
+            <Figure code={row.code} height={rows.length > 4 ? 130 : 160} style={{ marginTop: 18 }} />
             <div><span className="ax-med">{surname(row.name)}</span><b>{formatLap(row.avgLap)}</b><span className="ax-cap">average lap</span></div>
           </div>
         ))}
@@ -576,7 +574,7 @@
           <p className="ax-dim" style={{ margin: "6px 0 26px" }}>{places.length ? `${places.map((place) => "P" + place).join(" and ")} in the ${selectedSession.toLowerCase()}` : rows.map((row) => row.name).join(" and ")}</p>
           <Stats items={kpis} />
         </div>
-        {rows.slice(0, 2).map((row) => <Figure key={row.code} code={row.code} height={290} style={{ marginTop: 20 }} />)}
+        {rows.slice(0, 2).map((row) => <Figure key={row.code} code={row.code} height={210} style={{ marginTop: 20 }} />)}
       </section>
     );
   }
@@ -592,7 +590,7 @@
           <p>{error ? "Pick another session above, or try this one again." : `Compare ${names || "drivers"} lap by lap: pace, sectors, tyres and racecraft.`}</p>
           <Btn kind="primary" icon={error ? "refresh" : "chart"} onClick={onLoad}>{error ? "Try again" : "Load session"}</Btn>
         </div>
-        <div className="an-start__figures">{codes.slice(0, 5).map((code) => <Figure key={code} code={code} height={codes.length > 3 ? 380 : 500} style={{ marginTop: 24 }} />)}</div>
+        <div className="an-start__figures">{codes.slice(0, 3).map((code) => <Figure key={code} code={code} height={codes.length > 2 ? 250 : 300} style={{ marginTop: 24 }} />)}</div>
       </section>
     );
   }

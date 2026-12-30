@@ -64,7 +64,9 @@ personal paths, or local tool state (`.claude/`, `.agmux/`, `.grok/`,
   3. Run `/opt/homebrew/bin/npm run release:mac`
      (`scripts/release-macos.sh`: CastLabs VMP → Developer ID codesign →
      notarize + staple → `release:update-feed`).
-  4. Deploy: `/usr/bin/env CI=1 /opt/homebrew/bin/vercel deploy updates-site --prod -y`.
+  4. Deploy: commit `updates-site/public` and push `main`; Vercel deploys it.
+     After replacing a landing screenshot, bump its `?v=` in `index.html`,
+     because images are cached for a day.
   5. Confirm `/updates/darwin/arm64/releases.json` returns public
      `200 application/json` without Vercel authentication.
 - Sign-only (no notary upload): `./scripts/release-macos.sh --no-notarize`

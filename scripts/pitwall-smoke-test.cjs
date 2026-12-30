@@ -552,7 +552,7 @@ assert.match(updateSiteIndex, /Updates remain manual downloads from the public u
 assert.doesNotMatch(updateSiteIndex, /not Apple Developer ID signed or notarized/, "Apexline landing page should not describe the signed build as unsigned");
 assert.doesNotMatch(updateSiteIndex, /Live now|Free during beta|Apple Silicon &amp; Intel|menu bar live timing|24<\/div><div class="l">Grands Prix|broadcast-grade|exactly like the broadcast|private-repo safe|any combination of onboard cameras|Browser tabs needed/, "Apexline landing page should not publish prototype-only, unsupported, or over-polished marketing claims");
 const landingScreenIds = ["live", "dashboard", "weekend", "trackmap", "leaderboards", "schedule", "drivers", "teams", "news", "analytics", "copilot"];
-const landingScreenshotTags = updateSiteIndex.match(/<img\b[^>]*src="\.\/assets\/screens\/[a-z]+\.webp"[^>]*>/g) || [];
+const landingScreenshotTags = updateSiteIndex.match(/<img\b[^>]*src="\.\/assets\/screens\/[a-z]+\.webp\?v=[0-9.]+"[^>]*>/g) || [];
 assert.equal(landingScreenshotTags.length, landingScreenIds.length, "Apexline landing page should reference one screenshot per showcased screen");
 const liveScreenshotTag = landingScreenshotTags.find((tag) => tag.includes("screens/live.webp"));
 assert.ok(liveScreenshotTag, "Apexline landing page should include the first visible Live Racing screenshot");

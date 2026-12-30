@@ -2,7 +2,7 @@
    Compare one driver, two, several or a team over one session. */
 (function () {
   const {
-    cx, Btn, Seg, SelectBox, Card, Dot, Portrait, Figure, TeamLogo, Move, Stats, Facts, Stints, LapLoader, Empty, Who, Icon, TopControls, surname,
+    cx, Btn, IconBtn, Seg, SelectBox, Card, Dot, Portrait, Figure, TeamLogo, Move, Stats, Facts, Stints, LapLoader, Empty, Who, Icon, TopControls, surname,
   } = window.PW.ui;
 
   const STYLE_ID = "pw-analytics-styles";

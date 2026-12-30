@@ -61,7 +61,14 @@ async function main() {
   assert.equal(context.championshipSeason({ openF1DriverStandings: [] }, winter), "2026", "Testing has no points, so last season stays");
   assert.equal(context.championshipSeason({ openF1DriverStandings: [{ driver_number: 12, points_current: 8, meeting_key: 1400 }] }, winter), "2027", "Sprint points at round 1 start the new championship");
   assert.equal(context.championshipSeason({ openF1DriverStandings: [{ driver_number: 12, points_current: 0, meeting_key: 1400 }] }, winter), "2026", "A round 1 practice where everyone is on 0 does not");
-  assert.equal(context.championshipSeason(lastYearsRows, afterRoundOne), "2027", "A finished race always belongs to its own season");
+  assert.equal(context.championshipSeason(lastYearsRows, afterRoundOne), "2027", "A finished race belongs to its own season");
+  const meetings = [{ meeting_key: 1399 }, { meeting_key: 1400 }, { meeting_key: 1401 }];
+  assert.equal(context.championshipSeason({ ...lastYearsRows, openF1Meetings: meetings }, afterRoundOne), "2026", "Last season's rows stay labelled as such until OpenF1 moves on");
+  assert.equal(context.championshipSeason({ openF1DriverStandings: [{ points_current: 25, meeting_key: 1399 }], openF1Meetings: meetings }, afterRoundOne), "2027", "Rows from a test session are this season's");
+  const carry = vm.runInNewContext(`const SEEDED_CONSTRUCTOR_ROWS = [];${extract(read("DataProvider.jsx"), "withoutOldSeason", "  ")}withoutOldSeason`);
+  const oldData = { standings: [1], formRounds: [1], seasonSummary: { standingsSeason: "2026" } };
+  assert.equal(carry(oldData, { seasonSummary: { standingsSeason: "2027" } }).standings.length, 0, "Last season's points must not fill in for this season's");
+  assert.equal(carry(oldData, { seasonSummary: { standingsSeason: "2026" } }), oldData);
 
   // What replays and analytics open on.
   assert.equal(context.latestResultsSeason(winter, at("2027-01-15T00:00:00Z")), "2026");
@@ -132,7 +139,7 @@ async function main() {
   // An app left open over New Year asks for the new calendar.
   assert.match(mainSource, /get openF1Meetings\(\) \{ return `[^`]*meetings\?year=\$\{new Date\(\)\.getFullYear\(\)\}`/);
   // Offline must not wipe saved data, and coming back online must refresh at once.
-  assert.match(mainSource, /errors\.length && !data\.schedule\.length && !data\.standings\.length\) throw/);
+  assert.match(mainSource, /!data\.standings\.length && \(isCoreDown \|\| !data\.schedule\.length\)\) throw/);
   assert.match(read("DataProvider.jsx"), /addEventListener\("online", refreshNow\)/);
   assert.match(read("DataProvider.jsx"), /addEventListener\("focus", refreshIfStale\)/);
   process.stdout.write("Season rollover smoke test passed\n");

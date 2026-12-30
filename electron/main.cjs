@@ -2978,9 +2978,15 @@ function scheduleSeason(schedule = []) {
 function championshipSeason(raw = {}, schedule = []) {
   const season = scheduleSeason(schedule);
   if (!season) return String(new Date().getFullYear());
-  if (schedule.some((race) => race.status === "done")) return season;
-  const meetingKeys = new Set(schedule.map((race) => String(race.meetingKey || "")).filter(Boolean));
   const rows = Array.isArray(raw.openF1DriverStandings) ? raw.openF1DriverStandings : [];
+  if (schedule.some((race) => race.status === "done")) {
+    // Right after round 1 OpenF1 can still answer with last season's table. Testing counts as
+    // this season: it is in the meetings, though not in the schedule.
+    const seasonKeys = new Set((raw.openF1Meetings || []).map((meeting) => String(meeting.meeting_key)));
+    const isStale = seasonKeys.size > 0 && rows.length > 0 && rows.every((row) => row?.meeting_key && !seasonKeys.has(String(row.meeting_key)));
+    return isStale ? String(Number(season) - 1) : season;
+  }
+  const meetingKeys = new Set(schedule.map((race) => String(race.meetingKey || "")).filter(Boolean));
   const hasPoints = rows.some((row) => meetingKeys.has(String(row?.meeting_key || "")) && Number(row?.points_current) > 0);
   return hasPoints ? season : String(Number(season) - 1);
 }
@@ -8544,6 +8550,7 @@ async function refreshLiveDataSnapshot(options = {}) {
   const includeNews = Boolean(options.startup || options.forceRefresh);
   const urls = includeNews ? { ...LIVE_CORE_DATA_URLS, ...LIVE_NEWS_URLS } : LIVE_CORE_DATA_URLS;
   const { raw, errors } = await fetchLiveDataEntries(urls, { timeout: includeNews ? 4500 : 8500 });
+  const isCoreDown = !Object.keys(LIVE_CORE_DATA_URLS).some((key) => raw[key]);
   await ensureSeasonCalendar(raw, errors);
   await fetchOfficialF1StandingsFallback(raw, errors);
   let data = await buildPitWallSnapshot(raw, errors, {
@@ -8552,7 +8559,7 @@ async function refreshLiveDataSnapshot(options = {}) {
     deferOptional: includeNews,
   });
   // Offline: an empty snapshot must not replace what was saved.
-  if (errors.length && !data.schedule.length && !data.standings.length) throw new Error("No live data source answered.");
+  if (errors.length && !data.standings.length && (isCoreDown || !data.schedule.length)) throw new Error("No live data source answered.");
   data = preserveSnapshotNews(liveDataCache?.data, data);
   data.startupReady = true;
   if (!includeNews) await ensureRecentDriverForm(raw, data);

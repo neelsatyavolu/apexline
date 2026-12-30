@@ -346,7 +346,16 @@
     };
   }
 
-  function mergeData(base, incoming) {
+  // Points and form belong to one championship: when that changes, last season's must not fill gaps.
+  function withoutOldSeason(base, incoming) {
+    const before = base?.seasonSummary?.standingsSeason;
+    const after = incoming?.seasonSummary?.standingsSeason;
+    if (!before || !after || String(before) === String(after)) return base;
+    return { ...base, standings: [], constructors: SEEDED_CONSTRUCTOR_ROWS, driverForm: {}, formRounds: [] };
+  }
+
+  function mergeData(previous, incoming) {
+    const base = withoutOldSeason(previous, incoming);
     const constructorBaseRows = constructorMetadataRows(SEEDED_CONSTRUCTOR_ROWS, base?.constructors);
     const merged = normalizeScheduleData({
       ...EMPTY_DATA,

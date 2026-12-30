@@ -126,6 +126,26 @@ const expectedConstructors = [
   "Racing Bulls", "Alpine", "Haas F1 Team", "Audi", "Cadillac",
 ];
 
+// A name used in JSX but never imported from the kit only crashes when that branch renders.
+{
+  const Babel = require("@babel/standalone");
+  const uiDir = path.join(__dirname, "../ui_kits/pitwall");
+  const browserGlobals = new Set(["window", "document", "React", "ReactDOM", "localStorage", "sessionStorage", "Image", "FileReader", "ResizeObserver", "IntersectionObserver", "MutationObserver", "getComputedStyle", "requestAnimationFrame", "cancelAnimationFrame", "AudioContext", "arguments", "undefined", "NaN", "Infinity"]);
+  const undefinedNames = [];
+  for (const file of fs.readdirSync(uiDir).filter((name) => /\.jsx?$/.test(name))) {
+    Babel.transform(fs.readFileSync(path.join(uiDir, file), "utf8"), {
+      filename: file,
+      presets: ["react"],
+      plugins: [() => ({ visitor: { Program: { exit(program) {
+        for (const name of Object.keys(program.scope.globals)) {
+          if (!browserGlobals.has(name) && !(name in globalThis)) undefinedNames.push(`${file}: ${name}`);
+        }
+      } } } })],
+    });
+  }
+  assert.deepEqual(undefinedNames, [], "Renderer files should not use names they never define");
+}
+
 assert.equal(data.drivers.length, expectedCodes.length, "The bundled grid should list the 22 drivers entered for 2027");
 assert.deepEqual(Array.from(data.drivers, (driver) => driver.code).sort(), expectedCodes.slice().sort());
 assert.deepEqual(Array.from(data.formerDrivers, (driver) => driver.code).sort(), ["HIR", "OCO", "TSU"], "Drivers who left the grid should stay available for 2026 results and replays");
@@ -1874,6 +1894,7 @@ const mergeDataSandbox = vm.runInNewContext(`(() => {
   ${extractNamedFunction(dataProviderSource, "normalizeScheduleRoundOrder")}
   ${extractNamedFunction(dataProviderSource, "isF12026ScheduleData")}
   ${extractNamedFunction(dataProviderSource, "normalizeScheduleData")}
+  ${extractNamedFunction(dataProviderSource, "withoutOldSeason")}
   ${extractNamedFunction(dataProviderSource, "mergeData")}
   return { mergeData };
 })()`);

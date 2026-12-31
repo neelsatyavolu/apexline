@@ -1,6 +1,6 @@
 /* Apexline Drivers. window.PW.Drivers */
 (function () {
-  const { Card, Seg, TopControls, Btn, Dot, Portrait, Figure, TeamLogo, Stats, Facts, Empty, Skeleton, lastSeasonOf, surname } = window.PW.ui;
+  const { Glide, Card, Seg, TopControls, Btn, Dot, Portrait, Figure, TeamLogo, Stats, Facts, Empty, Skeleton, lastSeasonOf, surname } = window.PW.ui;
 
   const STYLE_ID = "pw-dv-styles";
   {
@@ -70,6 +70,7 @@
     }, [selected, order]);
     return (
       <section ref={listRef} className="ax-card ax-rail-list dv-rail" aria-label="Drivers">
+        <Glide on={selected} />
         {rows.map((row) => (
           <button type="button" className="ax-item" key={row.code} data-on={row.code === selected} aria-current={row.code === selected ? "true" : undefined} onClick={() => onSelect(row.code)}>
             <span className="ax-cap dv-rail__n">{row.lead}</span>

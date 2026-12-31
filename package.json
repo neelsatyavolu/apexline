@@ -1,6 +1,6 @@
 {
   "name": "apexline",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "private": true,
   "license": "MIT",
   "description": "Apexline macOS F1 companion app",
@@ -25,6 +25,7 @@
     "probe:trackmap:z-anchor": "node scripts/trackmap-z-anchor-probe.cjs",
     "probe:trackmap:motion": "node scripts/trackmap-motion-probe.cjs",
     "probe:live-layout": "node scripts/build-renderer.cjs && electron scripts/live-racing-layout-probe.cjs",
+    "probe:motion": "node scripts/build-renderer.cjs && electron scripts/motion-probe.cjs",
     "probe:theater": "node scripts/build-renderer.cjs && electron scripts/theater-replay-render-probe.cjs"
   },
   "dependencies": {

@@ -7706,7 +7706,16 @@ assert.match(source["LiveRacing.jsx"], /data-ready=\{String\(ready\)\}/, "Stream
 assert.match(source["LiveRacing.jsx"], /onPlaybackState/, "Stream player should report playback readiness to the pane shell");
 assert.match(source["LiveRacing.jsx"], /data-stream-ready/, "Onboard panes should keep a poster layer visible until the new stream is ready");
 assert.match(source["LiveRacing.jsx"], /pane__streamveil/, "Onboard panes should render a visual warmup veil while intelligent switches load");
-assert.match(source["LiveRacing.jsx"], /\.pane__video \{[^}]*transition-property: opacity, transform, filter/, "Stream video should fade and settle into place with specific composited transitions");
+assert.match(source["LiveRacing.jsx"], /\.pane__video \{[^}]*transition: opacity var\(--dur-fast\)/, "Stream video should only fade in");
+for (const [name, text] of Object.entries(source).filter(([file]) => file.endsWith(".jsx"))) {
+  assert.doesNotMatch(text, /transition(-property)?:[^;]*\b(left|top|width|filter|transform)\b/, `${name} should not animate layout, filters or a positioning transform`);
+  assert.doesNotMatch(text, /@keyframes/, `${name} should use the shared entrances in tokens/motion.css`);
+}
+for (const layer of ["custom-picker", "stream-modal", "ai-popup"]) {
+  assert.match(source["LiveRacing.jsx"], new RegExp(`<Layer kind="dialog" className="${layer}"`), `${layer} should open and close through Layer`);
+}
+assert.match(source["Kit.jsx"], /function slideFrom[\s\S]{0,80}isMotionReduced\(\)/, "Row motion should respect the Reduce motion switch in Settings as well as macOS");
+assert.match(source["LiveRacing.jsx"], /nextTops\.set\(code, node\.offsetTop\)/, "Scrolling the timing tower should not count as rows changing place");
 assert.doesNotMatch(source["LiveRacing.jsx"], /ProtectedF1TvPlayer|React\.createElement\("webview"|<webview/, "Live mode should not show the F1 TV website inside normal player panes");
 assert.match(source["LiveRacing.jsx"], /await player\.attach\(video\)/, "Shaka player should explicitly attach to the video before loading");
 assert.match(source["LiveRacing.jsx"], /allowCrossSiteCredentials\s*=\s*true/, "Shaka player should allow authenticated cross-site F1 TV media requests");

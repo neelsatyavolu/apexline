@@ -1,7 +1,7 @@
 /* Apexline app shell: sidebar and top bar for every screen except Live racing.
    Exposes window.PW.AppShell. Uses the kit in Kit.jsx. */
 (function () {
-  const { Icon, IconBtn, Btn, Live, Portrait, TeamLogo, useBookmarks, openStory } = window.PW.ui;
+  const { isMotionReduced, SPRING_MS, Layer, Glide, Icon, IconBtn, Btn, Live, Portrait, TeamLogo, useBookmarks, openStory } = window.PW.ui;
 
   const STYLE_ID = "pw-shell-styles";
   {
@@ -19,14 +19,14 @@
     .pw-app--fullscreen .pw-side__brand { min-height: var(--topbar-h); padding: 0 var(--space-7); }
     .pw-side__mark { width: 26px; height: 26px; flex: none; }
     .pw-side__wm { font-weight: 600; font-size: 17px; letter-spacing: -0.01em; line-height: 1; white-space: nowrap; }
-    .pw-side__nav { display: flex; flex-direction: column; gap: 18px; overflow-y: auto; flex: 1; min-height: 0; padding: 2px; margin: 0 -2px; scrollbar-width: none; }
+    .pw-side__nav { position: relative; isolation: isolate; display: flex; flex-direction: column; gap: 18px; overflow-y: auto; flex: 1; min-height: 0; padding: 2px; margin: 0 -2px; scrollbar-width: none; }
     .pw-side__nav::-webkit-scrollbar { display: none; }
     .pw-side__group { display: flex; flex-direction: column; gap: 2px; }
     .pw-navitem, .pw-side__me { appearance: none; -webkit-appearance: none; display: flex; align-items: center; width: 100%; margin: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; transition: var(--tr-control); }
     .pw-navitem { gap: 11px; height: 36px; padding: 0 10px; border-radius: 9px; color: var(--text-2); font-weight: 500; flex: none; }
     .pw-navitem:hover { background: var(--surface-card); color: var(--text-1); }
-    .pw-navitem[data-active="true"] { background: var(--surface-raised); color: var(--text-1); }
-    :root[data-mode="light"] .pw-navitem[data-active="true"] { background: var(--surface-hover); }
+    .pw-navitem[data-active="true"] { background: none; color: var(--text-1); }
+    :root[data-mode="light"] .pw-side__nav { --glide: var(--surface-hover); }
     .pw-navitem__count, .pw-navitem__live { margin-left: auto; font-size: var(--text-xs); font-weight: 400; color: var(--text-3); }
     .pw-navitem__live { color: var(--text-1); }
     .pw-side__me { gap: 10px; margin-top: 10px; padding: 8px; border-radius: 10px; color: inherit; }
@@ -58,10 +58,9 @@
     .pw-screen-loading { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 60vh; color: var(--text-2); text-align: center; }
     .pw-screen-loading button { appearance: none; -webkit-appearance: none; height: 36px; padding: 0 14px; border: 0; border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--text-1); font: inherit; font-weight: 500; cursor: pointer; }
     .pw-screen-loading button:hover { background: var(--surface-hover); }
-    .pw-update-pop { position: fixed; right: 24px; bottom: 24px; z-index: 120; width: 330px; padding: 16px; animation: pw-rise var(--dur-slow) var(--ease-spring); }
+    .pw-update-pop { position: fixed; right: 24px; bottom: 24px; z-index: 120; width: 330px; padding: 16px; }
     .pw-update-pop p { margin: 3px 0 14px; color: var(--text-2); }
     .pw-update-pop__actions { display: flex; gap: 6px; }
-    @keyframes pw-rise { from { opacity: 0; transform: translateY(12px); } }
 
     @media (max-width: 1240px) {
       .pw-app { grid-template-columns: 80px minmax(0, 1fr); }
@@ -124,6 +123,7 @@
           <div className="pw-side__wm">Apexline</div>
         </div>
         <nav className="pw-side__nav" aria-label="Main">
+          <Glide on={active} />
           {NAV_GROUPS.map((group) => (
             <div className="pw-side__group" key={group[0].id}>
               {group.map((n) => (
@@ -223,27 +223,27 @@
   function AlertsPanel({ data, dataSource, onNavigate }) {
     const next = data.schedule.find((race) => race.status === "live" || race.status === "upcoming");
     return (
-      <div className="ax-pop pw-top-pop">
+      <Layer kind="menu" className="ax-pop pw-top-pop">
         {next && (
           <button type="button" className="ax-item" onClick={() => onNavigate("schedule")}>
             <Icon name="calendar" /><span className="ax-ell"><b>{next.name}</b><small>{next.status === "live" ? "On now" : next.date}</small></span>
           </button>
         )}
         <div className="pw-top-pop__note ax-row"><Icon name={data.source === "error" ? "refresh" : "check"} />{dataSource}</div>
-      </div>
+      </Layer>
     );
   }
 
   function BookmarksPanel({ onNavigate }) {
     const { stories } = useBookmarks();
     return (
-      <div className="ax-pop pw-top-pop pw-top-pop__scroll">
+      <Layer kind="menu" className="ax-pop pw-top-pop pw-top-pop__scroll">
         {stories.length ? stories.map((story) => (
           <button type="button" className="ax-item" key={story.id} onClick={() => openStory(story, onNavigate)}>
             <Icon name="news" /><span className="ax-ell"><b>{story.title}</b><small>{story.source}</small></span>
           </button>
         )) : <div className="pw-top-pop__note">Stories you save in News show up here.</div>}
-      </div>
+      </Layer>
     );
   }
 
@@ -290,11 +290,27 @@
     );
   }
 
+  // A new screen comes from its own side of the sidebar: up from below, or down from above.
+  function usePageEntrance(active) {
+    const pageRef = React.useRef(null);
+    const previous = React.useRef(active);
+    React.useLayoutEffect(() => {
+      const order = NAV_GROUPS.flat().map((item) => item.id);
+      const side = Math.sign(order.indexOf(active) - order.indexOf(previous.current));
+      previous.current = active;
+      if (!side || isMotionReduced()) return;
+      const easing = getComputedStyle(document.documentElement).getPropertyValue("--ease-spring").trim();
+      pageRef.current.animate([{ opacity: 0, translate: `0 ${side * 16}px` }, { opacity: 1, offset: 0.35 }, { opacity: 1, translate: "0 0" }], { duration: SPRING_MS, easing });
+    }, [active]);
+    return pageRef;
+  }
+
   function AppShell({ active, onNavigate, title, actions, onSearchResult, children }) {
     const [isFullScreen, setIsFullScreen] = React.useState(false);
     const [updatePrompt, setUpdatePrompt] = React.useState({ status: "idle", update: null, message: "" });
     const [updateBusy, setUpdateBusy] = React.useState(false);
     const updateCheckStarted = React.useRef(false);
+    const pageRef = usePageEntrance(active);
 
     React.useEffect(() => {
       const windowState = window.pitwall?.windowState;
@@ -360,18 +376,18 @@
         <main className="pw-main">
           <Topbar title={title} actions={actions} onSearchResult={onSearchResult} onNavigate={onNavigate} />
           <div className="pw-body">
-            <div className="pw-body__inner ax">{children}</div>
+            <div className="pw-body__inner ax" ref={pageRef}>{children}</div>
           </div>
         </main>
         {updatePrompt.status === "available" && (
-          <div className="ax-pop ax pw-update-pop" role="status" aria-live="polite">
+          <Layer kind="toast" className="ax-pop ax pw-update-pop" role="status" aria-live="polite">
             <b>{updateBusy ? "Installing the update" : "An update is ready"}</b>
             <p>{updatePrompt.message}</p>
             <div className="pw-update-pop__actions">
               <Btn kind="primary" small disabled={updateBusy} onClick={installUpdateAndRestart}>{updateBusy ? "Installing…" : "Install and restart"}</Btn>
               <Btn kind="ghost" small disabled={updateBusy} onClick={() => setUpdatePrompt({ status: "dismissed", update: null, message: "" })}>Later</Btn>
             </div>
-          </div>
+          </Layer>
         )}
       </div>
     );

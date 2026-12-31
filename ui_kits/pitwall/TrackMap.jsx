@@ -10,6 +10,7 @@
   const {
     Btn, IconBtn, SelectBox, Card, Dot, Figure, Who, Stats, Tyre, Flag, Live, Clock, Empty, Icon, TopControls,
     circuitRotation, rotatePoint, raceLaps,
+    Layer,
   } = window.PW.ui;
 
   const CIRCUITS = window.PW_TRACKMAP_CIRCUITS || {};
@@ -100,7 +101,7 @@
     .tm-tag rect { fill: var(--text-1); }
     .tm-tag text { font-weight: 600; font-size: 10.5px; fill: var(--bg-0); }
     .tm-note { font-size: calc(11px * var(--label)); fill: var(--text-3); }
-    .tm-car { cursor: pointer; transition: opacity 0.2s; }
+    .tm-car { cursor: pointer; transition: opacity var(--dur-fast); }
     .tm-car[data-dim="true"] { opacity: 0.36; }
     .tm-car__body { stroke: var(--surface-card); stroke-width: 2; }
 
@@ -1330,7 +1331,7 @@
       return () => window.removeEventListener("keydown", onKey);
     }, [onClose]);
     return (
-      <div className="tm-modal" role="dialog" aria-modal="true" aria-label="Choose what to replay" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <Layer kind="dialog" className="tm-modal" role="dialog" aria-modal="true" aria-label="Choose what to replay" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
         <div className="ax-pop tm-modal__panel">
           <h2>What do you want to replay?</h2>
           <p className="ax-dim" style={{ marginTop: 4 }}>{race.name || "This weekend"} has two races.</p>
@@ -1343,7 +1344,7 @@
           </div>
           <Btn onClick={onClose}>Cancel</Btn>
         </div>
-      </div>
+      </Layer>
     );
   }
 

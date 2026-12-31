@@ -1,6 +1,6 @@
 /* Apexline Teams. window.PW.Teams */
 (function () {
-  const { Card, Dot, Figure, TeamLogo, Who, Stats, Facts, Empty, lastSeasonOf } = window.PW.ui;
+  const { Glide, Card, Dot, Figure, TeamLogo, Who, Stats, Facts, Empty, lastSeasonOf } = window.PW.ui;
 
   const STYLE_ID = "pw-tm-styles";
   {
@@ -41,6 +41,7 @@
     return (
       <div className="ax-grid ax-split">
         <section className="ax-card ax-rail-list team-rail" aria-label="Teams">
+          <Glide on={t.abbr} />
           {teams.map((row, index) => (
             <button type="button" className="ax-item" key={row.abbr} data-on={row.abbr === t.abbr} aria-current={row.abbr === t.abbr ? "true" : undefined} onClick={() => setSel(row.abbr)}>
               <span className="ax-cap team-rail__n">{row.seasonPos || index + 1}</span>

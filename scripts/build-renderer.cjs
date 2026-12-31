@@ -183,6 +183,14 @@ ${initialScreenScripts}
         cancelled = true;
       };
     }, [screen, loadAttempt]);
+    // Fetch the other screens while idle, so opening one doesn't flash a loading message.
+    // Live racing waits for a visit: its video players are large.
+    React.useEffect(() => {
+      const handle = requestIdleCallback(() => {
+        Object.keys(SCREEN_SCRIPTS).filter((id) => id !== "live").forEach((id) => loadScreenResources(id).catch(() => {}));
+      }, { timeout: 4000 });
+      return () => cancelIdleCallback(handle);
+    }, []);
     function handleSearchResult(result) {
       if (result && result.driverCode) localStorage.setItem("pw-search-focus", result.driverCode);
       if (result && result.teamAbbr) localStorage.setItem("pw-team-focus", result.teamAbbr);
@@ -190,7 +198,7 @@ ${initialScreenScripts}
     }
     const title = TITLES[screen] || "";
     window.PW_THEME.setLiveScreen(screen === "live");
-    if (loadedScreen !== screen) {
+    if (loadedScreen !== screen && !loadedScreenScripts.has(screen)) {
       const loading = React.createElement("div", { className: "pw-screen-loading", role: "status" },
         React.createElement("span", null, loadError || "Loading " + (title ? title.toLowerCase() : "live racing") + "…"),
         loadError ? React.createElement("button", { type: "button", onClick: () => setLoadAttempt((attempt) => attempt + 1) }, "Retry") : null,

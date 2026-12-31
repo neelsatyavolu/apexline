@@ -57,13 +57,17 @@
 .ax-followed svg { fill: var(--accent); stroke: var(--accent); }
 
 /* ---- Segmented control ---- */
-.ax-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--surface-card); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.ax-seg { position: relative; isolation: isolate; display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--surface-card); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .ax-seg::-webkit-scrollbar { display: none; }
 .ax-card .ax-seg, .ax-pop .ax-seg { background: var(--surface-raised); }
 .ax-seg button { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 7px; color: var(--text-2); font-weight: 500; white-space: nowrap; }
 .ax-seg button:hover { color: var(--text-1); }
-.ax-seg button[aria-pressed="true"] { background: var(--surface-hover); color: var(--text-1); }
+.ax-seg button[aria-pressed="true"] { color: var(--text-1); }
 .ax-seg button:disabled { opacity: 0.45; cursor: default; }
+
+/* The one highlight behind the selected tab or row. Kit's Glide clips it to that item. */
+.ax-glide { position: absolute; top: 0; left: 0; z-index: -1; background: var(--glide, var(--surface-raised)); pointer-events: none; transition: clip-path var(--dur-slow) var(--ease-spring); }
+.ax-seg { --glide: var(--surface-hover); }
 
 /* ---- Driver photos and team marks ---- */
 .ax-portrait, .ax-figure { position: relative; display: block; overflow: hidden; flex: none; }
@@ -136,9 +140,11 @@
 
 /* ---- The line: stops, and one dot for now ---- */
 .ax-line { position: relative; padding-top: 2px; }
-.ax-rail { position: relative; height: 2px; margin: 7px 0; border-radius: 2px; background: var(--line-3); }
-.ax-rail > span { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: var(--text-1); }
-.ax-rail > i { position: absolute; top: -6px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--surface-card); transition: left var(--dur-slow) var(--ease-spring); }
+.ax-rail { position: relative; overflow: clip; overflow-clip-margin: 12px; height: 2px; margin: 7px 0; border-radius: 2px; background: var(--line-3); }
+.ax-rail > span { position: absolute; inset: 0; border-radius: 2px; background: var(--text-1); transform-origin: left; scale: calc(var(--at) / 100) 1; transition: scale var(--dur-slow) var(--ease-spring); }
+/* As wide as the rail, so moving it by a percentage moves its dot along the rail. */
+.ax-rail > i { position: absolute; inset: 0; pointer-events: none; translate: calc(var(--at) * 1%) 0; transition: translate var(--dur-slow) var(--ease-spring); }
+.ax-rail > i::after { content: ""; position: absolute; top: -6px; left: -7px; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--surface-card); }
 .ax-line ol { display: grid; margin-top: -13px; }
 .ax-line li { display: flex; flex-direction: column; align-items: center; gap: 1px; text-align: center; min-width: 0; }
 .ax-line em { width: 10px; height: 10px; margin-bottom: 10px; border: 2px solid var(--text-3); border-radius: 50%; background: var(--surface-card); }
@@ -153,9 +159,9 @@
 
 /* ---- Form controls ---- */
 .ax-switch { display: inline-flex; width: 40px; height: 24px; padding: 3px; border-radius: 12px; background: var(--line-3); flex: none; }
-.ax-switch i { width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform var(--dur-slow) var(--ease-spring); }
+.ax-switch i { width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: translate var(--dur-slow) var(--ease-spring), background-color var(--dur-fast) var(--ease-standard); }
 .ax-switch[aria-checked="true"] { background: var(--text-1); }
-.ax-switch[aria-checked="true"] i { background: var(--bg-0); transform: translateX(16px); }
+.ax-switch[aria-checked="true"] i { background: var(--bg-0); translate: 16px 0; }
 .ax-switch:disabled { opacity: 0.45; cursor: default; }
 .ax-input { display: flex; align-items: center; gap: 9px; width: 100%; min-width: 0; height: 38px; padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--text-1); font: inherit; }
 .ax-input input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; }
@@ -173,10 +179,13 @@
 .ax-pop { background: var(--surface-overlay); border-radius: 14px; box-shadow: var(--shadow-popover); padding: 8px; color: var(--text-1); }
 .ax-pop .ax-btn:not(.is-primary):not(.is-ghost), .ax-pop .ax-input, .ax-pop .ax-item:hover, .ax-pop .ax-item[data-on="true"] { background: var(--surface-overlay-control); }
 
+/* ---- A section that opens in place ---- */
+.ax-fold { interpolate-size: allow-keywords; height: 0; overflow: clip; opacity: 0; visibility: hidden; transition: height 200ms ease-out, margin 200ms ease-out, opacity var(--dur-fast), visibility 200ms; }
+.ax-fold[data-open="true"] { height: auto; opacity: 1; visibility: visible; transition: height var(--dur-slow) var(--ease-spring), margin var(--dur-slow) var(--ease-spring), opacity var(--dur-fast), visibility 0s; }
+
 /* ---- Notes, empty and loading ---- */
 .ax-banner { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; background: var(--surface-card); }
-.ax-skeleton { display: block; border-radius: 6px; background: var(--surface-raised); animation: ax-breathe 1.6s var(--ease-in-out) infinite; }
-@keyframes ax-breathe { 50% { opacity: 0.55; } }
+.ax-skeleton { display: block; border-radius: 6px; background: var(--surface-raised); animation: ax-breathe 1.6s ease-in-out infinite; }
 .ax-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 6px 0 10px; color: var(--text-2); }
 .ax-empty b { color: var(--text-1); }
 .ax-empty .ax-row { margin-top: 14px; }
@@ -204,8 +213,9 @@
 /* ---- Rail beside a detail page (drivers, teams) ---- */
 .ax-split { grid-template-columns: 290px minmax(0, 1fr); align-items: stretch; }
 .ax-split > .ax-col > :last-child { flex: 1; }
-.ax-rail-list { display: flex; flex-direction: column; padding: 10px; }
+.ax-rail-list { position: relative; isolation: isolate; display: flex; flex-direction: column; padding: 10px; }
 .ax-rail-list > .ax-item { flex: 1 0 auto; }
+.ax-glide ~ .ax-item[data-on="true"] { background: none; }
 
 @media (max-width: 1240px) {
   .ax-split { grid-template-columns: 248px minmax(0, 1fr); }

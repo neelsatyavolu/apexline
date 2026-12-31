@@ -84,10 +84,10 @@
     const month = (race) => race?.startsAt ? new Date(race.startsAt).toLocaleDateString(undefined, { month: "long" }) : "";
     return (
       <div className="sched__season">
-        <div className="ax-rail">
-          <span style={{ width: now + "%" }} />
+        <div className="ax-rail" style={{ "--at": now }}>
+          <span />
           {races.map((race, index) => index === next ? null : <em key={race.rnd || index} data-done={race.status === "done"} title={race.name} style={{ left: at(index) + "%" }} />)}
-          <i style={{ left: now + "%" }} />
+          <i />
         </div>
         <div className="sched__ends ax-cap"><span>{month(races[0])}</span><span>{done} of {races.length} rounds done</span><span>{month(races[races.length - 1])}</span></div>
       </div>

@@ -1,7 +1,7 @@
 /* Apexline Settings. window.PW.Settings
    One page: the list on the left jumps to a section and follows the scroll. */
 (function () {
-  const { Btn, IconBtn, Seg, SelectBox, Switch, Who, TeamLogo, Empty } = window.PW.ui;
+  const { isMotionReduced, Btn, IconBtn, Seg, SelectBox, Switch, Who, TeamLogo, Empty } = window.PW.ui;
   const AI_MODEL_STORAGE = "pw-ai-model";
   const SYNC_STORAGE_KEY = "pw-sync-settings";
   const DEFAULT_WORLD_SYNC_TARGET = 36;
@@ -200,7 +200,7 @@
     const rootRef = React.useRef(null);
     const jump = (id, behavior = "smooth") => {
       setActive(id);
-      rootRef.current?.querySelector(`[data-section="${id}"]`)?.scrollIntoView({ behavior: document.documentElement.dataset.reduceMotion === "true" ? "auto" : behavior, block: "start" });
+      rootRef.current?.querySelector(`[data-section="${id}"]`)?.scrollIntoView({ behavior: isMotionReduced() ? "auto" : behavior, block: "start" });
     };
     React.useEffect(() => {
       if (requestedSection) jump(requestedSection, "auto");

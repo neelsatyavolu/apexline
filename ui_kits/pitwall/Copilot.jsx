@@ -11,6 +11,7 @@
     const el = document.getElementById(STYLE_ID) || document.head.appendChild(Object.assign(document.createElement("style"), { id: STYLE_ID }));
     el.textContent = `
     .cop { display: flex; flex-direction: column; gap: 16px; }
+    .cop-fold:not([data-open="true"]) { margin-bottom: -16px; }
     .cop-hero { display: flex; align-items: flex-end; gap: 28px; padding: 0 32px; overflow: hidden; }
     .cop-hero__copy { flex: 1; min-width: 0; align-self: center; padding: 32px 0; }
     .cop-hero__copy > p { max-width: 68ch; margin: 10px 0 26px; color: var(--text-2); text-wrap: pretty; }
@@ -67,9 +68,7 @@
     .cop-msg { max-width: 100%; font-size: 16px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
     .cop-msg.is-me { align-self: flex-end; max-width: 78%; padding: 10px 16px; border-radius: 16px; background: var(--surface-raised); font-size: 15px; line-height: 1.5; }
     .cop-msg.is-wait { display: flex; align-items: center; gap: 10px; color: var(--text-2); font-size: 15px; }
-    .cop-msg.is-wait .ax-dot { background: var(--accent); animation: cop-wait 1.2s ease-in-out infinite alternate; }
-    @keyframes cop-wait { from { transform: translateX(0); } to { transform: translateX(14px); } }
-    .cop-msg.is-wait span:nth-child(2) { margin-left: 14px; }
+    .cop-msg.is-wait .ax-dot { background: var(--accent); animation: ax-breathe 1.6s ease-in-out infinite; }
     .cop-ask__empty { margin: auto 0; }
     .cop-ask__tips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
     .cop-ask__box { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 18px; border-radius: 16px; background: var(--surface-card); box-shadow: 0 0 0 1px var(--line-2); }
@@ -86,7 +85,6 @@
       .cop-plan { grid-template-columns: 160px minmax(0, 1.2fr) minmax(0, 1fr) 48px; gap: 16px; }
       .cop-start { padding: 0 36px; }
     }
-    @media (prefers-reduced-motion: reduce) { .cop-msg.is-wait .ax-dot { animation: none; } }
     `;
   }
 
@@ -906,7 +904,7 @@
           {status.connected && !isAsk && isWorking && <Btn small onClick={() => setProgressOpen((open) => !open)} aria-expanded={progressOpen}><Dot color="var(--accent)" />{run.completed} of {run.total} done</Btn>}
           {status.connected && !isAsk && !isWorking && <React.Fragment><Btn small icon="refresh" onClick={() => rerunAnalysis("tab")} aria-label="Run this view again"><span className="cop-again">Run again</span></Btn><Btn small kind="ghost" onClick={() => rerunAnalysis("all")}>Run all</Btn></React.Fragment>}
         </TopControls>
-        {progressOpen && isWorking && !isAsk && page?.predictions?.available && <RunSteps run={run} />}
+        {isWorking && !isAsk && page?.predictions?.available && <div className="ax-fold cop-fold" data-open={progressOpen}><RunSteps run={run} /></div>}
         {activeTab === "drivers-championship" && <DriversTab model={model} page={page} updated={updated} notice={notice} />}
         {activeTab === "constructors-championship" && <ConstructorsTab model={model} page={page} driversPage={getPage(daily, "drivers-championship")} updated={updated} notice={notice} />}
         {activeTab === "current-weekend" && <WeekendTab model={model} page={page} race={D.race} notice={notice} />}

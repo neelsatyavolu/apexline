@@ -110,9 +110,136 @@
     );
   }
 
+  /* ---- Motion ----
+     Entrances are CSS, in tokens/motion.css. These cover what CSS can't: exits after React
+     removes an element, moves between two places, and the highlight on the selected item. */
+  const SPRING_MS = 420;
+  const LEAVES = {
+    menu: { ms: 130, to: { scale: "0.97" } },
+    dialog: { ms: 160, to: {}, panelTo: { translate: "0 10px" } },
+    toast: { ms: 180, to: { translate: "32px 0" } },
+    notice: { ms: 160, to: { translate: "0 -10px" } },
+  };
+
+  function isMotionReduced() {
+    return document.documentElement.dataset.reduceMotion === "true" || Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+  }
+
+  function motionToken(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+
+  function look(el) {
+    const { opacity, translate, scale } = getComputedStyle(el);
+    return { opacity, translate, scale };
+  }
+
+  // React takes the real element away at once, so nobody waits. A lifeless copy plays the exit
+  // beside where it was, starting from however far its entrance had got.
+  function leave(el, kind) {
+    if (!el?.isConnected || isMotionReduced()) return;
+    const { ms, to, panelTo } = LEAVES[kind];
+    const from = look(el);
+    const panelFrom = panelTo && look(el.firstElementChild);
+    const copy = el.cloneNode(true);
+    copy.inert = true;
+    copy.setAttribute("aria-hidden", "true");
+    copy.dataset.leaving = "true";
+    [copy, ...copy.querySelectorAll("[id], [role], [aria-live]")].forEach((node) => ["id", "role", "aria-live", "aria-modal"].forEach((name) => node.removeAttribute(name)));
+    copy.querySelectorAll("iframe, video").forEach((node) => node.remove());
+    if (!/absolute|fixed/.test(getComputedStyle(el).position)) {
+      el.getAnimations().forEach((animation) => animation.cancel());
+      const box = el.getBoundingClientRect();
+      Object.assign(copy.style, { position: "fixed", margin: 0, left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px`, boxSizing: "border-box" });
+    }
+    const scrolled = [...el.querySelectorAll("*")].map((node, index) => [index, node.scrollTop]).filter(([, top]) => top > 0);
+    el.after(copy);
+    const inside = copy.querySelectorAll("*");
+    scrolled.forEach(([index, top]) => { if (inside[index]) inside[index].scrollTop = top; });
+    const timing = { duration: ms, easing: motionToken("--ease-leave"), fill: "forwards" };
+    const done = () => copy.remove();
+    if (panelTo) copy.firstElementChild.animate([panelFrom, panelTo], timing);
+    copy.animate([from, { ...to, opacity: 0 }], timing).finished.then(done, done);
+    setTimeout(done, ms + 200); // a hidden window never finishes its animations
+  }
+
+  // Anything that floats in and out. `kind` is a key of LEAVES; without one it doesn't animate.
+  function Layer({ kind, as: Tag = "div", ...props }) {
+    const ref = React.useRef(null);
+    React.useLayoutEffect(() => {
+      const el = ref.current;
+      return () => { if (kind) leave(el, kind); };
+    }, []);
+    return <Tag ref={ref} data-enter={kind} {...props} />;
+  }
+
+  // Slide an element that just moved by `by` pixels. Adds any slide still running, so an
+  // interrupted move carries on from where it is.
+  function slideFrom(node, by) {
+    if (isMotionReduced()) return false;
+    const from = by + (parseFloat(getComputedStyle(node).translate.split(" ")[1]) || 0);
+    node.getAnimations().filter((animation) => animation.id === "slide").forEach((animation) => animation.cancel());
+    if (Math.abs(from) < 1) return false;
+    node.animate([{ translate: `0 ${from}px` }, { translate: "0 0" }], { id: "slide", duration: SPRING_MS, easing: motionToken("--ease-spring") });
+    return true;
+  }
+
+  // Toasts stacked up from the bottom. When one arrives or leaves, the others slide to make room.
+  function ToastStack({ className, children }) {
+    const ref = React.useRef(null);
+    const places = React.useRef(new Map());
+    React.useLayoutEffect(() => {
+      const stack = ref.current;
+      const next = new Map([...stack.children].filter((el) => !el.dataset.leaving).map((el) => [el, el.offsetTop - stack.offsetHeight]));
+      next.forEach((top, el) => {
+        const before = places.current.get(el);
+        if (before !== undefined && before !== top) slideFrom(el, before - top);
+      });
+      places.current = next;
+    });
+    return <div className={className} ref={ref}>{children}</div>;
+  }
+
+  // The highlight behind the selected item. Put it first in a positioned, isolated container;
+  // it glides when `on` changes and just follows when the layout does.
+  function Glide({ on }) {
+    const ref = React.useRef(null);
+    const placed = React.useRef({});
+    const place = (value) => {
+      const bar = ref.current;
+      const box = bar.parentElement;
+      const target = box.querySelector("[aria-pressed='true'], [data-active='true'], [data-on='true']");
+      const last = box.lastElementChild;
+      const right = target ? target.offsetLeft + target.offsetWidth : 0;
+      const bottom = target ? target.offsetTop + target.offsetHeight : 0;
+      const clip = target
+        ? `inset(${target.offsetTop}px calc(100% - ${right}px) calc(100% - ${bottom}px) ${target.offsetLeft}px round ${getComputedStyle(target).borderRadius})`
+        : "inset(50%)";
+      bar.style.width = `${last.offsetLeft + last.offsetWidth}px`;
+      bar.style.height = `${last.offsetTop + last.offsetHeight}px`;
+      if (clip === placed.current.clip) return;
+      const isMove = target && placed.current.hasTarget && placed.current.on !== value;
+      bar.style.transition = isMove ? "" : "none";
+      bar.style.clipPath = clip;
+      placed.current = { clip, on: value, hasTarget: Boolean(target) };
+    };
+    const latest = React.useRef(place);
+    React.useLayoutEffect(() => {
+      latest.current = () => place(on);
+      place(on);
+    });
+    React.useLayoutEffect(() => {
+      const observer = new ResizeObserver(() => latest.current());
+      observer.observe(ref.current.parentElement);
+      return () => observer.disconnect();
+    }, []);
+    return <i className="ax-glide" aria-hidden="true" ref={ref} />;
+  }
+
   function Seg({ options, value, onChange, label = "View" }) {
     return (
       <div className="ax-seg" role="group" aria-label={label}>
+        <Glide on={value} />
         {options.map((option) => (
           <button type="button" key={option.value} disabled={option.disabled} aria-pressed={option.value === value} onClick={() => onChange(option.value)}>
             {option.color && <Dot color={option.color} />}
@@ -344,7 +471,7 @@
     const at = Math.max(0, Math.min(100, progress));
     return (
       <div className="ax-line">
-        <div className="ax-rail"><span style={{ width: at + "%" }} /><i style={{ left: at + "%" }} /></div>
+        <div className="ax-rail" style={{ "--at": at }}><span /><i /></div>
         <ol style={{ gridTemplateColumns: `repeat(${stops.length}, minmax(0, 1fr))` }}>
           {stops.map((stop) => <li key={stop.label} data-done={stop.done ? "true" : undefined}><em /><b>{stop.label}</b><span className="ax-cap">{stop.note}</span></li>)}
         </ol>
@@ -476,7 +603,7 @@
       const points = circuit ? fitCircuit(circuit, width, height, 12).points : [];
       return { path: points.length ? smoothPath(points) : "", start: points[0] };
     }, [circuit, width, height]);
-    const isStill = document.documentElement.dataset.reduceMotion === "true" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const isStill = isMotionReduced();
     return (
       <div className="ax-loader" role="status" aria-live="polite">
         <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} aria-hidden="true">
@@ -586,7 +713,7 @@
 
   window.PW = window.PW || {};
   window.PW.ui = {
-    cx, Icon, Btn, IconBtn, Seg, SelectBox, Switch, Card, Dot, Portrait, Figure, Who, Podium, TeamLogo, Move, Stats, Facts, Tyre, Stints, Flag, Live,
+    cx, isMotionReduced, slideFrom, SPRING_MS, Layer, ToastStack, Glide, Icon, Btn, IconBtn, Seg, SelectBox, Switch, Card, Dot, Portrait, Figure, Who, Podium, TeamLogo, Move, Stats, Facts, Tyre, Stints, Flag, Live,
     Line, sessionProgress, Clock, circuitFor, raceLaps, lastSeasonOf, circuitRotation, rotatePoint, smoothPath, fitCircuit, Circuit, LapLoader, Empty, Skeleton,
     SkeletonRows, WeatherStats, surname, TopControls, useBookmarks, openStory, takeOpenedStory,
   };

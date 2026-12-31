@@ -1,12 +1,11 @@
 /* Apexline Live Racing — single unified window. window.PW.LiveRacing */
 (function () {
-  const { cx, Icon, Btn, IconBtn, SelectBox, Switch, Dot, Portrait, Flag, Live, Figure, Circuit, LapLoader, Empty, surname } = window.PW.ui;
+  const { cx, slideFrom, SPRING_MS, Layer, ToastStack, Icon, Btn, IconBtn, SelectBox, Switch, Dot, Portrait, Flag, Live, Figure, Circuit, LapLoader, Empty, surname } = window.PW.ui;
   const D = window.PW_DATA;
   const LIVE_TIMING_POLL_INTERVAL_MS = 270;
   const REPLAY_TIMING_POLL_INTERVAL_MS = 100;
   const REPLAY_TIMING_REQUEST_TIMEOUT_MS = 15000;
   const CLOCK_TICK_INTERVAL_MS = 250;
-  const TIMING_ROW_MOTION_MS = 280;
   const AI_INSIGHT_INTERVAL_MS = 2 * 60 * 1000;
   const AI_INSIGHT_HISTORY_LIMIT = 8;
   const AI_INSIGHT_RECENT_LIMIT = 6;
@@ -145,7 +144,7 @@
     .timing-tower__row[data-inactive="true"] .tyre-dot { opacity: 0.5; }
     .timing-tower__row[data-elimination="true"] { background: var(--danger-quiet); }
     .timing-tower__row[data-elimination="true"] .timing-driver__pos { color: var(--danger); }
-    .timing-tower__row[data-moving="true"] { position: relative; z-index: 3; will-change: transform; background: var(--surface-raised); }
+    .timing-tower__row[data-moving="true"] { position: relative; z-index: 3; background: var(--surface-raised); }
     .timing-tower__row[data-finished="true"] .timing-driver::after { content: ""; width: 9px; height: 9px; background: repeating-conic-gradient(var(--text-1) 0 25%, transparent 0 50%) 0 0 / 6px 6px; }
     .timing-driver { display: grid; grid-template-columns: 18px 8px auto auto; align-items: center; justify-content: start; column-gap: 7px; min-width: 0; }
     .timing-driver__pos { color: var(--text-3); }
@@ -275,7 +274,11 @@
     .stream-modal__tools { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .stream-modal__more > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: var(--text-2); font-weight: 500; }
     .stream-modal__more > summary::-webkit-details-marker { display: none; }
-    .stream-modal__more[open] > summary svg { transform: rotate(180deg); }
+    .stream-modal__more > summary svg { transition: rotate var(--dur-slow) var(--ease-spring); }
+    .stream-modal__more[open] > summary svg { rotate: 180deg; }
+    .stream-modal__more { interpolate-size: allow-keywords; }
+    .stream-modal__more::details-content { height: 0; overflow: clip; transition: height 200ms ease-out, content-visibility 200ms allow-discrete; }
+    .stream-modal__more[open]::details-content { height: auto; transition: height var(--dur-slow) var(--ease-spring), content-visibility var(--dur-slow) allow-discrete; }
     .stream-modal__more > div { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
     .stream-modal__actions { display: flex; justify-content: flex-end; gap: 6px; padding: 12px 20px 18px; border-top: 1px solid var(--line-1); flex: none; }
     .stream-pick { display: flex; flex-direction: column; align-items: flex-start; padding: 9px 12px; border: 0; border-radius: var(--radius-sm); background: var(--surface-overlay-control); color: var(--text-1); cursor: pointer; text-align: left; }
@@ -297,8 +300,8 @@
     .live__grid[data-expanded="true"] .pane[data-expanded="true"] { display: flex; }
     .pane { position: relative; container-type: inline-size; border-radius: 14px; overflow: hidden; background: var(--surface-card); display: flex; flex-direction: column; min-height: 0; min-width: 0; }
     .pane[data-visible="false"] { display: none !important; }
-    .pane__video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: transparent; z-index: 1; opacity: 0; transform: scale(1.012); transition-property: opacity, transform, filter; transition-duration: 260ms; transition-timing-function: var(--ease-standard); will-change: opacity, transform; }
-    .pane__video[data-ready="true"] { opacity: 1; transform: scale(1); filter: none; }
+    .pane__video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: transparent; z-index: 1; opacity: 0; transition: opacity var(--dur-fast) var(--ease-standard); }
+    .pane__video[data-ready="true"] { opacity: 1; }
     .pane__video[data-ready="false"] { pointer-events: none; }
     .pane--bc .pane__video { bottom: var(--ticker-total-h, 46px); height: calc(100% - var(--ticker-total-h, 46px)); border-radius: 14px; }
     .pane--bc[data-noticker="true"] .pane__video { bottom: 0; height: 100%; }
@@ -307,10 +310,10 @@
     .pane--bc .pane__playerstatus { bottom: calc(var(--ticker-total-h, 46px) + 12px); }
 
     /* Replay: a line with one dot for now */
-    .pane__replaybar { position: absolute; left: 12px; right: 12px; bottom: calc(var(--ticker-total-h, 46px) + 12px); z-index: 4; display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 4px 16px 4px 4px; border-radius: var(--radius-md); background: var(--glass); opacity: 0; pointer-events: none; transform: translateY(6px); transition: opacity var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard); }
-    .pane--bc:hover .pane__replaybar, .pane--bc:focus-within .pane__replaybar { opacity: 1; pointer-events: auto; transform: translateY(0); }
+    .pane__replaybar { position: absolute; left: 12px; right: 12px; bottom: calc(var(--ticker-total-h, 46px) + 12px); z-index: 4; display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 4px 16px 4px 4px; border-radius: var(--radius-md); background: var(--glass); opacity: 0; pointer-events: none; transition: opacity var(--dur-fast) var(--ease-standard); }
+    .pane--bc:hover .pane__replaybar, .pane--bc:focus-within .pane__replaybar { opacity: 1; pointer-events: auto; }
     .pane:not(.pane--bc) .pane__replaybar { left: 8px; right: 8px; bottom: 8px; gap: 8px; }
-    .pane:not(.pane--bc):hover .pane__replaybar, .pane:not(.pane--bc):focus-within .pane__replaybar { opacity: 1; pointer-events: auto; transform: translateY(0); }
+    .pane:not(.pane--bc):hover .pane__replaybar, .pane:not(.pane--bc):focus-within .pane__replaybar { opacity: 1; pointer-events: auto; }
     .pane[data-replay="true"]:not(.pane--bc) .pane__controls { bottom: 60px; }
     .pane__replayplay { display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text-1); cursor: pointer; }
     .pane__replayplay:hover { background: var(--chip); }
@@ -344,7 +347,7 @@
     .pane:not(.pane--bc):hover .pane__feedlabel, .pane:not(.pane--bc):focus-within .pane__feedlabel { opacity: 1; pointer-events: auto; }
     .pane[data-telemetry="true"]:not(.pane--bc) .pane__feedlabel { display: none; }
     .pane__driverselect:hover { background: var(--chip); }
-    .pane__mid { flex: 1; display: grid; place-items: center; position: relative; z-index: 1; min-height: 0; transition: opacity 220ms var(--ease-standard); }
+    .pane__mid { flex: 1; display: grid; place-items: center; position: relative; z-index: 1; min-height: 0; transition: opacity var(--dur-fast) var(--ease-standard); }
     .pane:not(.pane--bc) .pane__mid { position: absolute; inset: 0; }
     .pane[data-streaming="true"] .pane__mid { position: absolute; inset: 0; z-index: 2; overflow: hidden; background: var(--surface-card); pointer-events: none; }
     .pane--bc[data-replay] .pane__mid { background: none; }
@@ -353,8 +356,7 @@
     .pane__switching { position: absolute; left: 10px; bottom: 10px; z-index: 2; }
     .pane__switching b { font-weight: 600; }
     .pane__switching span { color: var(--text-3); }
-    .pane__switching::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); animation: live-wait 1.2s ease-in-out infinite; }
-    @keyframes live-wait { 50% { opacity: 0.25; } }
+    .pane__switching::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); animation: ax-breathe 1.6s ease-in-out infinite; }
 
     /* ===== Onboard live stats ================================================
        Full-bleed timing strip pinned to the onboard's top edge. Every
@@ -407,8 +409,9 @@
     .obE__tyreC { width: calc(var(--u) * 3.6); height: calc(var(--u) * 3.6); box-sizing: border-box; border-radius: 50%; border: calc(var(--u) * 0.36) solid var(--ty, var(--line-3)); display: grid; place-items: center; font-weight: 600; font-size: calc(var(--u) * 1.8); }
     .obE__tyreAge { font-size: calc(var(--u) * 1.8); color: var(--text-2); }
     .obE__pedals { position: absolute; left: 0; right: 0; bottom: 0; height: max(2px, calc(var(--u) * 0.4)); background: rgba(255, 255, 255, 0.1); }
-    .obE__pedals .thr { position: absolute; left: 0; bottom: 0; height: 100%; background: var(--throttle); transition: width 90ms linear; }
-    .obE__pedals .brk { position: absolute; left: 0; bottom: 0; height: 100%; background: var(--brake); transition: width 70ms linear; }
+    .obE__pedals i { position: absolute; inset: 0; transform-origin: left; transition: scale 90ms linear; }
+    .obE__pedals .thr { background: var(--throttle); }
+    .obE__pedals .brk { background: var(--brake); }
 
     .pane__controls { position: absolute; top: 10px; right: 10px; z-index: 5; display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: var(--radius-sm); background: var(--glass); opacity: 0; transition: opacity var(--dur-fast) var(--ease-standard); }
     .pane:not(.pane--bc) .pane__controls { top: auto; bottom: 8px; right: 8px; max-width: calc(100% - 16px); }
@@ -494,7 +497,7 @@
     .msg--me { background: var(--text-1); color: var(--bg-0); align-self: flex-end; }
     .msg--thinking { display: inline-flex; align-items: center; gap: 8px; color: var(--text-2); }
     .thinking-dots { display: inline-flex; align-items: center; gap: 3px; }
-    .thinking-dots i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; animation: live-wait 1s ease-in-out infinite; }
+    .thinking-dots i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; animation: ax-breathe 1.6s ease-in-out infinite; }
     .thinking-dots i:nth-child(2) { animation-delay: 0.15s; }
     .thinking-dots i:nth-child(3) { animation-delay: 0.3s; }
     .msg-md { display: flex; flex-direction: column; gap: 8px; }
@@ -586,10 +589,9 @@
     /* Notices */
     .wp-toasts { position: absolute; right: 20px; bottom: 20px; z-index: 95; width: 340px; max-width: calc(100vw - 40px); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
     .wp-toasts > * { pointer-events: auto; }
-    .wpt-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px 16px; border: 0; border-radius: 14px; background: var(--surface-overlay); box-shadow: var(--shadow-lg); color: var(--text-1); text-align: left; cursor: pointer; animation: wpt-in var(--dur-slow) var(--ease-spring); }
+    .wpt-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px 16px; border: 0; border-radius: 14px; background: var(--surface-overlay); box-shadow: var(--shadow-lg); color: var(--text-1); text-align: left; cursor: pointer; }
     .wpt-card:not([data-ai]) { grid-template-columns: auto minmax(0, 1fr); }
     .wpt-card:hover { background: var(--surface-overlay-control); }
-    @keyframes wpt-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
     .wpt-card__b { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
     .wpt-card__top { display: flex; align-items: baseline; gap: 10px; }
     .wpt-card__name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -597,11 +599,10 @@
     .wpt-card__msg { color: var(--text-2); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; text-wrap: pretty; }
     .live__grid[data-layout="focus"] .toast { top: calc(var(--focus-onboard-h, 220px) + 20px); }
     .live__grid[data-layout="theater"] .toast { left: 38%; }
-    .toast { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); z-index: 40; width: max-content; max-width: min(560px, calc(100% - 24px)); box-sizing: border-box; display: flex; align-items: center; gap: 14px; padding: 12px 8px 12px 16px; border-radius: 14px; background: var(--surface-overlay); box-shadow: var(--shadow-lg); animation: pw-toast-in var(--dur-slow) var(--ease-spring); }
+    .toast { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); z-index: 40; width: max-content; max-width: min(560px, calc(100% - 24px)); box-sizing: border-box; display: flex; align-items: center; gap: 14px; padding: 12px 8px 12px 16px; border-radius: 14px; background: var(--surface-overlay); box-shadow: var(--shadow-lg); }
     .toast__t { font-weight: 600; }
     .toast__s { color: var(--text-2); text-wrap: pretty; }
     .toast > .ax-iconbtn { margin-left: -8px; }
-    @keyframes pw-toast-in { from { opacity: 0; transform: translate(-50%, -10px); } to { opacity: 1; transform: translate(-50%, 0); } }
 
     /* Session library */
     .session-library { z-index: 105; }
@@ -1964,7 +1965,7 @@
   }
   function useTimingRowMotion(rows) {
     const rowRefs = React.useRef(new Map());
-    const previousRects = React.useRef(new Map());
+    const previousTops = React.useRef(new Map());
     const [movingRows, setMovingRows] = React.useState({});
     const rowSignature = (rows || []).map((row) => `${row.code}:${row.pos}`).join("|");
     const registerTimingRow = React.useCallback((code, node) => {
@@ -1973,37 +1974,21 @@
       else rowRefs.current.delete(code);
     }, []);
 
+    // Places are measured inside the tower, so scrolling it never counts as a move.
     React.useLayoutEffect(() => {
-      const nextRects = new Map();
-      rowRefs.current.forEach((node, code) => {
-        if (node?.isConnected) nextRects.set(code, node.getBoundingClientRect());
-      });
-      const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-      if (reduceMotion) {
-        previousRects.current = nextRects;
-        return undefined;
-      }
+      const nextTops = new Map();
       const moving = {};
-      nextRects.forEach((rect, code) => {
-        const previous = previousRects.current.get(code);
-        const node = rowRefs.current.get(code);
-        if (!previous || !node) return;
-        const deltaY = previous.top - rect.top;
-        if (Math.abs(deltaY) < 1) return;
-        moving[code] = true;
-        node.style.transition = "none";
-        node.style.transform = `translateY(${deltaY}px)`;
-        node.getBoundingClientRect();
-        node.style.transition = `transform ${TIMING_ROW_MOTION_MS}ms cubic-bezier(0.2, 0, 0, 1)`;
-        node.style.transform = "";
-        window.setTimeout(() => {
-          node.style.transition = "";
-        }, TIMING_ROW_MOTION_MS + 40);
+      rowRefs.current.forEach((node, code) => {
+        if (!node?.isConnected) return;
+        nextTops.set(code, node.offsetTop);
+        const previous = previousTops.current.get(code);
+        if (previous === undefined || previous === node.offsetTop) return;
+        if (slideFrom(node, previous - node.offsetTop)) moving[code] = true;
       });
-      previousRects.current = nextRects;
+      previousTops.current = nextTops;
+      setMovingRows((current) => (Object.keys(moving).length || Object.keys(current).length ? moving : current));
       if (!Object.keys(moving).length) return undefined;
-      setMovingRows(moving);
-      const timer = window.setTimeout(() => setMovingRows({}), TIMING_ROW_MOTION_MS + 80);
+      const timer = window.setTimeout(() => setMovingRows({}), SPRING_MS);
       return () => window.clearTimeout(timer);
     }, [rowSignature]);
 
@@ -2058,13 +2043,13 @@
   }
   function TimingColumnMenu({ columns, onToggle }) {
     return (
-      <div className="timing-config">
+      <Layer kind="menu" className="timing-config">
         {TIMING_COLUMNS.map((column) => (
           <button key={column.id} className="timing-config__item" data-active={columns.includes(column.id)} aria-pressed={columns.includes(column.id)} onClick={() => onToggle(column.id)}>
             <Icon name={columns.includes(column.id) ? "check" : "plus"} size={12} /> {column.label}
           </button>
         ))}
-      </div>
+      </Layer>
     );
   }
   function MiniSectorBar({ segments = [], compact = false, slots }) {
@@ -3500,7 +3485,7 @@
     const steps = replay ? [[-60, "−1m"], [-10, "−10s"], [10, "+10s"], [60, "+1m"]] : [[-1, "−1s"], [-0.5, "−0.5s"], [0.5, "+0.5s"], [1, "+1s"]];
     const stepButton = ([delta, label]) => <Btn key={delta} small onClick={() => adjust?.(delta)}>{label}</Btn>;
     return (
-      <div className="sync-menu" role="dialog" aria-label="Sync menu">
+      <Layer kind="menu" className="sync-menu" role="dialog" aria-label="Sync menu">
         {!replay && (
           <div className="sync-menu__live" data-tone={liveStatus.tone}>
             <span className="sync-menu__livecopy"><b>{liveStatus.label}</b><span>{liveStatus.detail}</span><span className="sync-menu__rate">{liveStatus.rate}</span></span>
@@ -3522,7 +3507,7 @@
             : <Btn small icon="refresh" onClick={onResyncTiming}>Resync timing</Btn>}
           <Btn small kind="ghost" className="sync-menu__end" data-active={debugEnabled ? "true" : "false"} aria-pressed={debugEnabled} onClick={onToggleDebug}>Sync details</Btn>
         </div>
-      </div>
+      </Layer>
     );
   }
 
@@ -4195,8 +4180,8 @@
                   {telemetryData.age != null && telemetryData.age !== "" && <span className="obE__tyreAge">L{telemetryData.age}</span>}
                 </div>
                 <span className="obE__pedals">
-                  <i className="thr" style={{ width: (telemetryPct(telemetryData.throttle) || 0) + "%" }} />
-                  <i className="brk" style={{ width: (telemetryPct(telemetryData.brake) || 0) + "%" }} />
+                  <i className="thr" style={{ scale: `${(telemetryPct(telemetryData.throttle) || 0) / 100} 1` }} />
+                  <i className="brk" style={{ scale: `${(telemetryPct(telemetryData.brake) || 0) / 100} 1` }} />
                 </span>
               </div>
             </div>
@@ -6740,7 +6725,7 @@
         { group: "Panels", items: [{ key: "timing", label: "Live timing", icon: "clock", source: { type: "timing" } }] },
       ];
       return (
-        <div className="custom-picker" role="dialog" aria-modal="true" aria-label="Add a feed" onClick={() => setCustomPickerOpen(false)}>
+        <Layer kind="dialog" className="custom-picker" role="dialog" aria-modal="true" aria-label="Add a feed" onClick={() => setCustomPickerOpen(false)}>
           <div className="custom-picker__panel" onClick={(event) => event.stopPropagation()}>
             <div className="custom-picker__head">
               <span className="custom-picker__title">Add a feed</span>
@@ -6773,7 +6758,7 @@
               ))}
             </div>
           </div>
-        </div>
+        </Layer>
       );
     }
 
@@ -6823,7 +6808,7 @@
       const raceName = D.race?.name || partyRoom?.label || "Live session";
       const lapText = D.race?.lap ? `Lap ${D.race.lap}${D.race?.laps ? ` of ${D.race.laps}` : ""}` : "";
       return (
-        <div className="party-tray party-tray--c" data-minimized={String(partyTrayMinimized)} style={{ left: partyTrayPosition.x, top: partyTrayPosition.y }}>
+        <Layer kind="menu" className="party-tray party-tray--c" data-minimized={String(partyTrayMinimized)} style={{ left: partyTrayPosition.x, top: partyTrayPosition.y }}>
           <div className="wpc__head" onPointerDown={startPartyTrayDrag} onPointerMove={movePartyTray} onPointerUp={stopPartyTrayDrag} onPointerCancel={stopPartyTrayDrag}>
             <span className="wpc__avstack">
               {present.slice(0, 4).map((member, i) => (
@@ -6895,16 +6880,15 @@
               )}
             </>
           )}
-        </div>
+        </Layer>
       );
     }
 
     function renderPartyToasts() {
-      if (!partyToasts.length && !aiInsightToasts.length) return null;
       return (
-        <div className="wp-toasts">
+        <ToastStack className="wp-toasts">
           {aiInsightToasts.map((toast) => (
-            <button type="button" className="wpt-card" data-ai="true" key={toast.id} onClick={() => { dismissAiInsightToast(toast.id); if (layout === "focus") openAiPopup(); }}>
+            <Layer kind="toast" as="button" type="button" className="wpt-card" data-ai="true" key={toast.id} onClick={() => { dismissAiInsightToast(toast.id); if (layout === "focus") openAiPopup(); }}>
               <span className="wpt-card__b">
                 <span className="wpt-card__top">
                   <span className="wpt-card__name">{toast.title}</span>
@@ -6912,10 +6896,10 @@
                 </span>
                 <span className="wpt-card__msg">{toast.body}</span>
               </span>
-            </button>
+            </Layer>
           ))}
           {partyToasts.map((toast) => (
-            <button type="button" className="wpt-card" key={toast.id} onClick={() => { dismissPartyToast(toast.id); openPartyTray(); }}>
+            <Layer kind="toast" as="button" type="button" className="wpt-card" key={toast.id} onClick={() => { dismissPartyToast(toast.id); openPartyTray(); }}>
               <span className="wpc-av" data-size="md">{partyInitial(toast.name)}</span>
               <span className="wpt-card__b">
                 <span className="wpt-card__top">
@@ -6924,9 +6908,9 @@
                 </span>
                 <span className="wpt-card__msg">{toast.text}</span>
               </span>
-            </button>
+            </Layer>
           ))}
-        </div>
+        </ToastStack>
       );
     }
 
@@ -7084,7 +7068,7 @@
       const { notice, signInNeeded } = streamNotice();
 
       return (
-        <div className={"session-library" + (inline ? " session-library--inline" : "")} role={inline ? "region" : "dialog"} aria-modal={inline ? undefined : "true"} aria-label="Session library">
+        <Layer kind={inline ? undefined : "dialog"} className={"session-library" + (inline ? " session-library--inline" : "")} role={inline ? "region" : "dialog"} aria-modal={inline ? undefined : "true"} aria-label="Session library">
           <div className="session-library__panel">
             <div>
               <div className="session-library__head">
@@ -7120,7 +7104,7 @@
               )}
             </div>
           </div>
-        </div>
+        </Layer>
       );
     }
 
@@ -7159,7 +7143,7 @@
                 <span className="custom-config-wrap">
                   <Btn kind={customConfigOpen ? undefined : "ghost"} small icon="pencil" onClick={() => setCustomConfigOpen((open) => !open)}>Layout</Btn>
                   {customConfigOpen && (
-                    <div className="custom-config" role="dialog" aria-label="Configure layout">
+                    <Layer kind="menu" className="custom-config" role="dialog" aria-label="Configure layout">
                       <label className="custom-config__field">
                         <span>Layout name</span>
                         <input className="ax-input custom-config__name" value={activeCustomLayout.name} aria-label="Custom layout name"
@@ -7169,7 +7153,7 @@
                         <Btn kind="ghost" small onClick={() => { duplicateCustomLayout(activeCustomLayout.id); setCustomConfigOpen(false); }}>Save as copy</Btn>
                         <Btn kind="ghost" small onClick={() => { deleteCustomLayout(activeCustomLayout.id); setCustomConfigOpen(false); }}>Delete</Btn>
                       </div>
-                    </div>
+                    </Layer>
                   )}
                 </span>
               </span>
@@ -7241,14 +7225,14 @@
             )}
             <div className="live__grid" ref={gridRef} data-layout={layout} data-expanded={expandedPane ? "true" : undefined} style={{ position: "relative" }}>
               {showToast && battleInsight && layout !== "battle" && (
-                <div className="toast">
+                <Layer kind="notice" className="toast">
                   <div>
                     <div className="toast__t">{battleInsight.title}</div>
                     <div className="toast__s">{battleInsight.body}</div>
                   </div>
                   <Btn kind="primary" small onClick={() => { setPreset("Battle Mode"); setSelected(battleCodes[1]); setShowToast(false); setExpandedPane(null); }}>Show both</Btn>
                   <IconBtn icon="close" size={15} label="Dismiss" onClick={() => setShowToast(false)} />
-                </div>
+                </Layer>
               )}
               {layout === "focus" && <ResizeHandle kind="focus-row" label="Resize onboard row" />}
               {layout === "battle" && <ResizeHandle kind="battle" label="Resize battle panes" />}
@@ -7309,18 +7293,18 @@
         {renderPartyTray()}
         {renderPartyToasts()}
         {layout === "focus" && aiPopupOpen && (
-          <div className="ai-popup" role="dialog" aria-modal="true">
+          <Layer kind="dialog" className="ai-popup" role="dialog" aria-modal="true">
             <div className="ai-popup__panel">
               <span className="ai-popup__close">
                 <IconBtn icon="close" size={15} label="Close AI popup" onClick={closeAiPopup} />
               </span>
               {renderInsightsPane(true)}
             </div>
-          </div>
+          </Layer>
         )}
         {sessionLibraryOpen && renderSessionLibrary()}
         {streamTarget && (
-          <div className="stream-modal" role="dialog" aria-modal="true">
+          <Layer kind="dialog" className="stream-modal" role="dialog" aria-modal="true">
             <div className="stream-modal__panel">
               <div className="stream-modal__hd">
                 <span className="stream-modal__title">Choose a stream</span>
@@ -7380,7 +7364,7 @@
                 <Btn onClick={saveStreamSource}>Save stream</Btn>
               </div>
             </div>
-          </div>
+          </Layer>
         )}
       </div>
     );

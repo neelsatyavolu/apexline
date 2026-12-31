@@ -1,14 +1,14 @@
 {
-  "currentRelease": "1.2.1",
+  "currentRelease": "1.2.2",
   "releases": [
     {
-      "version": "1.2.1",
+      "version": "1.2.2",
       "updateTo": {
-        "version": "1.2.1",
-        "pub_date": "2026-12-30T21:07:19.926Z",
-        "notes": "Driver photos are now waist up on every screen, and wide windows no longer leave big empty gaps. The race recap no longer shows the full race time as the fastest lap. Includes a security update to the app's browser engine.",
-        "name": "Apexline 1.2.1",
-        "url": "https://apexline.io/updates/darwin/arm64/Apexline-1.2.1-mac-arm64.zip"
+        "version": "1.2.2",
+        "pub_date": "2026-12-31T17:50:29.594Z",
+        "notes": "Calmer, smoother motion. Timing rows no longer jump when you scroll or when positions change quickly, menus and windows open and close gently, and the selected tab glides. The Reduce motion switch now covers everything.",
+        "name": "Apexline 1.2.2",
+        "url": "https://apexline.io/updates/darwin/arm64/Apexline-1.2.2-mac-arm64.zip"
       }
     }
   ]
